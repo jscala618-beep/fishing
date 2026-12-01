@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b4f6c">
+<title>CA Fishing Map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--sea:#0b4f6c;--ink:#10232c;--mut:#51666f;--line:#dbe5ea;--bg:#fff;--card:#f2f7f9;--open:#1a9850;--closed:#d73027;--varies:#f39c12;--gold:#f2b705}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font:16px/1.5 Barlow,system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+#bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px max(12px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top));background:var(--sea);color:#fff;z-index:1000}
+#bar h1{font-size:26px;margin-right:auto}
+#find{flex:1 1 220px;max-width:420px}
+#bar input{font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border-radius:8px;border:0;width:100%;color:var(--ink);background:#fff}
+.dt{display:flex;align-items:center;gap:6px;font-size:14px}
+.dt input{width:auto}
+#locate{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:0;background:var(--gold);color:#1a1300;cursor:pointer}
+#locate.on{background:#fff;color:var(--sea)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#mapwrap{flex:1;min-height:0;position:relative}
+#map{position:absolute;inset:0}
+#legend{position:absolute;left:10px;bottom:24px;z-index:900;background:#fff;border-radius:8px;padding:6px 10px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.25);max-width:calc(100% - 20px)}
+.k{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.k.open{background:var(--open)}.k.closed{background:var(--closed)}.k.varies,.k.check{background:var(--varies)}
+#status{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);z-index:900;background:var(--ink);color:#fff;border-radius:20px;padding:6px 14px;font-size:14px;max-width:90%;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
+#status.show{opacity:.92}
+#near{position:absolute;left:50%;transform:translateX(-50%);top:12px;z-index:950;font:16px Barlow,sans-serif;padding:10px 18px;border-radius:14px;border:0;color:#fff;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.35);width:min(420px,92%);text-align:left;display:grid;gap:1px}
+#near[hidden]{display:none}
+#near b{font:700 24px/1.1 "Barlow Condensed",sans-serif}
+#near .say{font-weight:600;font-size:18px}
+#near small{font-size:13px;opacity:.9}
+.here.open{background:var(--open)}.here.closed{background:var(--closed)}.here.varies,.here.check{background:var(--varies);color:#1a1300}.here.away{background:#10232c}
+.youhere{color:#1e6fff;font-weight:600}
+.answer{font:700 24px/1.15 "Barlow Condensed",sans-serif;color:#fff;border-radius:10px;padding:12px 14px;margin:12px 0}
+.answer.open{background:var(--open)}.answer.closed{background:var(--closed)}.answer.varies,.answer.check{background:var(--varies);color:#1a1300}
+.plain{margin:8px 0;display:grid;gap:2px}
+.plain dt{font-weight:600;font-size:14px;color:var(--mut);margin-top:8px}
+.plain dd{margin:0;font-size:17px}
+.lead{font-size:17px;margin:10px 0}
+.sec .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--varies)}
+.sec.open .dot{background:var(--open)}.sec.closed .dot{background:var(--closed)}
+.sec .st{font-size:14px;font-weight:600;color:var(--mut)}
+details{margin:14px 0;border-top:1px solid var(--line);padding-top:10px}
+summary{font:600 18px Barlow,sans-serif;cursor:pointer;min-height:32px}
+#panel{position:absolute;z-index:1100;background:#fff;box-shadow:0 0 18px rgba(0,0,0,.3);overflow-y:auto;transition:transform .25s;right:0;top:0;bottom:0;width:min(420px,100%);transform:translateX(105%)}
+#panel.open{transform:none}
+#close{position:sticky;top:8px;float:right;margin:8px;width:44px;height:44px;border-radius:22px;border:0;background:var(--card);font-size:26px;cursor:pointer;z-index:2}
+#pbody{padding:18px 18px calc(28px + env(safe-area-inset-bottom))}
+.badge{display:inline-block;font:700 18px "Barlow Condensed",sans-serif;color:#fff;padding:4px 12px;border-radius:6px}
+.badge.open{background:var(--open)}.badge.closed{background:var(--closed)}.badge.varies,.badge.check{background:var(--varies);color:#1a1300}
+#pbody h2{font-size:32px;margin:10px 0 2px}
+.meta{color:var(--mut);font-size:15px}
+.head{font-size:18px;font-weight:600;margin:12px 0 6px}
+#pbody h3{font-size:22px;margin:20px 0 6px}
+#pbody ul{margin:4px 0;padding-left:20px}
+#pbody li{margin:3px 0}
+.sec{border-left:5px solid var(--line);padding:6px 10px;margin:8px 0;background:var(--card);border-radius:0 8px 8px 0}
+.sec.open{border-color:var(--open)}.sec.closed{border-color:var(--closed)}.sec.varies,.sec.check{border-color:var(--varies)}
+.sec b{display:block}
+.sec span{font-size:15px;color:var(--mut)}
+.note{background:#fff7e0;border-radius:8px;padding:8px 12px;margin:10px 0;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td:nth-child(2),td:nth-child(3){width:28%}
+.fine{font-size:14px;color:var(--mut);margin-top:18px}
+.fine a,#pbody a{color:var(--sea)}
+.leaflet-container{font:inherit}
+.you{background:#1e6fff;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 6px rgba(30,111,255,.25)}
+@media(max-width:700px){
+  #bar h1{font-size:22px;flex-basis:100%}
+  #locate span{display:none}
+  #panel{top:auto;left:0;width:100%;height:72%;border-radius:16px 16px 0 0;transform:translateY(105%)}
+  #legend{bottom:16px;font-size:13px}
+  #near{top:10px}
+}
+@media(prefers-reduced-motion:reduce){#panel,#status{transition:none}}
+
+</style>
+</head>
+<body>
+<header id="bar">
+  <h1>CA Fishing Map</h1>
+  <form id="find" role="search"><input id="q" type="search" placeholder="Search a lake, river or town" aria-label="Search a place"></form>
+  <label class="dt">Date <input type="date" id="date"></label>
+  <button id="locate" type="button" aria-label="Show my location">◎ <span>My location</span></button>
+</header>
+<div id="mapwrap">
+<div id="map" aria-label="Map of lakes and rivers colored by whether they are open to fishing"></div>
+<div id="legend">
+  <span><i class="k open"></i>Open</span><span><i class="k closed"></i>Closed</span><span><i class="k varies"></i>Some parts closed / check</span>
+</div>
+<div id="status" role="status" aria-live="polite"></div>
+<button id="near" type="button" hidden></button>
+</div>
+<aside id="panel" aria-hidden="true">
+  <button id="close" type="button" aria-label="Close">×</button>
+  <div id="pbody"></div>
+</aside>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* California freshwater fishing rules engine + special-regulation waters.
+   Source: 2026 California Freshwater Sport Fishing Regulations (updated July 10, 2026),
+   CCR Title 14 §7.50(b) "Alphabetical List of Trout Waters with Special Fishing Regulations",
+   closed waters from §7.40(b), and statewide species rules (§5.00–5.88).
+   Always confirm in the official booklet: https://wildlife.ca.gov/Fishing/Inland
+
+   RULE STRINGS
+   A rule is one or more periods joined by " + ". Each period is "SEASON;option;option".
+   SEASON: AY (all year) | CLOSED | GEN (statewide general rules) | FROM-TO
+   Date tokens: MS  = Saturday before Memorial Day     S30 = Sept 30
+                FEB = last day of February              LA  = last Saturday in April
+                N15 = Nov 15     N16 = Nov 16            FLA = Friday before last Sat in April
+                O1  = Oct 1      FMS = Friday before the Sat before Memorial Day
+                or a fixed MM-DD date.
+   Options: a number = trout daily bag; poss4 = possession limit 4; min14 = 14" minimum;
+            AL = artificial lures only; AF = artificial flies only; BH = barbless hooks only;
+            sun = sunrise to sunset only.
+*/
+(function (root) {
+'use strict';
+
+// ---------- dates ----------
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const mk = (y, m, d) => new Date(y, m - 1, d);
+function lastSatApril(y) { const d = mk(y, 4, 30); while (d.getDay() !== 6) d.setDate(d.getDate() - 1); return d; }
+function memorialDay(y) { const d = mk(y, 5, 31); while (d.getDay() !== 1) d.setDate(d.getDate() - 1); return d; }
+function satBeforeMD(y) { const d = memorialDay(y); d.setDate(d.getDate() - 2); return d; }
+function tokenDate(tok, y) {
+  switch (tok) {
+    case 'MS': return satBeforeMD(y);
+    case 'FMS': { const d = satBeforeMD(y); d.setDate(d.getDate() - 1); return d; }
+    case 'S30': return mk(y, 9, 30);
+    case 'FEB': return mk(y, 3, 0);
+    case 'LA': return lastSatApril(y);
+    case 'FLA': { const d = lastSatApril(y); d.setDate(d.getDate() - 1); return d; }
+    case 'N15': return mk(y, 11, 15);
+    case 'N16': return mk(y, 11, 16);
+    case 'O1': return mk(y, 10, 1);
+    default: { const [m, d] = tok.split('-').map(Number); return mk(y, m, d); }
+  }
+}
+const TOKTXT = { MS: 'the Saturday before Memorial Day', FMS: 'the Friday before the Saturday before Memorial Day', S30: 'Sept 30', FEB: 'the end of February', LA: 'the last Saturday in April', FLA: 'the Friday before the last Saturday in April', N15: 'Nov 15', N16: 'Nov 16', O1: 'Oct 1' };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+function tokText(t) { if (TOKTXT[t]) return TOKTXT[t]; const [m, d] = t.split('-').map(Number); return MON[m - 1] + ' ' + d; }
+// is date (YYYY-MM-DD) inside FROM-TO, allowing seasons that wrap past Jan 1
+function inSeason(dstr, from, to) {
+  const y = +dstr.slice(0, 4);
+  for (const yy of [y - 1, y]) {
+    const a = tokenDate(from, yy); let b = tokenDate(to, yy);
+    if (b < a) b = tokenDate(to, yy + 1);
+    if (dstr >= iso(a) && dstr <= iso(b)) return true;
+  }
+  return false;
+}
+
+// ---------- rule parsing ----------
+function parsePeriod(txt) {
+  const parts = txt.split(';').map(s => s.trim()).filter(Boolean);
+  const p = { season: parts[0], bag: null, poss: null, min: null, gear: [], sun: false };
+  for (const o of parts.slice(1)) {
+    if (/^\d+$/.test(o)) p.bag = +o;
+    else if (/^poss\d+$/.test(o)) p.poss = +o.slice(4);
+    else if (/^min\d+$/.test(o)) p.min = +o.slice(3);
+    else if (o === 'sun') p.sun = true;
+    else p.gear.push(o);
+  }
+  return p;
+}
+const parseRule = r => r.split(' + ').map(parsePeriod);
+const GEARTXT = { AL: 'artificial lures only (no bait)', AF: 'artificial flies only', BH: 'barbless hooks only' };
+function seasonText(p) {
+  if (p.season === 'AY') return 'All year';
+  if (p.season === 'CLOSED') return 'Closed to all fishing all year';
+  const [a, b] = p.season.split('-').length === 2 ? p.season.split('-') : splitRange(p.season);
+  return tokText(a) + ' to ' + tokText(b);
+}
+function splitRange(s) { // handles fixed dates like 09-01-11-30 and mixes like LA-07-31
+  const m = s.match(/^([A-Z0-9]+(?:-\d\d)?)-([A-Z0-9]+(?:-\d\d)?)$/);
+  if (!m) return [s, s];
+  // tokens are either letters or MM-DD
+  const toks = []; let rest = s;
+  while (rest.length) {
+    const mm = rest.match(/^(\d\d-\d\d|[A-Z0-9]+)-?/);
+    toks.push(mm[1]); rest = rest.slice(mm[0].length);
+  }
+  return [toks[0], toks[1]];
+}
+function rangeOf(p) { const s = p.season; if (s === 'AY' || s === 'CLOSED' || s === 'GEN') return null; return s.split('-').length === 2 ? s.split('-') : splitRange(s); }
+function periodLimitText(p) {
+  const out = [];
+  if (p.bag === 0) out.push('Catch-and-release: keep no trout');
+  else if (p.bag != null) out.push('Keep up to ' + p.bag + ' trout a day' + (p.poss ? ' (' + p.poss + ' in possession)' : ''));
+  if (p.min) out.push('Trout must be at least ' + p.min + '" long');
+  for (const g of p.gear) out.push(GEARTXT[g] ? GEARTXT[g][0].toUpperCase() + GEARTXT[g].slice(1) : g);
+  if (p.sun) out.push('Fishing from sunrise to sunset only');
+  return out;
+}
+
+// ---------- statewide general rules ----------
+const DISTRICT = {
+  'Del Norte': 'North Coast', 'Humboldt': 'North Coast', 'Trinity': 'North Coast',
+  'Marin': 'North Central', 'Napa': 'North Central', 'Sonoma': 'North Central', 'Lake': 'North Central', 'Mendocino': 'North Central',
+  'Monterey': 'South Central', 'San Benito': 'South Central', 'San Francisco': 'South Central', 'San Luis Obispo': 'South Central', 'San Mateo': 'South Central', 'Santa Clara': 'South Central', 'Santa Cruz': 'South Central',
+  'Los Angeles': 'Southern', 'Orange': 'Southern', 'San Diego': 'Southern', 'Santa Barbara': 'Southern', 'Ventura': 'Southern',
+  'Modoc': 'Sierra', 'Lassen': 'Sierra', 'Shasta': 'Sierra', 'Sierra': 'Sierra', 'Plumas': 'Sierra', 'Alpine': 'Sierra', 'Inyo': 'Sierra', 'Mono': 'Sierra',
+  'Butte': 'Valley', 'Colusa': 'Valley', 'Glenn': 'Valley', 'Kern': 'Valley', 'Kings': 'Valley', 'Merced': 'Valley', 'Sacramento': 'Valley', 'San Joaquin': 'Valley', 'Solano': 'Valley', 'Stanislaus': 'Valley', 'Sutter': 'Valley', 'Yolo': 'Valley', 'Yuba': 'Valley',
+  'Imperial': 'Colorado River'
+};
+// Districts whose coastal streams are mostly steelhead/salmon water with separate, often closed, rules
+const ANADROMOUS_WARN = { 'North Coast': 1, 'North Central': 1, 'South Central': 1, 'Southern': 1 };
+
+const ANY = 'Bait, lures or flies are all fine.';
+function generalTrout(kind, d) {
+  const keep5 = 'Up to 5 trout a day (no more than 10 in your possession). No size limit.';
+  if (kind === 'lake') return { status: 'open', summary: 'Open all year', lines: ['Keep up to 5 trout a day, 10 in possession', 'No statewide size limit for trout', 'Any legal bait or lure'],
+    plain: { keep: keep5, how: ANY, when: 'Open all year.' } };
+  const inGen = inSeason(d, 'LA', 'N15');
+  return {
+    status: 'open',
+    summary: inGen ? 'Open: general trout season (last Saturday in April to Nov 15)' : 'Open for catch-and-release only (winter season, Nov 16 to the Friday before the last Saturday in April)',
+    lines: inGen ? ['Keep up to 5 trout a day, 10 in possession', 'No statewide size limit for trout', 'Any legal bait or lure']
+                 : ['Release every trout you catch', 'Artificial lures only, barbless hooks only'],
+    plain: inGen ? { keep: keep5, how: ANY, when: 'Open now through Nov 15. After that, catch and release only until the last Saturday in April.' }
+                 : { keep: 'No trout. Catch and release only: let every trout go.', how: 'Lures or flies only (no bait), with barbless hooks.', when: 'Winter catch-and-release season until the last Saturday in April. Then you can keep trout through Nov 15.' },
+    cr: !inGen
+  };
+}
+const lc = t => t[0].toLowerCase() + t.slice(1);
+function plainOf(p, when) {
+  let keep;
+  if (p.bag === 0) keep = 'No trout. Catch and release only: let every trout go.';
+  else if (p.bag != null) keep = 'Up to ' + p.bag + ' trout a day' + (p.poss ? ' (no more than ' + p.poss + ' in your possession)' : '') + '.' + (p.min ? ' Each one must be at least ' + p.min + ' inches long.' : ' No size limit.');
+  else keep = 'See the limits for other fish below.';
+  const how = [];
+  if (p.gear.includes('AF')) how.push('Flies only (no bait, no lures)');
+  else if (p.gear.includes('AL')) how.push('Lures or flies only (no bait)');
+  if (p.gear.includes('BH')) how.push('barbless hooks (pinch the barb flat)');
+  let h = how.length ? how.join(', with ') + '.' : ANY;
+  if (p.sun) h += ' Only between sunrise and sunset.';
+  return { keep, how: h[0].toUpperCase() + h.slice(1), when };
+}
+
+// ---------- evaluating a rule on a date ----------
+function evalRule(rule, kind, d) {
+  if (rule === 'GEN') { const g = generalTrout(kind, d); return { status: g.status, summary: g.summary, lines: g.lines, plain: g.plain, all: [] }; }
+  const periods = parseRule(rule);
+  const all = periods.map(p => ({ when: seasonText(p), lines: p.season === 'CLOSED' ? [] : periodLimitText(p) }));
+  if (periods[0].season === 'CLOSED') return { status: 'closed', summary: 'Closed to all fishing all year', lines: [], all, plain: { keep: 'Nothing. No fishing of any kind is allowed here.', how: '', when: 'Closed all year.' } };
+  for (const p of periods) {
+    const r = rangeOf(p);
+    if (!r || inSeason(d, r[0], r[1])) {
+      const lines = periodLimitText(p);
+      const others = periods.filter(q => q !== p).map(q => 'From ' + seasonText(q) + ': ' + lc(plainOf(q, '').keep));
+      const when = (p.season === 'AY' ? 'Open all year.' : 'These rules apply from ' + seasonText(p) + '.') + (others.length ? ' ' + others.join(' ') : '');
+      return { status: 'open', summary: (p.season === 'AY' ? 'Open all year' : 'Open now (' + seasonText(p) + ')') + (p.bag === 0 ? ', catch-and-release only' : ''), lines, all, plain: plainOf(p, when) };
+    }
+  }
+  // closed now: find next opening
+  const nexts = periods.map(rangeOf).filter(Boolean).map(r => r[0]);
+  return { status: 'closed', summary: 'Closed now. Opens ' + tokText(nexts[0]) + '.', lines: [], all,
+    plain: { keep: 'Nothing right now. The season is closed.', how: '', when: 'Opens ' + tokText(nexts[0]) + '. ' + periods.map(q => 'From ' + seasonText(q) + ': ' + lc(plainOf(q, '').keep)).join(' ') } };
+}
+
+// ---------- special waters ----------
+// [names (| separated), counties (, separated), kind (stream|lake|trib), rule OR sections, note]
+// sections: array of [label, rule]
+const S = [
+ ['Alambique Creek', 'San Mateo', 'stream', 'MS-S30;AL;BH;0'],
+ ['Alameda Creek', 'Alameda,Santa Clara', 'stream', [['Main stem and tributaries below San Antonio, Calaveras and Del Valle reservoirs', 'CLOSED'], ['Tributaries above those reservoirs', 'MS-S30;AL;BH;0']]],
+ ['Arroyo del Valle|Arroyo Del Valle', 'Alameda', 'stream', [['Bernal Ave to Thiessen St / Vineyard Ave', 'AY;AL;BH;0'], ['Rest of the creek below Del Valle Reservoir', 'CLOSED']]],
+ ['San Antonio Reservoir|Calaveras Reservoir', 'Alameda,Santa Clara', 'lake', 'AY;AL;BH;0'],
+ ['Lake Almanor|Almanor Lake', 'Lassen,Plumas,Shasta', 'trib', 'MS-S30;5'],
+ ['North Fork American River|Middle Fork American River|South Fork American River', 'Placer,El Dorado,Amador,Alpine', 'stream', [['Above Folsom Lake (and tributaries, except Caples Creek)', 'MS-S30;5 + O1-FMS;AL;BH;0'], ['Below Folsom Lake', 'GEN']], 'Below Folsom Dam the American River is steelhead/salmon water with separate rules (Supplemental booklet, §7.40).'],
+ ['Antelope Lake', 'Plumas', 'trib', 'MS-S30;5'],
+ ['Arroyo Seco', 'Monterey', 'stream', [['Above the waterfall about 3.5 mi above the USFS ranger station', 'MS-S30;5']], 'Lower Arroyo Seco is steelhead water. Check §7.40.'],
+ ['Bear Creek', 'San Bernardino', 'stream', 'AY;AL;2'],
+ ['Bear River', 'Placer', 'stream', [['Hwy 20 south 2.5 mi to Boardman Diversion Dam (and tributaries)', 'MS-FEB;5'], ['Rest of river', 'GEN']]],
+ ['Lake Berryessa|Berryessa Lake', 'Lake,Napa', 'trib', 'LA-S30;2;poss4'],
+ ['Big Sur River', 'Monterey', 'stream', [['Within Pfeiffer Big Sur State Park to the Ventana Wilderness boundary', 'CLOSED'], ['Above the gorge pool', 'MS-S30;AL;BH;0']]],
+ ['Big Tree Creek', 'Calaveras', 'stream', 'CLOSED', 'Within Calaveras Big Trees State Park.'],
+ ['Big Trees Creek', 'Tuolumne', 'stream', [['Above Beaver Creek confluence', 'CLOSED']]],
+ ['Boggy Creek', 'Fresno', 'stream', 'MS-S30;5'],
+ ['Boulder Creek', 'San Diego', 'stream', [['Above El Capitan Reservoir, and tributaries', 'AY;AL;2']]],
+ ['Bridgeport Reservoir', 'Mono', 'lake', 'LA-N15;5', 'Its tributaries follow the same season.'],
+ ['Bucks Lake', 'Plumas', 'trib', 'MS-S30;5'],
+ ['Burney Creek', 'Shasta', 'stream', [['Burney Falls to Lake Britton', 'AY;AL;BH;0'], ['Rest of creek', 'GEN']]],
+ ['Butano Creek', 'San Mateo', 'stream', [['Above Butano Falls', 'MS-S30;AL;BH;0']]],
+ ['Butt Creek', 'Plumas', 'stream', 'MS-S30;5'],
+ ['Butt Valley Reservoir', 'Plumas', 'lake', [['Reservoir', 'AY;2;poss4'], ['Powerhouse outfall to the Ponderosa Flat marker', 'MS-FEB;2;poss4']]],
+ ['By-Day Creek|By Day Creek', 'Mono', 'stream', 'CLOSED'],
+ ['Cache Creek', 'Lake', 'stream', 'MS-S30;5'],
+ ['Caples Creek', 'El Dorado,Alpine', 'stream', 'AY;AL;BH;0'],
+ ['East Fork Carson River', 'Alpine', 'stream', [['Above Carson Falls', 'CLOSED'], ["Hangman's Bridge to the Nevada line", 'AY;AL;min14;2'], ['Rest of river', 'GEN']]],
+ ['Cedar Creek', 'Lassen', 'stream', 'MS-FEB;AL;2'],
+ ['Clear Lake', 'Lake', 'trib', 'AY;AL;BH;0'],
+ ['Cold Creek', 'Fresno', 'stream', 'MS-S30;5'],
+ ['Convict Creek', 'Mono', 'stream', [['U.C. study area', 'CLOSED'], ['Downstream of the study area', 'MS-S30;5']]],
+ ['Convict Lake', 'Mono', 'lake', 'LA-N15;5'],
+ ['Corral Valley Creek', 'Alpine', 'stream', 'CLOSED'],
+ ['Cottonwood Creek', 'Inyo', 'stream', [['Above the Cottonwood / Little Cottonwood confluence', 'AY;AL;2']]],
+ ['Cottonwood Lake|Cottonwood Lakes|Cottonwood Lake 1|Cottonwood Lake 2|Cottonwood Lake 3|Cottonwood Lake 4', 'Inyo', 'lake', '09-01-11-30;AL;min14;2', 'Cottonwood Lakes 1–4. Other lakes in the drainage: all year, artificial lures, 2 trout.'],
+ ['North Fork Cottonwood Creek', 'Mono', 'stream', 'CLOSED'],
+ ['Cow Creek', 'Fresno', 'stream', [['Above Forest Service Road 9S10', 'CLOSED']]],
+ ['Coyote Valley Creek', 'Alpine', 'stream', 'CLOSED'],
+ ['Crooked Creek', 'Mono', 'stream', [['Below the LA gauging station', 'CLOSED'], ['Above the gauge, and tributaries', 'AY;AF;BH;0']]],
+ ['Crowley Lake', 'Mono', 'lake', [['Within 1,800 ft of the outlet dam', 'CLOSED'], ['Rest of lake', 'LA-07-31;5 + 08-01-N15;AL;min18;2']]],
+ ['Davis Creek', 'Modoc', 'stream', 'MS-FEB;5'],
+ ['Lake Davis|Davis Lake', 'Plumas', 'trib', 'MS-FEB;5'],
+ ['Deadman Creek', 'Mono', 'stream', [['Downstream of Hwy 395', 'AY;AL;BH;0']]],
+ ['Deep Creek', 'San Bernardino', 'stream', [['Green Valley Lake Dam to Willow Creek', 'AY;AL;2']]],
+ ['Dismal Creek', 'Modoc', 'stream', 'MS-FEB;AL;BH;0'],
+ ['Eagle Lake', 'Lassen', 'lake', [['The lake', 'MS-FEB;2;poss4'], ['Inside Gallatin Marina breakwater, Pine Creek Slough, Pine Creek below Hwy 44', 'CLOSED']], 'Tributaries (incl. Pine Creek above Hwy 44): Sat before Memorial Day to end of Feb, 5 trout.'],
+ ['Eel River', 'Lake', 'stream', [['Above Lake Pillsbury, and tributaries', 'MS-FEB;AL;2']], 'Below Lake Pillsbury the Eel is steelhead/salmon water with separate rules (§7.40).'],
+ ['Van Duzen River', 'Humboldt,Trinity', 'stream', [['Above Eaton Falls, and tributaries', 'MS-S30;AL;2']]],
+ ['Middle Fork Eel River', 'Mendocino,Trinity', 'stream', [['Above Uhl Creek, and tributaries', 'MS-FEB;AL;2']]],
+ ['Balm of Gilead Creek', 'Trinity', 'stream', 'MS-FEB;AL;2'],
+ ['Lake El Estero|El Estero Lake', 'Monterey', 'lake', [['Camino Aguajito arm and Camino El Estero finger', 'CLOSED'], ['Rest of lake', 'GEN']]],
+ ['Fall River', 'Shasta,Siskiyou', 'stream', 'AY;AL;BH;0', 'Fall River Complex waters listed in §7.50(b)(47).'],
+ ['North Fork Feather River', 'Butte,Plumas', 'stream', [['Belden Bridge to Cresta Powerhouse (not the reservoirs)', 'MS-FEB;AL;BH;0'], ['Rest of river', 'GEN']]],
+ ['Feather River', 'Butte,Sutter,Yuba', 'stream', [['Fish Barrier Dam to Table Mountain bicycle bridge', 'CLOSED']], 'Lower Feather River is salmon/steelhead water (Supplemental booklet, §7.40).'],
+ ['Fish Slough', 'Mono', 'stream', [['Within BLM springs', 'CLOSED'], ['Other portions', 'AY;5']]],
+ ['Lake George', 'Mono', 'lake', 'LA-N15;5'],
+ ['Goose Lake', 'Modoc', 'lake', 'MS-FEB;AL;BH;0'],
+ ['Grant Lake', 'Mono', 'lake', 'LA-N15;5'],
+ ['Gull Lake', 'Mono', 'lake', 'LA-N15;5'],
+ ['Hat Creek', 'Shasta', 'stream', [['Lake Britton to Baum Lake (not Hat No. 2 intake canal)', 'AY;AL;BH;0'], ['Rest of creek', 'GEN']]],
+ ['Heenan Lake', 'Alpine', 'lake', '09-01-11-30;AL;BH;sun;0', 'Tributaries are closed to all fishing.'],
+ ['Lake Hennessey|Hennessey Lake', 'Napa', 'trib', 'MS-S30;2;poss4'],
+ ['Hilton Creek', 'Mono', 'stream', [['Downstream of Crowley Lake Drive', 'MS-S30;5']]],
+ ['Hobart Creek', 'Tuolumne', 'stream', 'MS-S30;AL;2'],
+ ['Horseshoe Lake', 'Mono', 'lake', 'LA-N15;5'],
+ ['Hot Creek', 'Mono', 'stream', [['Hatchery property line to the Owens River', 'AY;AF;BH;0']]],
+ ['Illinois River', 'Del Norte', 'stream', 'CLOSED'],
+ ['Independence Lake', 'Nevada,Sierra', 'lake', [['Within 300 ft of tributary mouths', 'CLOSED'], ['Rest of lake', 'MS-S30;AL;BH;0']], 'Tributaries are closed to all fishing.'],
+ ['Indian Tom Lake', 'Siskiyou', 'lake', 'AY;2;poss4'],
+ ['Lake Isabella|Isabella Lake', 'Kern', 'lake', 'AY;5'],
+ ['Junction Lake', 'Mono', 'lake', 'CLOSED'],
+ ['June Lake', 'Mono', 'lake', 'LA-N15;5'],
+ ['Kent Lake', 'Marin', 'trib', 'MS-S30;2;poss4'],
+ ['Kern River|North Fork Kern River', 'Kern,Tulare', 'stream', [['Lake Isabella to Johnsondale bridge', 'AY;5'], ['Johnsondale bridge to Sequoia National Park boundary', 'AY;AL;2'], ['Below Lake Isabella', 'AY;5']]],
+ ['Kings River|South Fork Kings River', 'Fresno', 'stream', [['South Fork, Copper Creek to Hwy 180 at Boyden Cave', 'AY;2;poss4'], ['Segments down to Garnet Dike Campground', 'AY;AL;BH;0'], ['Garnet Dike Campground to Pine Flat Lake', 'AY;2;poss4'], ['Pine Flat Dam to the USACE bridge', 'CLOSED'], ['USACE bridge to Cobbles (Alta) Weir', 'AY;5'], ['Thorburn Spawning Channel and 200 ft around it', 'CLOSED'], ['Cobbles Weir to Hwy 180', 'AY;AL;BH;0'], ['Hwy 180 crossing downstream', 'AY;5']]],
+ ['Kirman Lake|Carmen Lake', 'Mono', 'lake', 'LA-N15;AL;min18;2'],
+ ['Kitchen Creek', 'San Diego', 'stream', 'AY;AL;2'],
+ ['Klopp Lake', 'Humboldt', 'lake', 'AY;AL;BH;2'],
+ ['Lagunitas Lake', 'Marin', 'lake', 'AY;AL;2'],
+ ['Lagunitas Creek', 'Marin', 'stream', 'CLOSED', 'Steelhead and coho water (§7.40).'],
+ ['Lane Lake', 'Mono', 'lake', 'AY;AL;2'],
+ ['Laurel Lakes|Laurel Lake|Upper Laurel Lake|Lower Laurel Lake', 'Mono', 'lake', 'AY;AL;min14;2'],
+ ['Lee Vining Creek', 'Mono', 'stream', 'MS-S30;2;poss4 + O1-FMS;AL;BH;0'],
+ ['Little Butano Creek', 'San Mateo', 'stream', 'MS-S30;AL;BH;0'],
+ ['Little Truckee River', 'Sierra,Nevada', 'stream', [['Stampede Dam to Boca Reservoir', 'AY;AL;BH;0'], ['Rest of river', 'GEN']]],
+ ['Los Gatos Creek|Lexington Reservoir', 'Santa Clara', 'stream', 'AY;AL;BH;0', 'Above Vasona Lake dam, including Lexington Reservoir.'],
+ ['Lundy Lake', 'Mono', 'lake', 'LA-N15;5'],
+ ['Lytle Creek', 'San Bernardino', 'stream', 'AY;5'],
+ ['Macklin Creek', 'Nevada', 'stream', 'CLOSED'],
+ ['Lake Mamie', 'Mono', 'lake', 'LA-N15;5'],
+ ['Mammoth Pool Reservoir|Mammoth Pool', 'Fresno,Madera', 'lake', 'AY;5'],
+ ['Martis Creek', 'Nevada', 'stream', 'AY;AL;BH;0'],
+ ['Martis Creek Lake|Martis Lake', 'Nevada,Placer', 'trib', 'AY;AL;BH;0'],
+ ['Lake Mary', 'Mono', 'lake', 'LA-N15;5'],
+ ['McCloud River', 'Shasta,Siskiyou', 'stream', [['McCloud Dam to Ladybug Creek', 'MS-S30;AL;2 + O1-FMS;AL;BH;0'], ['Ladybug Creek to Shasta Lake', 'AY;AL;BH;0'], ['Above McCloud Reservoir', 'GEN']]],
+ ['Moosehead Creek|Edson Creek|Sheepheaven Creek', 'Shasta,Siskiyou', 'stream', 'CLOSED', 'McCloud River tributary.'],
+ ['Swamp Creek', 'Siskiyou,Shasta', 'stream', 'MS-FEB;AL;BH;0'],
+ ['McGee Creek', 'Mono', 'stream', [['Downstream of Hwy 395', 'MS-S30;5']]],
+ ['McLeod Lake', 'Mono', 'lake', 'AY;AL;BH;0'],
+ ['Meiss Lake', 'Alpine', 'lake', 'MS-S30;AL;BH;0'],
+ ['Milk Ranch Creek', 'Alpine', 'stream', 'CLOSED'],
+ ['Mill Creek', 'Mono', 'stream', [['Above Lost Cannon Creek, and tributaries', 'AY;AF;BH;0']]],
+ ['Miller Canyon Creek', 'San Bernardino', 'stream', 'AY;5'],
+ ['Milton Reservoir|Milton Lake', 'Nevada,Sierra', 'lake', 'AY;AL;BH;0'],
+ ['Middle Yuba River|Middle Fork Yuba River', 'Nevada,Sierra', 'stream', [['Milton Reservoir to Jackson Meadows Dam', 'AY;AL;BH;0'], ['Rest of river', 'GEN']]],
+ ['Mitchell Creek', 'Contra Costa', 'stream', 'CLOSED'],
+ ['Mono Creek', 'Fresno', 'stream', 'MS-S30;5'],
+ ['Murray Canyon Creek', 'Alpine', 'stream', 'CLOSED'],
+ ['Nelson Corral Reservoir', 'Lassen', 'lake', 'AY;2;poss4'],
+ ['Newlands Lake', 'Lassen', 'trib', 'CLOSED'],
+ ['Nicasio Reservoir|Nicasio Lake', 'Marin', 'trib', 'MS-S30;2;poss4'],
+ ['Owens River', 'Inyo,Mono', 'stream', [['Benton Bridge road crossing to Big Springs', 'AY;AL;BH;0'], ['Benton Bridge to Crowley Lake', 'LA-07-31;5 + 08-01-N15;AL;min18;2'], ['Pleasant Valley Dam to the footbridge', 'LA-N15;2;poss4 + N16-FLA;AL;BH;0'], ['Footbridge to Five Bridges Road', 'AY;AL;BH;0'], ['All other parts', 'AY;5']]],
+ ['Parker Creek', 'Mono', 'stream', 'AY;AL;BH;0'],
+ ['Parker Lake', 'Mono', 'lake', 'AY;AL;min14;2'],
+ ['Pine Creek', 'Modoc', 'stream', 'MS-FEB;5'],
+ ['Pine Valley Creek', 'San Diego', 'stream', 'AY;AL;2'],
+ ['Piru Creek', 'Los Angeles,Ventura', 'stream', [['Above Pyramid Lake', 'AY;AL;2'], ['Pyramid Dam to the bridge below the lake', 'CLOSED'], ['That bridge to the falls above old Hwy 99 bridge', 'AY;AL;BH;0']]],
+ ['Pit River', 'Shasta,Modoc,Lassen', 'stream', [['Pit No. 3 (Britton Dam) to the powerhouse outlet', 'AY;AL;BH;0'], ['Pit No. 3 Powerhouse to Shasta Lake', 'AY;2;poss4'], ['Rest of river', 'GEN']]],
+ ['South Fork Pit River', 'Modoc', 'stream', 'MS-FEB;5'],
+ ['North Fork Pit River', 'Modoc', 'stream', 'MS-FEB;AL;2'],
+ ['Pole Creek', 'Placer', 'stream', 'CLOSED'],
+ ['West Fork Portuguese Creek', 'Madera', 'stream', 'MS-FEB;AL;BH;0'],
+ ['Prosser Creek', 'Nevada', 'stream', [['Prosser Dam to the Truckee River', 'AY;AL;BH;0'], ['Rest of creek', 'GEN']]],
+ ['Purisima Creek', 'San Mateo', 'stream', 'MS-S30;AL;BH;0'],
+ ['Putah Creek', 'Solano,Yolo', 'stream', [['Lake Solano to Monticello Dam', 'AY;AL;BH;0']]],
+ ['Redwood Creek', 'Alameda', 'stream', 'CLOSED'],
+ ['Redwood Creek', 'Marin', 'stream', 'CLOSED'],
+ ['Redwood Creek', 'Humboldt', 'stream', [['Above Bond Creek, and tributaries', 'CLOSED']]],
+ ['Robinson Creek', 'Mono', 'stream', 'MS-S30;5'],
+ ['Rock Creek Lake', 'Inyo', 'lake', 'LA-N15;5'],
+ ['Rock Creek', 'Shasta', 'stream', 'CLOSED'],
+ ['Roosevelt Lake|Lake Roosevelt', 'Mono', 'lake', 'AY;AL;2'],
+ ['Rush Creek', 'Mono', 'stream', [['Grant Lake Dam to Mono Lake', 'AY;AL;BH;0'], ['Between Silver Lake and Grant Lake', 'MS-S30;5']]],
+ ['Lake Sabrina|Sabrina Lake', 'Inyo', 'lake', 'LA-N15;5'],
+ ['Sacramento River', 'Shasta,Siskiyou', 'stream', [['Box Canyon Dam to Scarlett Way bridge', 'AY;AL;BH;0'], ['Scarlett Way bridge to Sweetbriar bridge', 'MS-S30;5 + O1-FMS;AL;2'], ['Sweetbriar bridge to Shasta Lake', 'AY;AL;2']], 'Below Keswick Dam (Redding and south) the Sacramento is salmon/steelhead water: see the Supplemental booklet (§7.40).'],
+ ['Sagehen Creek', 'Nevada', 'stream', [['Gauging station to about 1/8 mi above headquarters', 'CLOSED'], ['Hwy 89 bridge to the east boundary gauge', 'AY;AL;BH;0']]],
+ ['Salmon Creek', 'Monterey', 'stream', 'MS-S30;AL;BH;0'],
+ ['West Fork San Gabriel River', 'Los Angeles', 'stream', [['Above Cogswell Dam', 'AY;AL;2'], ['Cogswell Dam to second bridge above Hwy 39 bridge', 'AY;AL;BH;0']]],
+ ['West Fork San Luis Rey River', 'San Diego', 'stream', 'AY;AL;2'],
+ ['San Luis Rey River', 'San Diego', 'stream', 'CLOSED'],
+ ['Santa Ana River', 'San Bernardino', 'stream', [['Above Seven Oaks Dam, and tributaries', 'AY;5'], ['Below Seven Oaks Dam', 'GEN']]],
+ ['Santa Ynez River', 'Santa Barbara', 'stream', [['Above Gibraltar Dam, and tributaries', 'AY;2;poss4'], ['Below Bradbury Dam', 'CLOSED']]],
+ ['Sausal Creek', 'Alameda', 'stream', 'CLOSED'],
+ ['Sespe Creek', 'Ventura', 'stream', [['Above Alder Creek', 'AY;AL;BH;0']]],
+ ['Silver Creek', 'Mono', 'stream', [['Above Silver Falls (West Walker tributary)', 'CLOSED']]],
+ ['Silver King Creek', 'Alpine', 'stream', 'CLOSED'],
+ ['Silver Lake', 'Mono', 'lake', 'LA-N15;5'],
+ ['Slinkard Creek', 'Mono', 'stream', [['Above the rock gabion barrier', 'AY;AF;BH;0']]],
+ ['Lake Solano|Solano Lake', 'Solano,Yolo', 'lake', 'AY;AL;BH;0'],
+ ['Sonoma Creek', 'Sonoma', 'stream', [['Above the seasonal waterfall in Sugarloaf Ridge State Park', 'MS-S30;AL;BH;0']]],
+ ['Lake Sonoma|Sonoma Lake', 'Sonoma', 'lake', 'AY;2;poss4', 'Tributaries: Sat before Memorial Day–Sept 30, artificial lures, 2 trout.'],
+ ['Soulajule Reservoir', 'Marin', 'trib', 'MS-S30;2;poss4'],
+ ['South Lake', 'Inyo', 'lake', 'LA-N15;5'],
+ ['Yét Atwam Creek|Squaw Valley Creek', 'Shasta', 'stream', 'AY;AL;BH;0'],
+ ['Middle Fork Stanislaus River', 'Tuolumne', 'stream', [['Beardsley Dam to Spring Gap footbridge (incl. afterbay)', 'AY;AL;2'], ['Spring Gap footbridge to New Melones Reservoir', 'AY;2;poss4']]],
+ ['Stevens Creek', 'Santa Clara', 'stream', [['Above Stevens Creek Reservoir, and tributaries', 'AY;AL;BH;0']]],
+ ['Stony Creek|North Fork Stony Creek|South Fork Stony Creek|Middle Fork Stony Creek', 'Colusa,Glenn,Lake', 'stream', [['Down to the Stonyford diversion dam', 'AY;AL;BH;0']]],
+ ['Susan River', 'Lassen', 'stream', 'MS-FEB;5'],
+ ['Sweetwater River', 'San Diego', 'stream', [['Above Sweetwater Reservoir, and tributaries', 'AY;AL;2']]],
+ ['Lake Tahoe', 'Placer,El Dorado', 'lake', [['Within 300 ft of tributary mouths', 'MS-S30;AL;BH;0'], ['Rest of lake', 'GEN']], 'Streams flowing into Lake Tahoe (up to the first lake): Sat before Memorial Day–Sept 30, artificial lures, barbless, catch-and-release.'],
+ ['Trinity River', 'Trinity', 'stream', [['Above Trinity Lake (Tangle Blue Creek to the lake)', 'MS-S30;5 + O1-FMS;AL;BH;0']], 'Below Lewiston Dam the Trinity is salmon/steelhead water: see the Supplemental booklet (§7.40).'],
+ ['Truckee River', 'Nevada,Placer,Sierra', 'stream', [['1,000 ft below the Lake Tahoe outlet dam', 'CLOSED'], ['Trout Creek to Prosser Creek mouth', 'AY;AF;BH;0'], ['Prosser Creek to the Nevada line', 'LA-N15;AL;2 + N16-FLA;AL;BH;0'], ['Tahoe City to Trout Creek', 'GEN']]],
+ ['North Fork Tule River', 'Tulare', 'stream', [['Above Pine Creek, and tributaries', 'AY;AL;2']]],
+ ['Tuolumne River', 'Tuolumne', 'stream', [["O'Shaughnessy Dam to Clavey River Falls", 'AY;AL;2']]],
+ ['Twelvemile Creek', 'Modoc', 'stream', 'MS-FEB;AL;BH;0'],
+ ['Twin Lakes|Upper Twin Lake|Lower Twin Lake', 'Mono', 'lake', 'LA-N15;5'],
+ ['Upper Otay Reservoir|Upper Otay Lake', 'San Diego', 'lake', 'AY;AL;BH;0', 'All species catch-and-release.'],
+ ['Upper Truckee River', 'Alpine,El Dorado', 'stream', [['Above Showers Creek, and tributaries', 'MS-S30;AL;BH;0']]],
+ ['Virginia Lakes|Upper Virginia Lake|Lower Virginia Lake', 'Mono', 'lake', 'LA-N15;5'],
+ ['Walker Creek', 'Mono', 'stream', [['Private property fence to Rush Creek', 'AY;AL;BH;0']]],
+ ['East Walker River', 'Mono', 'stream', [['Bridgeport Dam to the Nevada line', 'LA-N15;AL;min18;2']]],
+ ['Whiskey Creek', 'Mono', 'stream', [['Below Crowley Lake Drive', 'MS-S30;5']]],
+ ['Willow Creek', 'Alpine', 'stream', [['Above the West Fork Carson confluence', 'AY;AL;BH;0']]],
+ ['Wolf Creek', 'Mono', 'stream', 'AY;AF;BH;0'],
+ ['Wolf Creek Lake', 'Mono', 'lake', 'CLOSED'],
+ ['Yellow Creek', 'Plumas', 'stream', [['Big Springs to the Humbug Meadow marker', 'MS-FEB;AL;BH;0']]],
+ ['North Yuba River|North Fork Yuba River', 'Sierra,Yuba', 'stream', [['Sierra City to Ladies Canyon Creek', 'AY;AL;2']]],
+ // §7.40(b) waters closed to all fishing all year (steelhead/salmon protection)
+ ['Arroyo Grande Creek', 'San Luis Obispo', 'stream', [['Mouth to Lopez Canyon Dam', 'CLOSED']]],
+ ['Arroyo Leon', 'San Mateo', 'stream', 'CLOSED'],
+ ['Battle Creek', 'Shasta,Tehama', 'stream', [['Mouth to Coleman Fish Hatchery weir', 'CLOSED']]],
+ ['Black Butte River', 'Glenn', 'stream', 'CLOSED', 'Except Cold Creek.'],
+ ['Bodfish Creek', 'Santa Clara', 'stream', 'CLOSED'],
+ ['Codornices Creek', 'Alameda', 'stream', 'CLOSED'],
+ ['Coon Creek', 'San Luis Obispo', 'stream', 'CLOSED'],
+ ['Islay Creek', 'San Luis Obispo', 'stream', 'CLOSED'],
+ ['Los Osos Creek', 'San Luis Obispo', 'stream', 'CLOSED'],
+ ['Canyon Creek', 'San Luis Obispo', 'stream', 'CLOSED'],
+ ['McDonald Creek', 'Humboldt', 'stream', 'CLOSED'],
+ ['Pinole Creek', 'Contra Costa', 'stream', 'CLOSED'],
+ ['San Francisquito Creek', 'Santa Clara,San Mateo', 'stream', 'CLOSED'],
+ ['San Juan Creek', 'Orange', 'stream', 'CLOSED'],
+ ['San Mateo Creek', 'San Diego,Riverside,Orange', 'stream', [['Below the falls, and tributaries', 'CLOSED']]],
+ ['Santa Margarita River', 'San Diego,Riverside', 'stream', [['Below the Interstate 15 bridge', 'CLOSED']]],
+ ['Sisquoc River', 'Santa Barbara', 'stream', 'CLOSED'],
+ ['Upper Penitencia Creek', 'Santa Clara', 'stream', 'CLOSED']
+];
+
+const norm = s => (s || '').toLowerCase().replace(/['’`.]/g, '').replace(/\bcr\b/g, 'creek').replace(/\br\b/g, 'river').replace(/\s+/g, ' ').trim();
+const INDEX = {};
+const SPECIAL = S.map((e, i) => {
+  const o = { id: i, names: e[0].split('|'), counties: e[1].split(','), kind: e[2], note: e[4] || '' };
+  if (Array.isArray(e[3])) o.sections = e[3]; else o.rule = e[3];
+  for (const n of o.names) (INDEX[norm(n)] = INDEX[norm(n)] || []).push(o);
+  return o;
+});
+
+function findSpecial(name, county, kind) {
+  const hits = INDEX[norm(name)] || [];
+  const want = kind === 'lake' ? ['lake', 'trib'] : ['stream'];
+  const byKind = hits.filter(h => want.includes(h.kind));
+  if (!county) return byKind.length === 1 ? { entry: byKind[0], sure: false } : (byKind.length ? { entry: byKind[0], sure: false, many: byKind } : null);
+  const c = byKind.filter(h => h.counties.includes(county));
+  return c.length ? { entry: c[0], sure: true } : null;
+}
+
+// ---------- assessing a water ----------
+// kind: 'lake' | 'stream'; county may be null; d = 'YYYY-MM-DD'
+function assess(name, kind, county, d) {
+  const district = county ? (DISTRICT[county] || null) : null;
+  const sp = findSpecial(name, county, kind);
+  const res = { name, kind, county, district, special: null, sure: sp ? sp.sure : false, status: 'open', headline: '', sections: [], lines: [], notes: [], trib: null };
+  const e = sp && sp.entry;
+  if (e && e.kind === 'trib') { // the lake itself is general; its tributaries have special rules
+    res.trib = { rule: evalRule(e.rule, 'stream', d), text: e.note };
+  }
+  if (e && e.kind !== 'trib') {
+    res.special = e;
+    if (e.rule) {
+      const r = evalRule(e.rule, kind, d);
+      res.status = r.status; res.headline = r.summary; res.lines = r.lines; res.all = r.all; res.plain = r.plain;
+    } else {
+      let secs = e.sections.slice();
+      // one listed section only: the rest of the water follows statewide rules
+      if (secs.length === 1 && secs[0][1] !== 'GEN') secs.push(['Other parts of this water', 'GEN']);
+      const warn = kind === 'stream' && district && ANADROMOUS_WARN[district];
+      res.sections = secs.map(([label, rule]) => {
+        const r = { label, ...evalRule(rule, kind, d) };
+        if (rule === 'GEN' && warn) { r.status = 'check'; r.summary = 'Statewide rules above dams/barriers; below them this may be closed steelhead water'; }
+        return r;
+      });
+      const st = new Set(res.sections.map(s => s.status));
+      res.status = st.size === 1 ? [...st][0] : (st.has('closed') ? 'varies' : (st.has('check') ? 'check' : 'open'));
+      res.headline = { varies: 'Rules differ by section. Some parts are closed right now.', closed: 'Closed to fishing right now', check: 'Rules differ by section. Check which part you are on.', open: 'Open, with special rules by section' }[res.status];
+    }
+    if (e.note) res.notes.push(e.note);
+  } else {
+    const g = generalTrout(kind, d);
+    res.status = g.status; res.headline = g.summary; res.lines = g.lines; res.plain = g.plain;
+    if (kind === 'stream' && district && ANADROMOUS_WARN[district]) {
+      res.status = 'check';
+      res.headline = 'Check first: streams here may be steelhead or salmon water';
+      res.notes.push('In the ' + district + ' District, streams that steelhead or salmon can reach from the ocean have separate rules, and many are closed all year (Supplemental booklet, §7.40). Upstream of dams or barriers, the general rules below apply.');
+    }
+    if (kind === 'stream' && !county) res.notes.push('County unknown, so district-specific checks were skipped.');
+  }
+  if (sp && !sp.sure && sp.entry.kind !== 'trib') res.notes.push('Matched by name only. Confirm this is the ' + sp.entry.counties.join('/') + ' County water.');
+  return res;
+}
+
+// statewide rules for other fish, plain language
+function otherSpecies(kind) {
+  const rows = [
+    ['Black bass (largemouth, smallmouth, spotted)', '5 a day', kind === 'lake' ? '12" minimum' : 'No size limit'],
+    ['Striped bass', '2 a day', '18" minimum'],
+    ['Sunfish & crappie (incl. bluegill)', '25 a day combined', 'No size limit'],
+    ['Catfish & bullheads', 'No limit', 'No size limit'],
+    ['White sturgeon', 'Release all (0)', 'Report card required'],
+    ['Green sturgeon', 'Never keep', 'Release in the water'],
+    ['Crayfish', 'No limit', 'Traps under 3 ft'],
+    ['Bullfrog', 'No limit', 'Day or night']
+  ];
+  if (kind === 'stream') rows.splice(4, 0, ['American shad', '25 a day', 'No size limit']);
+  return rows;
+}
+
+const api = { assess, otherSpecies, evalRule, inSeason, tokenDate, iso, lastSatApril, satBeforeMD, SPECIAL, DISTRICT, findSpecial, norm };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARegs = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* CA Fishing Map: map, GPS, OpenStreetMap waters, and the panel. Rules live in regs.js. */
+(function () {
+'use strict';
+const R = window.CARegs;
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const NOMINATIM = 'https://nominatim.openstreetmap.org';
+const LAKE_ZOOM = 10, STREAM_ZOOM = 12;
+const RADIUS_MI = 50, RADIUS_M = RADIUS_MI * 1609.34;
+const COLORS = { open: '#1a9850', closed: '#d73027', varies: '#f39c12', check: '#f39c12' };
+const LABEL = { open: 'Open', closed: 'Closed', varies: 'Some parts closed', check: 'Check first' };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = R.iso(new Date());
+let date = today;
+$('date').value = date;
+
+// ---------- map ----------
+const map = L.map('map', { zoomControl: true, preferCanvas: true }).setView([38.9, -120.0], 7);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+
+function toast(msg, ms) {
+  const s = $('status'); s.textContent = msg; s.classList.add('show');
+  clearTimeout(toast.t); if (ms !== 0) toast.t = setTimeout(() => s.classList.remove('show'), ms || 3500);
+}
+
+// ---------- county lookup (cached, throttled to 1/sec per Nominatim policy) ----------
+const countyCache = new Map();
+let nomQueue = Promise.resolve();
+function county(lat, lon) {
+  const key = lat.toFixed(2) + ',' + lon.toFixed(2);
+  if (countyCache.has(key)) return countyCache.get(key);
+  const p = nomQueue = nomQueue.then(() => new Promise(r => setTimeout(r, 1100))).then(() =>
+    fetch(`${NOMINATIM}/reverse?format=jsonv2&zoom=8&lat=${lat}&lon=${lon}`, { headers: { 'Accept-Language': 'en' } })
+      .then(r => r.json()).then(j => {
+        const a = j.address || {};
+        if (a.state && a.state !== 'California') return null;
+        return a.county ? a.county.replace(/ County$/, '') : (a.city === 'San Francisco' ? 'San Francisco' : null);
+      }).catch(() => null));
+  countyCache.set(key, p);
+  return p;
+}
+
+// ---------- waters from OpenStreetMap ----------
+const waters = new Map(); // key -> {name, kind, parts:[latlngs], center, layer, res}
+let viewCounty = null, loading = false, lastBox = '', hereKey = null;
+let ring = null, ringAt = null, ringCircle = null, counties = [];
+
+function overpassQuery(b, withStreams) {
+  const bb = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
+  return `[out:json][timeout:25];(
+    way["natural"="water"]["name"]["water"!~"wastewater|swimming_pool|fountain|reflecting_pool"](${bb});
+    relation["natural"="water"]["name"]["water"!~"wastewater|swimming_pool|fountain"](${bb});
+    way["landuse"="reservoir"]["name"](${bb});
+    ${withStreams ? `way["waterway"~"^(river|stream)$"]["name"](${bb});` : ''}
+  );out geom;`;
+}
+async function overpass(q) {
+  let err;
+  for (const url of OVERPASS) {
+    try {
+      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } catch (e) { err = e; }
+  }
+  throw err;
+}
+function kindOf(t) {
+  if (t.waterway) return 'stream';
+  if (t.water === 'river' || t.water === 'canal' || t.water === 'stream') return 'stream';
+  return 'lake';
+}
+function ingest(json) {
+  for (const el of json.elements || []) {
+    const t = el.tags || {}; if (!t.name) continue;
+    const kind = kindOf(t);
+    const key = kind + ':' + t.name.toLowerCase();
+    let w = waters.get(key);
+    if (!w) { w = { key, name: t.name, alt: [t.alt_name, t.official_name].filter(Boolean), kind, parts: [], ids: new Set(), area: kind === 'lake' }; waters.set(key, w); }
+    if (w.ids.has(el.type + el.id)) continue; w.ids.add(el.type + el.id);
+    if (el.type === 'way' && el.geometry) w.parts.push(el.geometry.map(p => [p.lat, p.lon]));
+    if (el.type === 'relation' && el.members) for (const m of el.members) if (m.geometry && m.role !== 'inner') w.parts.push(m.geometry.map(p => [p.lat, p.lon]));
+    w.dirty = true;
+  }
+  for (const w of waters.values()) if (w.dirty) { w.center = centerOf(w); w.bb = bboxOf(w); if (w.county === undefined && counties.length) { const c = countyAt(w.center); if (c) w.county = c; } }
+}
+function bboxOf(w) {
+  let s = 90, n = -90, we = 180, e = -180;
+  for (const p of w.parts) for (const q of p) { if (q[0] < s) s = q[0]; if (q[0] > n) n = q[0]; if (q[1] < we) we = q[1]; if (q[1] > e) e = q[1]; }
+  return [s, we, n, e];
+}
+// metres between two [lat,lon] points
+function meters(a, b) {
+  const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r;
+  return Math.hypot(x, y) * 6371000;
+}
+// ---------- counties (from OpenStreetMap boundaries, point-in-polygon on unordered segments) ----------
+function countyAt(p) {
+  if (!p) return null;
+  for (const c of counties) {
+    if (p[0] < c.bb[0] || p[0] > c.bb[2] || p[1] < c.bb[1] || p[1] > c.bb[3]) continue;
+    let inside = false;
+    for (const [a, b] of c.segs) if ((a[0] > p[0]) !== (b[0] > p[0]) && p[1] < (b[1] - a[1]) * (p[0] - a[0]) / (b[0] - a[0]) + a[1]) inside = !inside;
+    if (inside) return c.name;
+  }
+  return null;
+}
+function ingestCounties(json) {
+  counties = [];
+  for (const el of json.elements || []) {
+    const name = (el.tags && el.tags.name || '').replace(/ County$/, ''); if (!name || !el.members) continue;
+    const segs = []; const bb = [90, 180, -90, -180];
+    for (const m of el.members) if (m.geometry && m.role === 'outer') for (let i = 1; i < m.geometry.length; i++) {
+      const a = [m.geometry[i - 1].lat, m.geometry[i - 1].lon], b = [m.geometry[i].lat, m.geometry[i].lon]; segs.push([a, b]);
+      bb[0] = Math.min(bb[0], a[0]); bb[1] = Math.min(bb[1], a[1]); bb[2] = Math.max(bb[2], a[0]); bb[3] = Math.max(bb[3], a[1]);
+    }
+    if (segs.length) counties.push({ name, segs, bb });
+  }
+}
+function centerOf(w) {
+  let n = 0, la = 0, lo = 0;
+  for (const p of w.parts) for (const q of p) { la += q[0]; lo += q[1]; n++; }
+  return n ? [la / n, lo / n] : null;
+}
+function judge(w, cty) {
+  // try the main name, then alternates, for a special-regulations match
+  let res = R.assess(w.name, w.kind, cty, date);
+  if (!res.special && !res.trib) for (const a of w.alt) { const r2 = R.assess(a, w.kind, cty, date); if (r2.special || r2.trib) { res = r2; res.name = w.name; break; } }
+  return res;
+}
+function draw(w) {
+  if (w.layer) layer.removeLayer(w.layer);
+  w.res = judge(w, w.county !== undefined ? w.county : viewCounty);
+  const here = hereKey === w.key, out = ringAt && w.center && meters(ringAt, w.center) > RADIUS_M, dim = false;
+  const c = out ? '#8aa0aa' : COLORS[w.res.status];
+  const g = L.featureGroup();
+  for (const p of w.parts) {
+    if (w.area) {
+      if (here) L.polygon(p, { color: '#10232c', weight: 7, fill: false, opacity: .9 }).addTo(g);
+      L.polygon(p, { color: c, weight: here ? 4 : 2, fillColor: c, fillOpacity: here ? .55 : (dim ? .15 : .3), opacity: dim ? .5 : 1 }).addTo(g);
+    } else {
+      L.polyline(p, { color: here ? '#10232c' : '#fff', weight: here ? 14 : 7, opacity: here ? .9 : (dim ? .4 : .8) }).addTo(g);
+      L.polyline(p, { color: c, weight: here ? 9 : 4, opacity: dim ? .5 : 1 }).addTo(g);
+    }
+  }
+  g.on('click', e => { L.DomEvent.stop(e); openPanel(w, e.latlng); });
+  g.bindTooltip(esc(w.name) + ' · ' + LABEL[w.res.status], { sticky: true });
+  w.layer = g.addTo(layer); w.dirty = false;
+}
+async function load() {
+  const z = map.getZoom();
+  if (z < LAKE_ZOOM) { if (!ringAt) toast('Zoom in to see lakes and rivers', 2500); return; }
+  const b = map.getBounds(), box = b.toBBoxString() + z;
+  if (box === lastBox || loading) return;
+  lastBox = box; loading = true;
+  if (!ringAt) toast(z >= STREAM_ZOOM ? 'Loading lakes and streams…' : 'Loading lakes… zoom in more for streams', 0);
+  try {
+    const c = map.getCenter();
+    const [json, cty] = await Promise.all([overpass(overpassQuery(b, z >= STREAM_ZOOM)), county(c.lat, c.lng)]);
+    viewCounty = cty;
+    ingest(json);
+    for (const w of waters.values()) if (w.dirty || !w.layer) draw(w);
+    if (!ringAt) toast(`${countText()}${cty ? ' · ' + cty + ' County' : ''}`);
+    lastNear = null; checkNear();
+  } catch (e) {
+    toast('Could not load map data. Check your connection and move the map to retry.', 6000); lastBox = '';
+  } finally { loading = false; }
+}
+// ---------- everything within 50 miles of the user ----------
+async function loadRing(at) {
+  if (ring) return ring;
+  ringAt = at;
+  const [lat, lon] = at, dLat = RADIUS_M / 111320, dLon = dLat / Math.cos(lat * Math.PI / 180);
+  const bb = `${lat - dLat},${lon - dLon},${lat + dLat},${lon + dLon}`, ar = `around:${Math.round(RADIUS_M)},${lat},${lon}`;
+  if (ringCircle) map.removeLayer(ringCircle);
+  ringCircle = L.circle(at, { radius: RADIUS_M, color: '#0b4f6c', weight: 2, dashArray: '8 8', fill: false, interactive: false }).addTo(map);
+  toast(`Loading lakes and rivers within ${RADIUS_MI} miles…`, 0);
+  ring = (async () => {
+    try {
+      const cq = `[out:json][timeout:90];relation["boundary"="administrative"]["admin_level"="6"](${bb});out geom;`;
+      const wq = `[out:json][timeout:120];(
+        way["natural"="water"]["name"]["water"!~"wastewater|swimming_pool|fountain|reflecting_pool"](${ar});
+        relation["natural"="water"]["name"]["water"!~"wastewater|swimming_pool|fountain"](${ar});
+        way["landuse"="reservoir"]["name"](${ar});
+        way["waterway"="river"]["name"](${ar});
+      );out geom;`;
+      const cj = await overpass(cq).catch(() => null);
+      if (cj) ingestCounties(cj);
+      const wj = await overpass(wq);
+      ingest(wj);
+      for (const w of waters.values()) { if (w.county === undefined && counties.length && w.center) { const c = countyAt(w.center); if (c) w.county = c; } draw(w); }
+      const t = ringCount();
+      toast(`Within ${RADIUS_MI} miles: ${t.o} open · ${t.c} closed · ${t.v} check. Zoom in to see creeks.`, 7000);
+      lastNear = null; checkNear();
+    } catch (e) {
+      ring = null; toast('Could not load waters near you. Check your connection; tap ◎ to retry.', 7000);
+    }
+  })();
+  return ring;
+}
+function ringCount() {
+  let o = 0, c = 0, v = 0;
+  for (const w of waters.values()) if (w.center && meters(ringAt, w.center) <= RADIUS_M) { const s = w.res.status; if (s === 'open') o++; else if (s === 'closed') c++; else v++; }
+  return { o, c, v };
+}
+function countText() {
+  const b = map.getBounds(); let o = 0, c = 0, v = 0;
+  for (const w of waters.values()) if (w.parts.some(p => p.some(q => b.contains(q)))) { const s = w.res.status; if (s === 'open') o++; else if (s === 'closed') c++; else v++; }
+  return `${o} open · ${c} closed · ${v} check`;
+}
+let tmr; map.on('moveend', () => { clearTimeout(tmr); tmr = setTimeout(load, 400); });
+
+// ---------- panel ----------
+async function openPanel(w, at, here) {
+  w.hereTap = !!here || hereKey === w.key;
+  renderPanel(w);
+  const p = at || L.latLng(centerOf(w));
+  if (w.county === undefined) {
+    const cty = await county(p.lat, p.lng);
+    w.county = cty; draw(w); renderPanel(w);
+  }
+}
+let current = null;
+const ANSWER = { open: 'Yes, you can fish here today.', closed: 'No. Fishing is closed here today.', varies: 'It depends on which part you are on.', check: 'Probably, but check first.' };
+function rows(p) {
+  if (!p) return '';
+  return `<dl class="plain">${[['What you can keep', p.keep], ['How you can fish', p.how], ['When it is open', p.when]].filter(x => x[1]).map(x => `<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`;
+}
+function renderPanel(w) {
+  current = w;
+  const r = w.res, isToday = date === today;
+  const ans = isToday ? ANSWER[r.status] : ANSWER[r.status].replace('today', 'on ' + date);
+  let h = `${w.hereTap ? '<div class="youhere">● You are here</div>' : ''}
+    <h2>${esc(w.name)}</h2>
+    <div class="meta">${w.kind === 'lake' ? 'Lake or reservoir' : 'River or stream'}${r.county ? ' · ' + esc(r.county) + ' County' : (w.county === undefined ? ' · finding county…' : '')}</div>
+    <div class="answer ${r.status}">${esc(ans)}</div>`;
+  if (r.sections.length) {
+    h += `<p class="lead">This ${w.kind === 'lake' ? 'lake' : 'river'} has different rules in different places. Find the stretch you are on:</p>` +
+      r.sections.map(s => `<div class="sec ${s.status}"><b><span class="dot"></span>${esc(s.label)}</b><div class="st">${s.status === 'open' ? 'Open now' : s.status === 'closed' ? 'Closed now' : 'Check first'}</div>${rows(s.plain)}</div>`).join('');
+  } else {
+    h += rows(r.plain);
+  }
+  if (r.trib) h += `<div class="sec ${r.trib.rule.status}"><b><span class="dot"></span>Creeks flowing into this lake have their own rules</b>${rows(r.trib.rule.plain)}</div>`;
+  for (const n of r.notes) h += `<div class="note">${esc(n)}</div>`;
+  if (r.status !== 'closed') h += `<details><summary>Other fish (bass, crappie, catfish…)</summary><table>${R.otherSpecies(w.kind).map(x => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</table></details>`;
+  h += `<details><summary>Before you go</summary><ul>
+    <li>Anyone 16 or older needs a California fishing license.</li>
+    <li>One rod only, unless you have a Second Rod Validation.</li>
+    <li>Steelhead and sturgeon need a report card.</li>
+    <li>In dry years some streams close for low water. Check CDFW's low-flow closures.</li></ul></details>
+    <p class="fine">From the 2026 CDFW Freshwater Sport Fishing Regulations. Lakes and rivers come from OpenStreetMap and are matched to the rules by name and county, so a match can be wrong. Not an official source. Confirm before fishing: <a href="https://wildlife.ca.gov/Fishing/Inland" target="_blank" rel="noopener">CDFW freshwater rules</a> · <a href="https://wildlife.ca.gov/Fishing/Inland/Low-Flow-Closures" target="_blank" rel="noopener">Low-flow closures</a></p>`;
+  $('pbody').innerHTML = h;
+  $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
+  $('panel').scrollTop = 0;
+}
+$('close').onclick = () => { $('panel').classList.remove('open'); $('panel').setAttribute('aria-hidden', 'true'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('close').onclick(); });
+
+// ---------- GPS ----------
+let you = null, watchId = null, youAt = null, youAcc = 0, followed = false;
+function distToSeg(p, a, b) { // metres, equirectangular approximation
+  const k = Math.cos(p[0] * Math.PI / 180) * 111320, kl = 110540;
+  const ax = (a[1] - p[1]) * k, ay = (a[0] - p[0]) * kl, bx = (b[1] - p[1]) * k, by = (b[0] - p[0]) * kl;
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+  const t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+  return Math.hypot(ax + t * dx, ay + t * dy);
+}
+function inPoly(p, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [yi, xi] = poly[i], [yj, xj] = poly[j];
+    if ((yi > p[0]) !== (yj > p[0]) && p[1] < (xj - xi) * (p[0] - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function nearest(p) {
+  let best = null, bd = Infinity;
+  const pad = 0.02; // ~2 km
+  for (const w of waters.values()) {
+    if (w.bb && bd < 2000 && (p[0] < w.bb[0] - pad || p[0] > w.bb[2] + pad || p[1] < w.bb[1] - pad || p[1] > w.bb[3] + pad)) continue;
+    for (const part of w.parts) {
+    if (w.area && part.length > 2 && inPoly(p, part)) return { w, d: 0 };
+    for (let i = 1; i < part.length; i++) { const d = distToSeg(p, part[i - 1], part[i]); if (d < bd) { bd = d; best = w; } }
+    }
+  }
+  return best ? { w: best, d: bd } : null;
+}
+const SAY = { open: 'OPEN for fishing', closed: 'CLOSED to fishing', varies: 'Open in some parts only', check: 'Check before fishing' };
+let lastNear = null;
+function checkNear() {
+  const btn = $('near');
+  if (!youAt) { btn.hidden = true; return; }
+  if (lastNear && meters(lastNear, youAt) < 15) return; // skip tiny GPS jitter
+  lastNear = youAt.slice();
+  const n = nearest(youAt);
+  const onIt = n && n.d <= Math.max(60, youAcc || 0);
+  const newKey = onIt ? n.w.key : null;
+  if (newKey !== hereKey) { const old = waters.get(hereKey); hereKey = newKey; if (old) draw(old); if (onIt) draw(n.w); }
+  if (!n) { btn.hidden = true; return; }
+  const s = n.w.res.status;
+  btn.className = 'here ' + (onIt ? s : 'away');
+  btn.innerHTML = onIt
+    ? `<small>You are on</small><b>${esc(n.w.name)}</b><span class="say">${SAY[s]}</span><small>Tap for the rules here</small>`
+    : `<small>You're not on a mapped lake or river</small><b>Nearest: ${esc(n.w.name)}</b><span class="say">${fmtDist(n.d)} away · ${SAY[s]}</span><small>Tap for its rules</small>`;
+  btn.onclick = () => { if (!onIt) map.panTo(L.latLng(...centerOf(n.w))); openPanel(n.w, L.latLng(youAt[0], youAt[1]), onIt); };
+  btn.hidden = false;
+}
+const fmtDist = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1609).toFixed(1) + ' mi';
+function locate() {
+  if (!('geolocation' in navigator)) { toast('This browser cannot share location.'); return; }
+  if (watchId !== null) { if (!ring) loadRing(youAt); map.setView(youAt, Math.max(map.getZoom(), 13)); return; }
+  toast('Finding you…', 0);
+  watchId = navigator.geolocation.watchPosition(pos => {
+    youAt = [pos.coords.latitude, pos.coords.longitude]; youAcc = pos.coords.accuracy || 0;
+    if (!you) you = L.marker(youAt, { icon: L.divIcon({ className: 'you', iconSize: [18, 18] }), keyboard: false, interactive: false }).addTo(map);
+    else you.setLatLng(youAt);
+    $('locate').classList.add('on');
+    if (!followed) { followed = true; map.setView(youAt, 11); loadRing(youAt); }
+    else if (ringAt && meters(ringAt, youAt) > 16000) { ring = null; loadRing(youAt); }
+    checkNear();
+  }, err => {
+    toast(err.code === 1 ? 'Location permission was denied. Allow it in your browser settings.' : 'Could not get your location.', 6000);
+    navigator.geolocation.clearWatch(watchId); watchId = null;
+  }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+}
+$('locate').onclick = locate;
+
+// ---------- date & search ----------
+$('date').onchange = e => {
+  if (!e.target.value) return; date = e.target.value;
+  for (const w of waters.values()) draw(w);
+  lastNear = null; toast(countText()); checkNear();
+  if ($('panel').classList.contains('open') && current) renderPanel(current);
+};
+$('find').onsubmit = async e => {
+  e.preventDefault(); const q = $('q').value.trim(); if (!q) return;
+  toast('Searching…', 0);
+  try {
+    const r = await fetch(`${NOMINATIM}/search?format=jsonv2&limit=1&countrycodes=us&viewbox=-124.5,42.1,-114.1,32.5&bounded=1&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'en' } });
+    const j = await r.json();
+    if (!j.length) { toast('No place found in California for "' + q + '"'); return; }
+    const bb = j[0].boundingbox.map(Number);
+    map.fitBounds([[bb[0], bb[2]], [bb[1], bb[3]]], { maxZoom: 13 });
+    if (map.getZoom() < STREAM_ZOOM && /creek|river|fork/i.test(q)) map.setZoom(STREAM_ZOOM);
+  } catch (_) { toast('Search failed. Check your connection.'); }
+};
+
+// start: try the last view, else all of California
+try { const v = JSON.parse(localStorage.getItem('cafishmap') || 'null'); if (v) map.setView([v.lat, v.lng], v.z); } catch (_) {}
+map.on('moveend', () => { try { const c = map.getCenter(); localStorage.setItem('cafishmap', JSON.stringify({ lat: c.lat, lng: c.lng, z: map.getZoom() })); } catch (_) {} });
+// open on the user's GPS position
+if ('geolocation' in navigator) locate(); else if (map.getZoom() >= LAKE_ZOOM) load();
+if (map.getZoom() >= LAKE_ZOOM) load();
+})();
+
+</script>
+</body>
+</html>
