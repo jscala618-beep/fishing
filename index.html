@@ -613,16 +613,24 @@ function overpassQuery(b, withStreams) {
     ${withStreams ? `way["waterway"~"^(river|stream)$"]["name"](${bb});` : ''}
   );out geom;`;
 }
-async function overpass(q) {
-  let err;
-  for (const url of OVERPASS) {
-    try {
-      const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.json();
-    } catch (e) { err = e; }
-  }
-  throw err;
+// one request at a time (the free server allows few at once), each with a time limit
+let ovQueue = Promise.resolve();
+function overpass(q, ms) {
+  const run = async () => {
+    let err;
+    for (const url of OVERPASS) {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 45000);
+      try {
+        const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      } catch (e) { err = e; } finally { clearTimeout(t); }
+    }
+    throw err;
+  };
+  const p = ovQueue.then(run, run);
+  ovQueue = p.catch(() => {});
+  return p;
 }
 function kindOf(t) {
   if (t.waterway) return 'stream';
@@ -712,50 +720,59 @@ async function load() {
   const b = map.getBounds(), box = b.toBBoxString() + z;
   if (box === lastBox || loading) return;
   lastBox = box; loading = true;
-  if (!ringAt) toast(z >= STREAM_ZOOM ? 'Loading lakes and streams…' : 'Loading lakes… zoom in more for streams', 0);
+  if (!ring) toast(z >= STREAM_ZOOM ? 'Loading lakes and streams near you…' : 'Loading lakes… zoom in more for streams', 0);
   try {
     const c = map.getCenter();
-    const [json, cty] = await Promise.all([overpass(overpassQuery(b, z >= STREAM_ZOOM)), county(c.lat, c.lng)]);
+    const [json, cty] = await Promise.all([overpass(overpassQuery(b, z >= STREAM_ZOOM), 30000), county(c.lat, c.lng)]);
     viewCounty = cty;
     ingest(json);
     for (const w of waters.values()) if (w.dirty || !w.layer) draw(w);
-    if (!ringAt) toast(`${countText()}${cty ? ' · ' + cty + ' County' : ''}`);
-    lastNear = null; checkNear();
+    if (!ring) toast(`${countText()}${cty ? ' · ' + cty + ' County' : ''}`);
+    lastNear = null; checkNear(); fixCounties();
+    if (youAt && !ring) loadRing(youAt);
   } catch (e) {
-    toast('Could not load map data. Check your connection and move the map to retry.', 6000); lastBox = '';
+    toast('The map data service did not answer. Move the map a little to retry.', 6000); lastBox = '';
   } finally { loading = false; }
 }
 // ---------- everything within 50 miles of the user ----------
 async function loadRing(at) {
   if (ring) return ring;
   ringAt = at;
-  const [lat, lon] = at, dLat = RADIUS_M / 111320, dLon = dLat / Math.cos(lat * Math.PI / 180);
-  const bb = `${lat - dLat},${lon - dLon},${lat + dLat},${lon + dLon}`, ar = `around:${Math.round(RADIUS_M)},${lat},${lon}`;
   if (ringCircle) map.removeLayer(ringCircle);
   ringCircle = L.circle(at, { radius: RADIUS_M, color: '#0b4f6c', weight: 2, dashArray: '8 8', fill: false, interactive: false }).addTo(map);
-  toast(`Loading lakes and rivers within ${RADIUS_MI} miles…`, 0);
+  const [lat, lon] = at, dLat = RADIUS_M / 111320, dLon = dLat / Math.cos(lat * Math.PI / 180);
+  // four quarters of the 50-mile square, nearest first doesn't matter much; each is a smaller request
+  const parts = [[lat, lon - dLon, lat + dLat, lon], [lat, lon, lat + dLat, lon + dLon], [lat - dLat, lon - dLon, lat, lon], [lat - dLat, lon, lat, lon + dLon]];
   ring = (async () => {
-    try {
-      const cq = `[out:json][timeout:90];relation["boundary"="administrative"]["admin_level"="6"](${bb});out geom;`;
-      const wq = `[out:json][timeout:120];(
-        way["natural"="water"]["name"]["water"!~"wastewater|swimming_pool|fountain|reflecting_pool"](${ar});
-        relation["natural"="water"]["name"]["water"!~"wastewater|swimming_pool|fountain"](${ar});
-        way["landuse"="reservoir"]["name"](${ar});
-        way["waterway"="river"]["name"](${ar});
+    let ok = 0;
+    for (let i = 0; i < parts.length; i++) {
+      toast(`Coloring waters within ${RADIUS_MI} miles… ${i + 1} of ${parts.length}`, 0);
+      const bb = parts[i].map(x => x.toFixed(4)).join(',');
+      const q = `[out:json][timeout:60];(
+        way["natural"="water"]["name"]["water"!~"wastewater|swimming_pool|fountain|reflecting_pool"](${bb});
+        relation["natural"="water"]["name"]["water"!~"wastewater|swimming_pool|fountain"](${bb});
+        way["landuse"="reservoir"]["name"](${bb});
+        way["waterway"="river"]["name"](${bb});
       );out geom;`;
-      const cj = await overpass(cq).catch(() => null);
-      if (cj) ingestCounties(cj);
-      const wj = await overpass(wq);
-      ingest(wj);
-      for (const w of waters.values()) { if (w.county === undefined && counties.length && w.center) { const c = countyAt(w.center); if (c) w.county = c; } draw(w); }
-      const t = ringCount();
-      toast(`Within ${RADIUS_MI} miles: ${t.o} open · ${t.c} closed · ${t.v} check. Zoom in to see creeks.`, 7000);
-      lastNear = null; checkNear();
-    } catch (e) {
-      ring = null; toast('Could not load waters near you. Check your connection; tap ◎ to retry.', 7000);
+      try { ingest(await overpass(q, 70000)); ok++; for (const w of waters.values()) if (w.dirty || !w.layer) draw(w); lastNear = null; checkNear(); fixCounties(); }
+      catch (e) { /* skip this piece */ }
     }
+    for (const w of waters.values()) draw(w); // grey out anything beyond 50 miles
+    lastNear = null; checkNear();
+    const t = ringCount();
+    if (ok) toast(`Within ${RADIUS_MI} miles: ${t.o} open · ${t.c} closed · ${t.v} check. Zoom in to see creeks.`, 7000);
+    else { ring = null; toast('The map data service is busy. Showing waters on screen only; tap ◎ later to retry the 50-mile area.', 8000); }
   })();
   return ring;
+}
+// look up the real county only for waters whose name is on the special-regulations list
+function fixCounties() {
+  for (const w of waters.values()) {
+    if (w.county !== undefined || w.countyAsked || !w.center) continue;
+    if (!R.findSpecial(w.name, null, w.kind)) continue;
+    w.countyAsked = true;
+    county(w.center[0], w.center[1]).then(c => { w.county = c; draw(w); lastNear = null; checkNear(); if (current === w) renderPanel(w); });
+  }
 }
 function ringCount() {
   let o = 0, c = 0, v = 0;
@@ -874,7 +891,7 @@ function locate() {
     if (!you) you = L.marker(youAt, { icon: L.divIcon({ className: 'you', iconSize: [18, 18] }), keyboard: false, interactive: false }).addTo(map);
     else you.setLatLng(youAt);
     $('locate').classList.add('on');
-    if (!followed) { followed = true; map.setView(youAt, 11); loadRing(youAt); }
+    if (!followed) { followed = true; map.setView(youAt, 13); }
     else if (ringAt && meters(ringAt, youAt) > 16000) { ring = null; loadRing(youAt); }
     checkNear();
   }, err => {
