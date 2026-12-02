@@ -765,12 +765,15 @@ let nomQueue = Promise.resolve();
 function county(lat, lon) {
   const key = lat.toFixed(2) + ',' + lon.toFixed(2);
   if (countyCache.has(key)) return countyCache.get(key);
+  try { const v = localStorage.getItem('cty:' + key); if (v !== null) { const p0 = Promise.resolve(v || null); countyCache.set(key, p0); return p0; } } catch (_) {}
   const p = nomQueue = nomQueue.then(() => new Promise(r => setTimeout(r, 1100))).then(() =>
     fetch(`${NOMINATIM}/reverse?format=jsonv2&zoom=8&lat=${lat}&lon=${lon}`, { headers: { 'Accept-Language': 'en' } })
       .then(r => r.json()).then(j => {
         const a = j.address || {};
         if (a.state && a.state !== 'California') return null;
-        return a.county ? a.county.replace(/ County$/, '') : (a.city === 'San Francisco' ? 'San Francisco' : null);
+        const c = a.county ? a.county.replace(/ County$/, '') : (a.city === 'San Francisco' ? 'San Francisco' : null);
+        try { localStorage.setItem('cty:' + key, c || ''); } catch (_) {}
+        return c;
       }).catch(() => null));
   countyCache.set(key, p);
   return p;
@@ -778,7 +781,7 @@ function county(lat, lon) {
 
 // ---------- waters from OpenStreetMap ----------
 const waters = new Map(); // key -> {name, kind, parts:[latlngs], center, layer, res}
-let viewCounty = null, loading = false, lastBox = '', hereKey = null;
+let viewCounty = null, hereKey = null;
 let ring = null, ringAt = null, ringCircle = null, counties = [];
 
 function overpassQuery(b, withStreams) {
@@ -832,6 +835,27 @@ async function nhd(layerId, where, bb, offset, maxPages, ms) {
     if (!more || !f.length) break;
   }
   return out;
+}
+// saved copies on the phone so reopening is fast; kept 7 days, then refreshed
+const TTL = 7 * 864e5;
+let dbP = null;
+function db() {
+  return dbP || (dbP = new Promise((res, rej) => {
+    try { const r = indexedDB.open('cafish', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
+    catch (e) { rej(e); }
+  }));
+}
+async function cget(k) {
+  try { const d = await db(); return await new Promise(res => { const q = d.transaction('c').objectStore('c').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); }
+  catch (_) { return null; }
+}
+async function cput(k, v) { try { const d = await db(); d.transaction('c', 'readwrite').objectStore('c').put(v, k); } catch (_) {} }
+async function cachedNHD(layerId, where, bb, offset, maxPages, ms) {
+  const key = [layerId, where, bb.map(x => x.toFixed(3)).join(','), offset].join('|');
+  const hit = await cget(key);
+  if (hit && Date.now() - hit.t < TTL) return hit.f;
+  try { const f = await nhd(layerId, where, bb, offset, maxPages, ms); cput(key, { t: Date.now(), f }); return f; }
+  catch (e) { if (hit) return hit.f; throw e; } // offline or service down: use an older copy if there is one
 }
 const LAKES = "GNIS_NAME IS NOT NULL AND FTYPE IN (390,436)";
 const STREAMS = "GNIS_NAME IS NOT NULL AND FTYPE = 460";
@@ -939,39 +963,54 @@ function draw(w) {
   g.bindTooltip(esc(w.name) + ' · ' + LABEL[w.res.status], { sticky: true });
   w.layer = g.addTo(layer); w.dirty = false;
 }
+const tilesDone = new Set(), tilesBusy = new Set();
+function drawDirty() { for (const w of waters.values()) if (w.dirty || !w.layer) draw(w); }
+function setViewCounty(c) {
+  if (c === viewCounty) return;
+  viewCounty = c;
+  for (const w of waters.values()) if (w.county === undefined) draw(w); // re-judge with the right county
+  lastNear = null; checkNear();
+}
 async function load() {
   const z = map.getZoom();
   if (z < LAKE_ZOOM) { if (!ringAt) toast('Zoom in to see lakes and rivers', 2500); return; }
-  const b = map.getBounds(), box = b.toBBoxString() + z;
-  if (box === lastBox || loading) return;
-  lastBox = box; loading = true;
-  if (!ring) toast(z >= STREAM_ZOOM ? 'Loading lakes and streams near you…' : 'Loading lakes… zoom in more for streams', 0);
-  try {
-    const c = map.getCenter(), bb = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], off = degPerPx(z);
-    const ctyP = county(c.lat, c.lng);
-    try {
-      const big = z >= STREAM_ZOOM;
-      const [lk, st] = await Promise.all([
-        nhd(big ? 12 : 10, LAKES, bb, off, 3, 30000),
-        nhd(big ? 6 : 4, big ? STREAMS : RIVERS, bb, off, 4, 30000)
-      ]);
-      ingestNHD(lk, 'lake', big); ingestNHD(st, 'stream', big);
-    } catch (usgsErr) {
-      ingest(await overpass(overpassQuery(b, z >= STREAM_ZOOM), 30000)); // backup source
+  const big = z >= STREAM_ZOOM, T = big ? 0.1 : 0.25, off = big ? 0.0001 : 0.0005;
+  const b = map.getBounds(), c = map.getCenter();
+  county(c.lat, c.lng).then(setViewCounty); // colors first, county check follows
+  const todo = [];
+  for (let x = Math.floor(b.getWest() / T); x <= Math.floor(b.getEast() / T); x++)
+    for (let y = Math.floor(b.getSouth() / T); y <= Math.floor(b.getNorth() / T); y++) {
+      const k = (big ? 'b' : 's') + x + ',' + y;
+      if (!tilesDone.has(k) && !tilesBusy.has(k)) todo.push([k, [x * T, y * T, (x + 1) * T, (y + 1) * T]]);
     }
-    const cty = await ctyP;
-    viewCounty = cty;
-    for (const w of waters.values()) if (w.dirty || !w.layer) draw(w);
-    if (!ring) toast(`${countText()}${cty ? ' · ' + cty + ' County' : ''}`);
-    lastNear = null; checkNear(); fixCounties();
-    if (youAt && !ring) loadRing(youAt);
-  } catch (e) {
-    toast('The map data service did not answer. Move the map a little to retry.', 6000); lastBox = '';
-  } finally { loading = false; }
+  if (!todo.length) return;
+  if (!ring) toast(big ? 'Loading lakes and streams near you…' : 'Loading lakes… zoom in more for streams', 0);
+  let failed = 0;
+  await Promise.all(todo.map(async ([k, bb]) => {
+    tilesBusy.add(k);
+    try {
+      try {
+        const [lk, st] = await Promise.all([
+          cachedNHD(big ? 12 : 10, LAKES, bb, off, 3, 30000),
+          cachedNHD(big ? 6 : 4, big ? STREAMS : RIVERS, bb, off, 4, 30000)
+        ]);
+        ingestNHD(lk, 'lake', big); ingestNHD(st, 'stream', big);
+      } catch (usgsErr) { // backup source
+        ingest(await overpass(overpassQuery(L.latLngBounds([bb[1], bb[0]], [bb[3], bb[2]]), big), 30000));
+      }
+      tilesDone.add(k);
+      drawDirty(); lastNear = null; checkNear();
+    } catch (e) { failed++; }
+    finally { tilesBusy.delete(k); }
+  }));
+  fixCounties();
+  if (failed) toast('Some map data did not load. Move the map a little to retry.', 6000);
+  else if (!ring) toast(`${countText()}${viewCounty ? ' · ' + viewCounty + ' County' : ''}`);
 }
 // ---------- everything within 50 miles of the user ----------
 async function loadRing(at) {
   if (ring) return ring;
+  at = [Math.round(at[0] * 20) / 20, Math.round(at[1] * 20) / 20]; // ~3-mile grid so saved data matches next time
   ringAt = at;
   if (ringCircle) map.removeLayer(ringCircle);
   ringCircle = L.circle(at, { radius: RADIUS_M, color: '#0b4f6c', weight: 2, dashArray: '8 8', fill: false, interactive: false }).addTo(map);
@@ -980,11 +1019,11 @@ async function loadRing(at) {
   ring = (async () => {
     let ok = 0;
     toast(`Coloring lakes and rivers within ${RADIUS_MI} miles…`, 0);
-    try { ingestNHD(await nhd(10, LAKES, bb, 0.0008, 5, 60000), 'lake', false); ok++; } catch (e) {}
+    try { ingestNHD(await cachedNHD(10, LAKES, bb, 0.0008, 5, 60000), 'lake', false); ok++; } catch (e) {}
     for (const w of waters.values()) if (w.dirty || !w.layer) draw(w);
     lastNear = null; checkNear(); fixCounties();
     toast(`Coloring lakes and rivers within ${RADIUS_MI} miles… almost done`, 0);
-    try { ingestNHD(await nhd(4, RIVERS, bb, 0.0008, 5, 60000), 'stream', false); ok++; } catch (e) {}
+    try { ingestNHD(await cachedNHD(4, RIVERS, bb, 0.0008, 5, 60000), 'stream', false); ok++; } catch (e) {}
     for (const w of waters.values()) draw(w); // also greys out anything beyond 50 miles
     lastNear = null; checkNear(); fixCounties();
     const t = ringCount();
@@ -1110,22 +1149,30 @@ function checkNear() {
   btn.hidden = false;
 }
 const fmtDist = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1609).toFixed(1) + ' mi';
+function onPos(pos) {
+  youAt = [pos.coords.latitude, pos.coords.longitude]; youAcc = pos.coords.accuracy || 0;
+  try { localStorage.setItem('cafishlast', JSON.stringify(youAt)); } catch (_) {}
+  if (!you) you = L.marker(youAt, { icon: L.divIcon({ className: 'you', iconSize: [18, 18] }), keyboard: false, interactive: false }).addTo(map);
+  else you.setLatLng(youAt);
+  $('locate').classList.add('on');
+  if (!followed) {
+    followed = true;
+    if (!startAt || meters(startAt, youAt) > 300) map.setView(youAt, Math.max(map.getZoom(), 13));
+    if (!ring || meters(ringAt, youAt) > 16000) { ring = null; loadRing(youAt); }
+  } else if (ringAt && meters(ringAt, youAt) > 16000) { ring = null; loadRing(youAt); }
+  checkNear();
+}
 function locate() {
   if (!('geolocation' in navigator)) { toast('This browser cannot share location.'); return; }
-  if (watchId !== null) { if (!ring) loadRing(youAt); map.setView(youAt, Math.max(map.getZoom(), 13)); return; }
-  toast('Finding you…', 0);
-  watchId = navigator.geolocation.watchPosition(pos => {
-    youAt = [pos.coords.latitude, pos.coords.longitude]; youAcc = pos.coords.accuracy || 0;
-    if (!you) you = L.marker(youAt, { icon: L.divIcon({ className: 'you', iconSize: [18, 18] }), keyboard: false, interactive: false }).addTo(map);
-    else you.setLatLng(youAt);
-    $('locate').classList.add('on');
-    if (!followed) { followed = true; map.setView(youAt, 13); }
-    else if (ringAt && meters(ringAt, youAt) > 16000) { ring = null; loadRing(youAt); }
-    checkNear();
-  }, err => {
+  if (watchId !== null) { if (!ring && youAt) loadRing(youAt); if (youAt) map.setView(youAt, Math.max(map.getZoom(), 13)); return; }
+  if (!startAt) toast('Finding you…', 0);
+  // a quick, rough position (often instant), then keep refining with full GPS
+  navigator.geolocation.getCurrentPosition(onPos, () => {}, { enableHighAccuracy: false, maximumAge: 600000, timeout: 5000 });
+  watchId = navigator.geolocation.watchPosition(onPos, err => {
+    if (youAt) return; // we already have a position; ignore a slow precise fix
     toast(err.code === 1 ? 'Location permission was denied. Allow it in your browser settings.' : 'Could not get your location.', 6000);
     navigator.geolocation.clearWatch(watchId); watchId = null;
-  }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+  }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
 }
 $('locate').onclick = locate;
 
@@ -1149,11 +1196,14 @@ $('find').onsubmit = async e => {
   } catch (_) { toast('Search failed. Check your connection.'); }
 };
 
-// start: try the last view, else all of California
-try { const v = JSON.parse(localStorage.getItem('cafishmap') || 'null'); if (v) map.setView([v.lat, v.lng], v.z); } catch (_) {}
+// start: open at the last known spot right away (GPS catches up), else all of California
+let startAt = null;
+try { startAt = JSON.parse(localStorage.getItem('cafishlast') || 'null'); } catch (_) {}
+if (startAt) { map.setView(startAt, 13); loadRing(startAt); }
+else { try { const v = JSON.parse(localStorage.getItem('cafishmap') || 'null'); if (v) map.setView([v.lat, v.lng], v.z); } catch (_) {} }
 map.on('moveend', () => { try { const c = map.getCenter(); localStorage.setItem('cafishmap', JSON.stringify({ lat: c.lat, lng: c.lng, z: map.getZoom() })); } catch (_) {} });
 // open on the user's GPS position
-if ('geolocation' in navigator) locate(); else if (map.getZoom() >= LAKE_ZOOM) load();
+if ('geolocation' in navigator) locate();
 if (map.getZoom() >= LAKE_ZOOM) load();
 })();
 
