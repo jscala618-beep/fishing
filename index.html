@@ -38,6 +38,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .here.open{background:var(--open)}.here.closed{background:var(--closed)}.here.varies,.here.check{background:var(--varies);color:#1a1300}.here.away{background:#10232c}
 .youhere{color:#1e6fff;font-weight:600}
 .answer{font:700 24px/1.15 "Barlow Condensed",sans-serif;color:#fff;border-radius:10px;padding:12px 14px;margin:12px 0}
+.answer.outside{background:#7d8b91}.here.outside{background:#7d8b91}.k.outside{background:#7d8b91}
 .answer.open{background:var(--open)}.answer.closed{background:var(--closed)}.answer.varies,.answer.check{background:var(--varies);color:#1a1300}
 .plain{margin:8px 0;display:grid;gap:2px}
 .plain dt{font-weight:600;font-size:14px;color:var(--mut);margin-top:8px}
@@ -93,7 +94,7 @@ td:nth-child(2),td:nth-child(3){width:28%}
 <div id="mapwrap">
 <div id="map" aria-label="Map of lakes and rivers colored by whether they are open to fishing"></div>
 <div id="legend">
-  <span><i class="k open"></i>Open</span><span><i class="k closed"></i>Closed</span><span><i class="k varies"></i>Some parts closed / check</span>
+  <span><i class="k open"></i>Open</span><span><i class="k closed"></i>Closed</span><span><i class="k varies"></i>Some parts closed / check</span><span><i class="k outside"></i>Not covered</span>
 </div>
 <div id="status" role="status" aria-live="polite"></div>
 <button id="near" type="button" hidden></button>
@@ -727,10 +728,293 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
 
 </script>
 <script>
+/* Oregon rules: Southwest and Southeast zones.
+   Source: 2026 Oregon Sport Fishing Regulations (ODFW, eRegulations zone pages) and
+   ODFW in-season regulation updates dated Nov 3, 2026. https://myodfw.com/articles/regulation-updates
+   Seasons ("windows") are 'AY' (all year), 'X' (closed), 'WITH' (open whenever trout, salmon or
+   steelhead is open), or comma-separated MM-DD-MM-DD ranges.
+   Species keys: tr trout, kok kokanee, sh steelhead, ch Chinook, co coho, bass, oth other fish. */
+(function (root) {
+'use strict';
+const R = root.CARegs || (typeof require !== 'undefined' ? require('./regs.js') : null);
+const ZONE = { Curry: 'SW', Josephine: 'SW', Jackson: 'SW', Coos: 'SW', Douglas: 'SW',
+               Klamath: 'SE', Lake: 'SE', Harney: 'SE', Malheur: 'SE', Baker: 'SE' };
+const SWC = 'Curry,Josephine,Jackson,Coos,Douglas', SEC = 'Klamath,Lake,Harney,Malheur,Baker';
+const LBL = { tr: 'Trout', kok: 'Kokanee', sh: 'Steelhead', ch: 'Chinook salmon', co: 'Coho salmon', bass: 'Bass', oth: 'Other fish (bluegill, crappie, catfish, perch…)' };
+
+const SWTR = '2 trout a day, 8-inch minimum, only 1 over 20 inches. No limit on brook or brown trout.';
+const SETR = SWTR;
+const HSH = 'Hatchery steelhead (missing the adipose fin) count in your 2 adult salmon/steelhead a day (20 a year).';
+const WSH = 'Wild steelhead: 1 a day and 3 per season (Dec 1–Apr 30) only with a Rogue-South Coast Wild Steelhead Harvest Tag; otherwise release them. A steelhead validation is required Dec 1–Apr 30.';
+const SHB = HSH + ' ' + WSH;
+const CHK = 'Part of your 2 adult salmon/steelhead a day (20 a year), plus 5 jack salmon a day.';
+const HCH = 'Hatchery Chinook only (missing the adipose fin), in your 2 adult a day.';
+const HCO = 'Hatchery coho, in your 2 adult salmon/steelhead a day.';
+const CR = 'Catch and release only.';
+const CRRB = 'Release all rainbow trout.';
+const RB15 = '1 rainbow trout a day, 15-inch minimum.';
+const BAIT = 'Bait allowed.';
+const FL = 'Flies and lures only (no bait).';
+const COOSUPD = [['07-01-12-31', '2026 update: no more than 10 adult wild Chinook for Jul 1–Dec 31.'], ['10-19-12-31', '2026 update: 3 adult salmon a day, no more than 2 of them wild Chinook.']];
+const UMPUPD = [['07-01-11-30', '2026 update: wild Chinook 1 a day, 5 for Jul 1–Nov 30 (combined Umpqua and Smith).']];
+const LANDLOCK = 'Landlocked salmon count as trout.';
+
+const DEF = {
+  SW: {
+    lake: { tr: ['AY', '5 trout a day (3 daily limits in possession).'], bass: ['AY', '5 a day, only 1 over 15 inches.'], oth: ['AY', 'No limit.'] },
+    stream: { tr: ['05-22-10-31', SWTR + ' A rainbow over 16 inches counts as a steelhead.'], sh: ['X'], ch: ['X'], co: ['X'], bass: ['WITH', 'No limit.'], oth: ['WITH', 'No limit.'],
+      gear: 'Above tidewater: flies and lures only (no bait) May 22–Aug 31. Bait OK in bays and tidewater.' }
+  },
+  SE: {
+    lake: { tr: ['AY', '5 trout a day (3 daily limits in possession).'], kok: ['AY', '10 a day, no size limit.'], bass: ['AY', '5 a day, no more than 3 over 15 inches.'], oth: ['AY', 'No limit.'] },
+    stream: { tr: ['AY', SETR], bass: ['WITH', 'No limit.'], oth: ['WITH', 'No limit.'], gear: FL }
+  }
+};
+
+// [names, counties, kind, base spec, sections [[label, spec]]]
+const E = [
+ // ---------- Southwest Zone ----------
+ ['Applegate Lake|Applegate Reservoir', 'Jackson', 'lake', { note: LANDLOCK }],
+ ['Applegate River', 'Jackson,Josephine', 'stream', {}, [
+   ['Mouth to Applegate Dam', { tr: ['01-01-03-31,05-22-12-31', 'Hatchery trout only: 2 a day. Release wild rainbow and cutthroat.'], sh: ['01-01-03-31', HSH], gear: BAIT + ' No fishing from boats or floats.', note: 'All tributaries closed except Glade Creek. Closed from Applegate Dam down 1,500 ft.' }],
+   ['Above Applegate Dam, and tributaries', { tr: ['AY', SWTR + ' A rainbow over 16 inches is not a steelhead here.'], gear: BAIT }]]],
+ ['Ashland Creek|East Fork Ashland Creek|West Fork Ashland Creek', 'Jackson', 'stream', {}, [['Above Reeder Dam', { tr: ['AY', SWTR], gear: BAIT }]]],
+ ['Big Butte Creek|North Fork Big Butte Creek|South Fork Big Butte Creek', 'Jackson', 'stream', {}, [['Above Cobleigh Road bridge, and tributaries', { tr: ['05-22-10-31', SWTR], gear: FL }]]],
+ ['Brush Creek', 'Curry', 'stream', { tr: ['X'], sh: ['01-01-03-31,12-01-12-31', HSH], note: 'Closed Apr 1–Nov 30. All tributaries closed.' }],
+ ['Chetco River', 'Curry', 'stream', {}, [
+   ['Mouth to Nook Creek', { sh: ['01-01-03-31,12-01-12-31', SHB], ch: ['01-01-03-31,05-22-12-31', CHK], note: 'River mile 2.2 to Nook Creek, Sep 1–Nov 3: fly fishing with a strike indicator, or bobber fishing, only.', upd: [['09-01-12-31', '2026 update: wild Chinook 1 a day, 5 for Sep 1–Dec 31.']] }],
+   ['Above Nook Creek', { sh: ['01-01-03-31,12-01-12-31', SHB] }]]],
+ ['Cooper Creek Reservoir', 'Douglas', 'lake', { note: LANDLOCK }],
+ ['Coos River', 'Coos', 'stream', { sh: ['AY', HSH], ch: ['AY', CHK], upd: COOSUPD, note: 'Coos basin: 1 extra hatchery steelhead a day (3 adults total) Jan 1–Apr 30 and Dec 1–31.' }],
+ ['South Fork Coos River', 'Coos', 'stream', {}, [
+   ['Mouth to Dellwood (head of tide)', { sh: ['AY', HSH], ch: ['AY', CHK], upd: COOSUPD }],
+   ['Dellwood to the concrete bridge near Tioga Creek', { sh: ['AY', HSH] }]]],
+ ['Millicoma River', 'Coos', 'stream', { sh: ['AY', HSH], ch: ['AY', CHK], upd: COOSUPD }],
+ ['East Fork Millicoma River|West Fork Millicoma River', 'Coos', 'stream', { sh: ['AY', HSH] }],
+ ['Coquille River', 'Coos', 'stream', { sh: ['AY', HSH], gear: 'Bait allowed Jun 1–Oct 31.', note: 'Coquille basin: 1 extra hatchery steelhead a day (3 adults total) Jan 1–Apr 30 and Dec 1–31.' }],
+ ['East Fork Coquille River', 'Coos', 'stream', {}, [['Mouth to the marker at the lower end of Brewster Gorge (about MP 23)', { sh: ['01-01-04-30,10-01-12-31', SHB], gear: 'Bait allowed Jun 1–Oct 31.', note: 'Closed 200 ft above and below the falls above MP 21 near Dora.' }]]],
+ ['Middle Fork Coquille River', 'Coos,Douglas', 'stream', { sh: ['01-01-04-30,10-01-12-31', HSH], gear: 'Bait allowed Jun 1–Oct 31.' }],
+ ['North Fork Coquille River', 'Coos', 'stream', { sh: ['01-01-04-30,10-01-12-31', HSH], gear: 'Bait allowed Jun 1–Oct 31.', note: 'Closed 200 ft above and below LaVerne Falls.' }],
+ ['South Fork Coquille River', 'Coos', 'stream', {}, [
+   ['Mouth to the Middle Fork', { sh: ['AY', HSH], gear: 'Bait allowed Jun 1–Oct 31.' }],
+   ['Middle Fork to the USFS boundary near Powers', { sh: ['01-01-04-30,10-01-12-31', HSH], gear: 'Bait allowed Jun 1–Oct 31.' }]]],
+ ['Cow Creek', 'Douglas', 'stream', {}, [
+   ['Mouth to Middle Creek bridge', { tr: ['05-22-09-15', CR], sh: ['01-01-04-30,12-01-12-31', HSH], shut: '05-01-05-21,09-16-11-30', gear: 'Flies and lures only May 22–Sep 15. Bait allowed Jan 1–Apr 30 and Dec 1–31.' }],
+   ['Above Middle Creek bridge, and tributaries', { tr: ['05-22-09-15', CR], gear: FL }]]],
+ ['Diamond Lake', 'Douglas', 'lake', { tr: ['AY', '5 trout a day. Release all tiger trout and brown trout.'] }],
+ ['Eel Creek', 'Coos,Douglas', 'stream', { sh: ['01-01-04-30', HSH] }],
+ ['Elk River', 'Curry', 'stream', {}, [['Mouth to Bald Mountain Creek', { sh: ['01-01-03-31,12-01-12-31', SHB], ch: ['01-01-03-31,07-01-12-31', HCH] }]]],
+ ['Emigrant Creek', 'Jackson', 'stream', {}, [['Above Emigrant Dam, and tributaries', { tr: ['AY', SWTR + ' A rainbow over 16 inches is not a steelhead here.'], gear: BAIT }]]],
+ ['Emigrant Lake|Emigrant Reservoir', 'Jackson', 'lake', { note: LANDLOCK }],
+ ['Euchre Creek', 'Curry', 'stream', { sh: ['01-01-03-31,12-01-12-31', SHB] }],
+ ['Ferry Creek', 'Coos', 'stream', {}, [['Above Fillmore Street bridge, and tributaries', { closed: true }]]],
+ ['Fish Lake', 'Jackson', 'lake', { tr: ['AY', '5 trout a day. Release all tiger trout. Landlocked salmon count as trout.'] }],
+ ['Floras Creek|New River', 'Curry', 'stream', { sh: ['01-01-03-31,05-22-12-31', HSH], ch: ['05-22-12-31', CHK + ' (mouth to the bridge at MP 1.5 on Floras Creek Rd)'], upd: [['08-01-12-31', '2026 update: wild Chinook 1 a day, 2 for Aug 1–Dec 31.'], ['11-01-12-31', '2026 update, Storm Ranch boat ramp to the Floras Lake outlet: wild coho 1 adult and 1 jack a day, 3 adults for the period.']] }],
+ ['Galesville Reservoir|Galesville Lake', 'Douglas', 'lake', { note: LANDLOCK }],
+ ['Garrison Lake', 'Curry', 'lake', { bass: ['AY', '1 bass a day, 15-inch minimum.'] }],
+ ['Glade Creek', 'Jackson', 'stream', {}, [['Mouth to the lower crossing of FS Road 2030', { closed: true }], ['Above that crossing', { tr: ['AY', SWTR], gear: FL }]]],
+ ['Hubbard Creek', 'Curry', 'stream', { closed: true }],
+ ['Hunter Creek', 'Curry', 'stream', {}, [['Mouth to the North Fork', { tr: ['X'], sh: ['01-01-03-31', SHB], ch: ['10-01-12-31', CHK + ' (mouth to Mateer)'], note: 'Closed for trout. Tributaries closed.', upd: [['10-01-12-31', '2026 update: wild Chinook 1 a day, 2 for Oct 1–Dec 31.']] }]]],
+ ['Illinois River', 'Josephine,Curry', 'stream', { tr: ['01-01-03-31,05-22-12-31', 'Hatchery trout only: 5 a day. Release wild rainbow and cutthroat.'], sh: ['01-01-03-31,05-22-12-31', HSH], gear: FL, note: 'Tributaries closed.' }, [
+   ['Mouth to Klondike Creek', {}],
+   ['Klondike Creek to Fall Creek', { sh: ['01-01-03-31,05-22-12-31', HSH + ' Wild steelhead over 24 inches: Jan 1–Mar 31 and Dec 1–31, 1 a day and 3 per season with the harvest tag.'] }],
+   ['Fall Creek to 400 ft above Illinois Falls', { closed: true }],
+   ['400 ft above Illinois Falls to the East/West Fork confluence', { sh: ['01-01-03-31,05-22-12-31', HSH + ' Wild steelhead over 24 inches: Jan 1–Mar 31 and Dec 1–31, 1 a day and 3 per season with the harvest tag.'], note: 'Closed between 8 Dollar Bridge and the confluence Oct 1–Nov 30.' }],
+   ['Above the East/West Fork confluence', { closed: true }]]],
+ ['East Fork Illinois River|West Fork Illinois River', 'Josephine', 'stream', { closed: true }],
+ ['Jenny Creek', 'Jackson,Klamath', 'stream', { tr: ['AY', SWTR + ' A rainbow over 16 inches is not a steelhead here.'], gear: FL }],
+ ['Little Butte Creek|North Fork Little Butte Creek|South Fork Little Butte Creek', 'Jackson', 'stream', {}, [['Above the Forks, and tributaries', { tr: ['05-22-10-31', 'Catch and release, but no limit on brook trout.'], gear: FL }]]],
+ ['Lost Creek Lake|Lost Creek Reservoir', 'Jackson', 'lake', { note: LANDLOCK }],
+ ['Middle Creek', 'Coos', 'stream', {}, [['Mouth to Cherry Creek', { sh: ['01-01-04-30,10-01-12-31', HSH] }]]],
+ ['Mill Creek', 'Douglas', 'stream', {}, [['Below Loon Lake', { closed: true }]]],
+ ['Mussel Creek|Myrtle Creek', 'Curry', 'stream', { closed: true }],
+ ['Myers Creek', 'Curry', 'stream', { closed: true }],
+ ['North Umpqua River', 'Douglas', 'stream', { tr: ['05-22-10-31', 'Release all rainbow and cutthroat trout.'], sh: ['AY', HSH], co: ['AY', HCO], upd: [['08-10-11-30', '2026 update: steelhead fishing closed Aug 10–Nov 30.', 'sh']] }, [
+   ['Mouth to the Old Hwy 99 bridge', { ch: ['02-01-06-30', CHK], gear: BAIT }],
+   ['Old Hwy 99 bridge to 200 ft above Winchester Dam', { closed: true }],
+   ['200 ft above Winchester Dam to the Lone Rock slide put-in', { ch: ['02-01-06-30', CHK], gear: BAIT }],
+   ['Lone Rock slide put-in to the markers above Rock Creek', { ch: ['02-01-06-30', CHK], gear: BAIT + ' No fishing from boats or floats. Anti-snag leader 18–36 inches Mar 1–Jul 31.' }],
+   ['Markers above Rock Creek to Deadline Falls', { closed: true }],
+   ['Fly Area: Deadline Falls to the marker below Soda Springs Dam', { gear: 'Single barbless artificial fly only (unweighted Jul 1–Sep 30). No added weight or strike indicators. No fishing from boats or floats.' }],
+   ['Below Soda Springs Dam to Slide Creek Dam', { closed: true }],
+   ['Above Slide Creek Dam, and tributaries', { tr: ['AY', SWTR], sh: ['X'], co: ['X'], gear: BAIT }]]],
+ ['Pistol River', 'Curry', 'stream', { sh: ['01-01-03-31,12-01-12-31', SHB], ch: ['05-22-12-31', CHK + ' (mouth to Deep Creek)'], upd: [['09-01-12-31', '2026 update: wild Chinook 1 a day, 5 for Sep 1–Dec 31.']] }],
+ ['Rogue River', 'Curry,Josephine,Jackson', 'stream', { tr: ['01-01-03-31,05-22-12-31', 'Hatchery rainbow: 5 a day. Release wild rainbow and cutthroat.'], sh: ['AY', HSH + ' Wild steelhead over 24 inches: Feb 1–Apr 30, 1 a day and 3 per season (harvest tag).'], co: ['AY', HCO], gear: 'Any weight must be no more than 6 ft above the lowest hook.' }, [
+   ['Mouth to Hog Creek boat ramp', { sh: ['AY', HSH + ' Wild steelhead over 24 inches: Jan 1–Apr 30 and Dec 1–31, 1 a day and 3 per season (harvest tag).'], ch: ['AY', 'Jan 1–May 31: hatchery Chinook only. Jun 1–Dec 31: any Chinook. ' + CHK], gear: 'Bait allowed, except flies and lures only Sep 1–Oct 31 from Foster Creek to Whisky Creek. Weight no more than 6 ft above the lowest hook.', note: 'Closed from the markers 400 ft below Rainie Falls up to the falls.' }],
+   ['Hog Creek boat ramp to Fishers Ferry boat ramp', { ch: ['01-01-09-30', 'Jan 1–May 31: hatchery Chinook only. Jun 1–Sep 30: any Chinook. ' + CHK], gear: 'Bait allowed. Weight no more than 6 ft above the lowest hook.', note: 'Closed from the Gold Hill boat ramp up to the Gold Hill water intake.' }],
+   ['Fishers Ferry boat ramp to Dodge Bridge', { ch: ['01-01-08-31', 'Jan 1–Jun 30: hatchery Chinook only. Jul 1–Aug 31: any Chinook. ' + CHK], gear: 'Bait allowed, except artificial flies only Sep 1–Oct 31 (no weight; only a bubble or float), and flies and lures only Nov 1–Dec 31.' }],
+   ['Dodge Bridge to Shady Cove Park boat ramp', { ch: ['01-01-07-31', HCH], gear: 'Bait allowed, except artificial flies only Sep 1–Oct 31 (no weight; only a bubble or float), and flies and lures only Nov 1–Dec 31.' }],
+   ['Shady Cove Park boat ramp to the Hwy 62 bridge (McGregor Park)', { ch: ['01-01-07-31', HCH], gear: 'Bait allowed, except artificial flies only Sep 1–Oct 31 (no weight; only a bubble or float).' }],
+   ['McGregor Park to 1,200 ft below the hatchery fish ladder', { ch: ['01-01-07-31', HCH], gear: 'Bait allowed, except artificial flies only Sep 1–Oct 31.', note: 'Closed 8 pm to a half hour before sunrise, Apr 1–Jul 31. The Cole Rivers Hatchery outflow channel is closed.' }],
+   ['1,200 ft below the fish ladder to Cole Rivers Hatchery Dam', { ch: ['X'], shut: '04-01-07-31', gear: 'Bait allowed, except artificial flies only Sep 1–Oct 31. No fishing from boats or floats.', note: 'Closed to all fishing Apr 1–Jul 31.' }],
+   ['Cole Rivers Hatchery Dam to Lost Creek Dam', { tr: ['AY', CR], sh: ['AY', CR], co: ['X'], gear: 'Fly fishing only, barbless hooks.' }],
+   ['Above Lost Creek Lake, and tributaries', { tr: ['AY', '5 trout a day (brook and brown trout not counted), only 1 over 20 inches. All rainbows count as trout.'], sh: ['X'], co: ['X'], gear: BAIT }]]],
+ ['Schuttpelz Lake', SWC, 'lake', { tr: ['AY', CR], gear: FL }],
+ ['Selmac Lake', 'Josephine', 'lake', { bass: ['AY', '1 bass a day.'] }],
+ ['Sixes River', 'Curry', 'stream', {}, [
+   ['Mouth to Edson Creek', { sh: ['01-01-03-31,12-01-12-31', SHB], ch: ['05-22-12-31', CHK], note: 'Closed to all fishing Oct 1–Nov 3 from Hughes House boat ramp up to Crystal Creek.', upd: [['07-01-12-31', '2026 update: wild Chinook 1 a day, 10 for Jul 1–Dec 31.']] }],
+   ['Edson Creek to the South Fork', { sh: ['01-01-03-31', SHB], shut: '10-01-12-31', note: 'Closed to all fishing Oct 1–Dec 31.' }]]],
+ ['Smith River', 'Douglas', 'stream', {}, [
+   ['Mouth to Spencer Creek', { tr: ['05-22-09-15', CR], sh: ['AY', HSH], ch: ['07-01-11-30', CHK], upd: UMPUPD }],
+   ['Spencer Creek to Sisters Creek', { tr: ['05-22-09-15', CR], sh: ['01-01-04-30,12-01-12-31', HSH], gear: 'Flies and lures only May 22–Sep 15.' }],
+   ['Above Sisters Creek, and tributaries', { tr: ['05-22-09-15', '2 trout a day, 8-inch minimum.'], gear: 'Bait only in tidewater.' }]]],
+ ['North Fork Smith River', 'Douglas', 'stream', {}, [
+   ['Mouth to Johnson Creek', { tr: ['05-22-09-15', CR], sh: ['AY', HSH], ch: ['07-01-11-30', CHK], upd: UMPUPD }],
+   ['Johnson Creek to Bridge 10', { tr: ['05-22-09-15', CR], sh: ['01-01-04-30,12-01-12-31', HSH], gear: 'Flies and lures only May 22–Sep 15.' }],
+   ['Above Bridge 10, and tributaries', { tr: ['05-22-09-15', '2 trout a day, 8-inch minimum.'], gear: 'Bait only in tidewater.' }]]],
+ ['South Umpqua River', 'Douglas', 'stream', {}, [
+   ['Mouth to Jackson Creek bridge', { tr: ['05-22-09-15', CR], sh: ['01-01-04-30,12-01-12-31', HSH], co: ['01-01-04-30,12-01-12-31', HCO], shut: '05-01-05-21,09-16-11-30', gear: BAIT }],
+   ['Above Jackson Creek bridge, and tributaries', { closed: true }]], ],
+ ['Jackson Creek', 'Douglas', 'stream', { closed: true }],
+ ['Tenmile Creek', 'Coos', 'stream', { sh: ['AY', HSH], note: '1 extra hatchery steelhead a day (3 adults total) Jan 1–Apr 30 and Dec 1–31.' }],
+ ['Tenmile Lake|North Tenmile Lake|Tenmile Lakes', 'Coos', 'lake', { co: ['10-01-12-31', 'Wild coho: 1 adult and 1 jack a day, 5 adults a year. No two-rod fishing during coho season.'] }],
+ ['Thomas Creek', 'Curry', 'stream', { closed: true }],
+ ['Tioga Creek', 'Coos', 'stream', { sh: ['01-01-04-30', HSH] }],
+ ['Umpqua River', 'Douglas', 'stream', { tr: ['05-22-10-31', CR], sh: ['AY', HSH], co: ['AY', HCO], ch: ['02-01-11-30', CHK], gear: BAIT, upd: UMPUPD, note: 'Jun 1–Sep 30, Scottsburg Bridge to River Forks: no fishing within 200 ft of any tributary mouth.' }],
+ ['Winchuck River', 'Curry', 'stream', {}, [['Mouth to Wheeler Creek', { sh: ['01-01-03-31,12-01-12-31', SHB], ch: ['05-22-12-31', CHK], gear: 'No fishing from boats or floats. Sep 1–Nov 3: fly fishing with a strike indicator, or bobber fishing, only.', upd: [['09-01-12-31', '2026 update: wild Chinook 1 a day, 5 for Sep 1–Dec 31.']] }]]],
+ // ---------- Southeast Zone: Klamath Basin ----------
+ ['Agency Lake', 'Klamath', 'lake', { tr: ['AY', CRRB], gear: FL }],
+ ['Annie Creek', 'Klamath', 'stream', { gear: BAIT }],
+ ['Crater Lake', 'Klamath', 'lake', { check: true, note: 'Crater Lake National Park sets its own fishing rules: (541) 594-3000.' }],
+ ['Crooked Creek', 'Klamath', 'stream', { tr: ['05-22-10-31', CRRB], note: 'Closed from the springs at Klamath Hatchery down 1,000 ft to a posted fence.' }],
+ ['Crystal Creek', 'Klamath', 'stream', { tr: ['05-22-10-31', RB15], gear: 'Flies and lures only; bait allowed below Recreation Creek.' }],
+ ['Fort Creek', 'Klamath', 'stream', { tr: ['05-22-10-31', CRRB] }],
+ ['Fourmile Creek|Harriman Creek|Recreation Creek|Thomason Creek|Short Creek|Odessa Creek', SEC, 'stream', { tr: ['AY', RB15], gear: BAIT }],
+ ['Upper Klamath Lake|Klamath Lake', 'Klamath', 'lake', { tr: ['AY', RB15], note: 'No fishing in Hagelstein Park.' }],
+ ['Klamath River', 'Klamath', 'stream', { tr: ['AY', '1 rainbow trout a day, between 12 and 15 inches.'], note: 'Closed Jun 16–Sep 30 from the Hwy 66 bridge up to Keno Dam.' }],
+ ['Lake of the Woods', 'Klamath', 'lake', { bass: ['AY', '5 bass a day, only 1 over 15 inches.'], note: 'Fishing allowed 24 hours a day.' }],
+ ['Link River', 'Klamath', 'stream', { tr: ['AY', CRRB], gear: FL }],
+ ['Lost River|Miller Creek|South Fork Sycan River|Burnt River|Calahan Creek|Corral Creek|Eagle Creek|East Fork Eagle Creek|West Fork Eagle Creek|Sand Creek|Scott Creek|Watson Creek|Jackson Creek', SEC, 'stream', { gear: BAIT }],
+ ['Miller Lake', 'Klamath', 'lake', { note: 'Fishing allowed 24 hours a day.' }],
+ ['Sevenmile Creek', 'Klamath', 'stream', { tr: ['AY', CRRB], gear: 'Flies and lures only; bait allowed above Nicholson Road.' }],
+ ['Spencer Creek', 'Klamath', 'stream', { tr: ['05-22-09-30', SETR] }],
+ ['Spring Creek', 'Klamath', 'stream', { tr: ['05-22-10-31', SETR] }],
+ ['Sprague River', 'Klamath', 'stream', { tr: ['04-22-10-31', RB15], gear: 'Flies and lures only; bait allowed from the Saddle Mountain Pit Road bridge up to Godowa Springs Road.' }],
+ ['North Fork Sprague River', 'Klamath,Lake', 'stream', { gear: 'Flies and lures only; bait allowed above the lowermost Road 3372 crossing.' }],
+ ['Threemile Creek', 'Klamath', 'stream', {}, [['Above Westside Road', { closed: true }]]],
+ ['Williamson River', 'Klamath', 'stream', {}, [
+   ['Mouth to Chiloquin bridge', { tr: ['05-22-10-31', CRRB], gear: 'Flies and lures, single-point hooks only.' }],
+   ['Chiloquin bridge to Kirk Road bridge', { tr: ['05-22-10-31', CRRB], gear: 'Flies and lures, single-point hooks only. No fishing from boats or floats.' }],
+   ['Kirk Road bridge to the headwaters', { tr: ['AY', CRRB], gear: 'Flies and lures, single-point hooks only. No fishing from boats or floats.' }]]],
+ ['Wood River|Petric Canal', 'Klamath', 'stream', { tr: ['04-22-10-31', CRRB + ' Keep up to 2 brown trout a day.'] }],
+ ['Willow Valley Reservoir', 'Klamath', 'lake', { bass: ['AY', '5 bass a day, only 1 over 15 inches.'] }],
+ // ---------- Southeast Zone: Lake, Harney, Malheur, Baker counties ----------
+ ['Ana Reservoir', 'Lake', 'lake', { bass: ['AY', '1 hybrid bass a day, 15-inch minimum.'] }],
+ ['Ana River', 'Lake', 'stream', { tr: ['AY', '5 rainbow trout a day, 8-inch minimum.'], gear: BAIT }],
+ ['Chewaucan River', 'Lake', 'stream', {}, [['Below Hwy 31 at Paisley', { gear: BAIT }]]],
+ ['Cottonwood Reservoir|Cottonwood Meadows Lake', 'Lake', 'lake', { tr: ['AY', RB15] }],
+ ['Dog Lake', 'Lake', 'lake', { tr: ['AY', RB15], bass: ['AY', '5 bass a day, only 1 over 15 inches.'] }],
+ ['Drews Reservoir|Goose Lake', 'Lake', 'lake', { tr: ['AY', RB15] }],
+ ['Antelope Creek|Big Alvord Creek|Denio Creek|Indian Creek|Little Alvord Creek|Little McCoy Creek|Mosquito Creek|Pike Creek|Sage Creek|Skull Creek|Threemile Creek|Van Horn Creek', 'Harney,Malheur', 'stream', { closed: true }],
+ ['Krumbo Creek', 'Harney', 'stream', {}, [['Below Krumbo Reservoir', { closed: true }]]],
+ ['Krumbo Reservoir', 'Harney', 'lake', { note: 'No ice fishing (Malheur National Wildlife Refuge).' }],
+ ['Donner und Blitzen River|Blitzen River', 'Harney', 'stream', {}, [
+   ['Malheur Wildlife Refuge, below Bridge Creek', { tr: ['08-01-09-15', SETR + ' Only from Sodhouse Lane to the Boat Landing Road bridge.'], note: 'Rest of the refuge section is closed.' }],
+   ['Above Bridge Creek', {}]]],
+ ['Little Whitehorse Creek|Whitehorse Creek', 'Harney,Malheur', 'stream', { tr: ['AY', CR], gear: FL }],
+ ['Willow Creek', 'Harney,Malheur', 'stream', {}, [['Willow Creek (East Steens)', { closed: true }], ['Willow Creek (Trout Creek Mountains), and tributaries', { tr: ['AY', CR], gear: FL }]]],
+ ['Jordan Creek|Malheur River', 'Malheur,Harney', 'stream', { tr: ['AY', '5 trout a day, 8-inch minimum.'], gear: BAIT, note: 'Malheur River: below Otis Creek.' }],
+ ['North Fork Malheur River', 'Malheur,Harney,Baker', 'stream', {}, [['Mouth to Beulah Reservoir', { tr: ['AY', '5 trout a day, 8-inch minimum.'], gear: BAIT }]]],
+ ['Mann Lake', 'Harney', 'lake', { tr: ['AY', '2 trout a day, 8-inch minimum.'], gear: FL, note: 'Tributaries closed.' }],
+ ['Owyhee River', 'Malheur', 'stream', { tr: ['AY', '5 rainbow trout a day, 8-inch minimum. Release brown trout.'], gear: BAIT }],
+ ['Pine Creek', 'Baker', 'stream', {}, [['Above Oxbow Bridge, and tributaries', { tr: ['AY', '5 rainbow trout a day, 8-inch minimum.'], gear: BAIT }]]],
+ ['Powder River', 'Baker', 'stream', { tr: ['AY', '5 rainbow trout a day, 8-inch minimum.'], gear: BAIT }],
+ ['Poison Creek Reservoir', 'Harney', 'lake', { tr: ['AY', '2 trout a day, 8-inch minimum.'] }],
+ ['Thief Valley Reservoir', 'Baker', 'lake', { note: 'Up to 2 trout over 20 inches may be kept per day.' }],
+ ['Twin Lakes', 'Baker', 'lake', { tr: ['AY', RB15] }],
+ ['Unity Reservoir', 'Baker', 'lake', { bass: ['AY', '5 bass a day, only 1 over 15 inches.'], note: 'Closed within 200 ft of the dam Jan 1–Mar 31 and Dec 1–31.' }]
+];
+
+const norm = R ? R.norm : (s => s.toLowerCase());
+const IDX = {};
+E.forEach((e, i) => {
+  const o = { id: 'or' + i, names: e[0].split('|'), counties: e[1].split(','), kind: e[2], base: e[3] || {}, sections: e[4] || null };
+  for (const n of o.names) (IDX[norm(n)] = IDX[norm(n)] || []).push(o);
+});
+function findOR(name, county, kind) {
+  const hits = (IDX[norm(name)] || []).filter(h => h.kind === kind);
+  if (!county) return hits.length ? hits[0] : null;
+  return hits.find(h => h.counties.includes(county)) || null;
+}
+const zoneOf = county => ZONE[county] || null;
+
+// ---------- evaluating ----------
+function inWin(d, w) {
+  if (!w || w === 'X') return false;
+  if (w === 'AY') return true;
+  return w.split(',').some(r => { const m = r.trim().match(/^(\d\d-\d\d)-(\d\d-\d\d)$/); return m && R.inSeason(d, m[1], m[2]); });
+}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const md = t => { const [m, d] = t.split('-').map(Number); return MON[m - 1] + ' ' + d; };
+function winText(w) {
+  if (w === 'AY') return 'all year';
+  if (!w || w === 'X') return 'closed';
+  return w.split(',').map(r => { const m = r.trim().match(/^(\d\d-\d\d)-(\d\d-\d\d)$/); return m ? md(m[1]) + '–' + md(m[2]) : r; }).join(' and ');
+}
+function evalSpec(spec, d) {
+  if (spec.closed) return { status: 'closed', summary: 'Closed to all fishing', plain: { keep: ['Nothing. No fishing of any kind is allowed here.'] }, notes: spec.note ? [spec.note] : [] };
+  if (spec.check) return { status: 'check', summary: spec.note || 'Check local rules', plain: { keep: [spec.note || 'Check local rules.'] }, notes: [] };
+  const sp = Object.assign({}, spec);
+  const notes = [];
+  for (const u of spec.upd || []) if (inWin(d, u[0])) { notes.push(u[1]); if (u[2]) sp[u[2]] = ['X']; }
+  if (spec.note) notes.push(spec.note);
+  const fish = ['tr', 'kok', 'sh', 'ch', 'co'];
+  const anyFish = fish.some(k => sp[k] && inWin(d, sp[k][0]));
+  const isOpen = k => sp[k] && (sp[k][0] === 'WITH' ? anyFish : inWin(d, sp[k][0]));
+  const shut = sp.shut && inWin(d, sp.shut);
+  const openNow = [], later = [];
+  for (const k of [...fish, 'bass', 'oth']) {
+    if (!sp[k]) continue;
+    const w = sp[k][0];
+    if (!shut && isOpen(k)) openNow.push(LBL[k] + ': ' + sp[k][1]);
+    else if (w !== 'X' && w !== 'WITH') later.push(LBL[k] + ': ' + winText(w) + '.');
+    else if (w === 'X' && ['sh', 'ch', 'co'].includes(k)) later.push(LBL[k] + ': closed.');
+  }
+  const status = openNow.length ? 'open' : 'closed';
+  return {
+    status,
+    summary: status === 'open' ? 'Open now' : 'Closed right now',
+    plain: { keep: openNow.length ? openNow : ['Nothing right now. This water is closed today.'], how: sp.gear || '', when: later.length ? later : null },
+    notes
+  };
+}
+function assessOR(name, kind, county, d) {
+  const zone = zoneOf(county);
+  const res = { name, kind, county, state: 'Oregon', zone, district: zone === 'SW' ? 'Southwest Zone' : 'Southeast Zone', sections: [], lines: [], notes: [], status: 'open', headline: '', plain: null, special: null, or: true };
+  const def = DEF[zone][kind];
+  const e = findOR(name, county, kind);
+  if (!e) {
+    const r = evalSpec(def, d);
+    Object.assign(res, { status: r.status, headline: r.summary, plain: r.plain });
+    res.notes.push(...r.notes);
+    return res;
+  }
+  res.special = e;
+  const merged = spec => Object.assign({}, def, e.base, spec);
+  if (!e.sections) {
+    const r = evalSpec(merged({}), d);
+    Object.assign(res, { status: r.status, headline: r.summary, plain: r.plain });
+    res.notes.push(...r.notes);
+  } else {
+    res.sections = e.sections.map(([label, spec]) => { const r = evalSpec(merged(spec), d); return { label, status: r.status, summary: r.summary, plain: r.plain, notes: r.notes }; });
+    if (e.sections.length === 1) { const r = evalSpec(def, d); res.sections.push({ label: 'Other parts of this water', status: r.status, summary: r.summary, plain: r.plain, notes: [] }); }
+    const st = new Set(res.sections.map(s => s.status));
+    res.status = st.size === 1 ? [...st][0] : (st.has('closed') ? 'varies' : 'open');
+    res.headline = { varies: 'Rules differ by section. Some parts are closed right now.', closed: 'Closed to fishing right now', open: 'Open, with special rules by section', check: 'Check first' }[res.status];
+  }
+  return res;
+}
+
+const api = { assessOR, findOR, zoneOf, ZONE, E };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ORRegs = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* CA Fishing Map: map, GPS, lakes and rivers from the USGS National Hydrography Dataset (backup: OpenStreetMap), and the panel. Rules live in regs.js. */
 (function () {
 'use strict';
-const R = window.CARegs;
+const R = window.CARegs, O = window.ORRegs;
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
 const NHD = 'https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer';
@@ -738,8 +1022,23 @@ const NHD = 'https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer';
 // FTYPE: 390 lake/pond, 436 reservoir, 460 stream/river
 const LAKE_ZOOM = 10, STREAM_ZOOM = 12;
 const RADIUS_MI = 50, RADIUS_M = RADIUS_MI * 1609.34;
-const COLORS = { open: '#1a9850', closed: '#d73027', varies: '#f39c12', check: '#f39c12' };
-const LABEL = { open: 'Open', closed: 'Closed', varies: 'Some parts closed', check: 'Check first' };
+const COLORS = { open: '#1a9850', closed: '#d73027', varies: '#f39c12', check: '#f39c12', outside: '#7d8b91' };
+// California's borders, simplified: Oregon at 42°N; Nevada along 120°W, then the diagonal to the Colorado River; Arizona; Mexico
+function stateAt(lat, lon) {
+  if (lat > 42.0) return lon > -117.0 ? 'Idaho' : 'Oregon';
+  if (lat < 32.53) return 'Mexico';
+  if (lat >= 39.0) return lon > -120.0 ? 'Nevada' : null;
+  if (lat >= 35.0) return lon > -120.0 + (39.0 - lat) * (5.37 / 4.0) ? 'Nevada' : null;
+  return lon > -114.6 ? 'Arizona' : null;
+}
+const OTHER = {
+  Oregon: ['Oregon Department of Fish and Wildlife (ODFW)', 'https://myodfw.com', '2026 Oregon Sport Fishing Regulations', 'https://www.eregulations.com/assets/docs/resources/OR/26ORFW_LR.pdf', 'ODFW regulation updates', 'https://myodfw.com/articles/regulation-updates'],
+  Nevada: ['Nevada Department of Wildlife (NDOW)', 'https://www.ndow.org'],
+  Arizona: ['Arizona Game and Fish Department', 'https://www.azgfd.com'],
+  Idaho: ['Idaho Fish and Game', 'https://idfg.idaho.gov'],
+  Mexico: ['Mexico (CONAPESCA)', 'https://www.gob.mx/conapesca']
+};
+const LABEL = { open: 'Open', closed: 'Closed', varies: 'Some parts closed', check: 'Check first', outside: 'Not covered' };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -765,14 +1064,15 @@ let nomQueue = Promise.resolve();
 function county(lat, lon) {
   const key = lat.toFixed(2) + ',' + lon.toFixed(2);
   if (countyCache.has(key)) return countyCache.get(key);
-  try { const v = localStorage.getItem('cty:' + key); if (v !== null) { const p0 = Promise.resolve(v || null); countyCache.set(key, p0); return p0; } } catch (_) {}
+  try { const v = localStorage.getItem('cty2:' + key); if (v !== null) { const p0 = Promise.resolve(v || null); countyCache.set(key, p0); return p0; } } catch (_) {}
   const p = nomQueue = nomQueue.then(() => new Promise(r => setTimeout(r, 1100))).then(() =>
     fetch(`${NOMINATIM}/reverse?format=jsonv2&zoom=8&lat=${lat}&lon=${lon}`, { headers: { 'Accept-Language': 'en' } })
       .then(r => r.json()).then(j => {
         const a = j.address || {};
-        if (a.state && a.state !== 'California') return null;
+        if (a.state === 'Oregon' && a.county) { const v = 'OR:' + a.county.replace(/ County$/, ''); try { localStorage.setItem('cty2:' + key, v); } catch (_) {} return v; }
+        if (a.state && a.state !== 'California') { try { localStorage.setItem('cty2:' + key, '__OUT__'); } catch (_) {} return '__OUT__'; }
         const c = a.county ? a.county.replace(/ County$/, '') : (a.city === 'San Francisco' ? 'San Francisco' : null);
-        try { localStorage.setItem('cty:' + key, c || ''); } catch (_) {}
+        try { localStorage.setItem('cty2:' + key, c || ''); } catch (_) {}
         return c;
       }).catch(() => null));
   countyCache.set(key, p);
@@ -954,6 +1254,21 @@ function centerOf(w) {
   return n ? [la / n, lo / n] : null;
 }
 function judge(w, cty) {
+  const st = w.center ? stateAt(w.center[0], w.center[1]) : null;
+  if (st === 'Oregon') {
+    // Oregon: Southwest and Southeast zones are covered; pick the zone from the county
+    let oc = typeof cty === 'string' && cty.startsWith('OR:') ? cty.slice(3) : null;
+    if (!oc) oc = w.center[1] < -122.2 ? 'Jackson' : (w.center[0] < 44.0 ? 'Klamath' : null); // rough guess until the county is known
+    if (oc && O.zoneOf(oc)) {
+      let res = O.assessOR(w.name, w.kind, oc, date);
+      if (!res.special) for (const a of w.alt) { const r2 = O.assessOR(a, w.kind, oc, date); if (r2.special) { res = r2; res.name = w.name; break; } }
+      res.countyGuess = !(typeof cty === 'string' && cty.startsWith('OR:'));
+      return res;
+    }
+    return { status: 'outside', state: 'Oregon', notZone: true, name: w.name, kind: w.kind, sections: [], lines: [], notes: [], headline: 'Not covered yet' };
+  }
+  if (st || (!w.center && cty === '__OUT__')) return { status: 'outside', state: st || 'another state', name: w.name, kind: w.kind, sections: [], lines: [], notes: [], headline: 'Outside California' };
+  if (cty === '__OUT__' || (typeof cty === 'string' && cty.startsWith('OR:'))) cty = null; // map centre is across the line, but this water is in California
   // try the main name, then alternates, for a special-regulations match
   let res = R.assess(w.name, w.kind, cty, date);
   if (!res.special && !res.trib) for (const a of w.alt) { const r2 = R.assess(a, w.kind, cty, date); if (r2.special || r2.trib) { res = r2; res.name = w.name; break; } }
@@ -1056,19 +1371,20 @@ async function loadRing(at) {
 function fixCounties() {
   for (const w of waters.values()) {
     if (w.county !== undefined || w.countyAsked || !w.center) continue;
-    if (!R.findSpecial(w.name, null, w.kind)) continue;
+    const inOR = stateAt(w.center[0], w.center[1]) === 'Oregon';
+    if (inOR ? !O.findOR(w.name, null, w.kind) && w.key !== hereKey : !R.findSpecial(w.name, null, w.kind)) continue;
     w.countyAsked = true;
     county(w.center[0], w.center[1]).then(c => { w.county = c; draw(w); lastNear = null; checkNear(); if (current === w) renderPanel(w); });
   }
 }
 function ringCount() {
   let o = 0, c = 0, v = 0;
-  for (const w of waters.values()) if (w.center && meters(ringAt, w.center) <= RADIUS_M) { const s = w.res.status; if (s === 'open') o++; else if (s === 'closed') c++; else v++; }
+  for (const w of waters.values()) if (w.center && meters(ringAt, w.center) <= RADIUS_M) { const s = w.res.status; if (s === 'open') o++; else if (s === 'closed') c++; else if (s !== 'outside') v++; }
   return { o, c, v };
 }
 function countText() {
   const b = map.getBounds(); let o = 0, c = 0, v = 0;
-  for (const w of waters.values()) if (w.parts.some(p => p.some(q => b.contains(q)))) { const s = w.res.status; if (s === 'open') o++; else if (s === 'closed') c++; else v++; }
+  for (const w of waters.values()) if (w.parts.some(p => p.some(q => b.contains(q)))) { const s = w.res.status; if (s === 'open') o++; else if (s === 'closed') c++; else if (s !== 'outside') v++; }
   return `${o} open · ${c} closed · ${v} check`;
 }
 let tmr; map.on('moveend', () => { clearTimeout(tmr); tmr = setTimeout(load, 400); });
@@ -1084,34 +1400,63 @@ async function openPanel(w, at, here) {
   }
 }
 let current = null;
-const ANSWER = { open: 'Yes, you can fish here today.', closed: 'No. Fishing is closed here today.', varies: 'It depends on which part you are on.', check: 'Probably, but check first.' };
+const ANSWER = { open: 'Yes, you can fish here today.', closed: 'No. Fishing is closed here today.', varies: 'It depends on which part you are on.', check: 'Probably, but check first.', outside: 'This app does not cover this area.' };
 function rows(p) {
   if (!p) return '';
-  return `<dl class="plain">${[['What you can keep', p.keep], ['Salmon', p.salmon], ['How you can fish', p.how], ['When it is open', p.when]].filter(x => x[1]).map(x => `<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`;
+  const v = x => Array.isArray(x) ? (x.length > 1 ? '<ul>' + x.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>' : esc(x[0])) : esc(x);
+  const labels = p.or ? [['Open today', p.keep], ['How you can fish', p.how], ['Other seasons', p.when]]
+                      : [['What you can keep', p.keep], ['Salmon', p.salmon], ['How you can fish', p.how], ['When it is open', p.when]];
+  return `<dl class="plain">${labels.filter(x => x[1] && (!Array.isArray(x[1]) || x[1].length)).map(x => `<dt>${x[0]}</dt><dd>${v(x[1])}</dd>`).join('')}</dl>`;
+}
+function renderOutside(w) {
+  const r = w.res, o = OTHER[r.state];
+  let links = '';
+  if (o) for (let i = 0; i < o.length; i += 2) links += `<li><a href="${o[i + 1]}" target="_blank" rel="noopener">${esc(o[i])}</a></li>`;
+  $('pbody').innerHTML = `${w.hereTap ? '<div class="youhere">● You are here</div>' : ''}
+    <h2>${esc(w.name)}</h2>
+    <div class="meta">${w.kind === 'lake' ? 'Lake or reservoir' : 'River or stream'} · ${esc(r.state)}</div>
+    <div class="answer outside">${r.notZone ? 'This part of Oregon is not covered yet. The app covers Oregon\'s Southwest and Southeast zones.' : 'This water is in ' + esc(r.state) + '. This app only covers California and southern Oregon.'}</div>
+    <p class="lead">${esc(r.state)} has its own seasons, limits and license. You need that state's fishing license, not a California one.</p>
+    ${links ? `<h3>Check ${esc(r.state)}'s official rules</h3><ul>${links}</ul>` : ''}`;
+  $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
+  $('panel').scrollTop = 0;
 }
 function renderPanel(w) {
   current = w;
+  if (w.res.status === 'outside') return renderOutside(w);
   const r = w.res, isToday = date === today;
   const ans = isToday ? ANSWER[r.status] : ANSWER[r.status].replace('today', 'on ' + date);
   let h = `${w.hereTap ? '<div class="youhere">● You are here</div>' : ''}
     <h2>${esc(w.name)}</h2>
-    <div class="meta">${w.kind === 'lake' ? 'Lake or reservoir' : 'River or stream'}${r.county ? ' · ' + esc(r.county) + ' County' : (w.county === undefined ? ' · finding county…' : '')}</div>
+    <div class="meta">${w.kind === 'lake' ? 'Lake or reservoir' : 'River or stream'}${r.or ? (r.countyGuess ? ' · Oregon (finding county…)' : ' · ' + esc(r.county) + ' County, Oregon') + ' · ' + esc(r.district) : (r.county ? ' · ' + esc(r.county) + ' County' : (w.county === undefined ? ' · finding county…' : ''))}</div>
     <div class="answer ${r.status}">${esc(ans)}</div>`;
   if (r.sections.length) {
     h += `<p class="lead">This ${w.kind === 'lake' ? 'lake' : 'river'} has different rules in different places. Find the stretch you are on:</p>` +
-      r.sections.map(s => `<div class="sec ${s.status}"><b><span class="dot"></span>${esc(s.label)}</b><div class="st">${s.status === 'open' ? 'Open now' : s.status === 'closed' ? 'Closed now' : 'Check first'}</div>${rows(s.plain)}</div>`).join('');
+      r.sections.map(s => `<div class="sec ${s.status}"><b><span class="dot"></span>${esc(s.label)}</b><div class="st">${s.status === 'open' ? 'Open now' : s.status === 'closed' ? 'Closed now' : 'Check first'}</div>${rows(s.plain && r.or ? Object.assign({ or: 1 }, s.plain) : s.plain)}${(s.notes || []).map(n => `<div class="note">${esc(n)}</div>`).join('')}</div>`).join('');
   } else {
-    h += rows(r.plain);
+    h += rows(r.or && r.plain ? Object.assign({ or: 1 }, r.plain) : r.plain);
   }
   if (r.trib) h += `<div class="sec ${r.trib.rule.status}"><b><span class="dot"></span>Creeks flowing into this lake have their own rules</b>${rows(r.trib.rule.plain)}</div>`;
   for (const n of r.notes) h += `<div class="note">${esc(n)}</div>`;
+  if (r.or) {
+    h += `<details><summary>Before you go (Oregon)</summary><ul>
+      <li>You need an Oregon fishing license (age 12 and up). A California license is not valid in Oregon.</li>
+      <li>Salmon, steelhead, sturgeon and halibut also need an Oregon Combined Angling Tag.</li>
+      <li>Hatchery fish are missing the adipose fin (the small fin on the back near the tail). Release wild fish unless the rules say otherwise.</li>
+      <li>Oregon changes salmon and steelhead rules during the season. Check ODFW's regulation updates before you go.</li></ul></details>
+      <p class="fine">From the 2026 Oregon Sport Fishing Regulations (${esc(r.district)}) and ODFW in-season updates as of Nov 3, 2026. Lakes and rivers come from the USGS and are matched to the rules by name and county, so a match can be wrong. Not an official source. Confirm before fishing: <a href="https://myodfw.com/articles/regulation-updates" target="_blank" rel="noopener">ODFW regulation updates</a> · <a href="https://www.eregulations.com/oregon/fishing/${r.zone === 'SW' ? 'southwest-zone' : 'southeast-zone'}" target="_blank" rel="noopener">${esc(r.district)} rules</a></p>`;
+    $('pbody').innerHTML = h;
+    $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
+    $('panel').scrollTop = 0;
+    return;
+  }
   if (r.status !== 'closed') h += `<details><summary>Other fish (bass, crappie, catfish…)</summary><table>${R.otherSpecies(w.kind).map(x => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</table></details>`;
   h += `<details><summary>Before you go</summary><ul>
     <li>Anyone 16 or older needs a California fishing license.</li>
     <li>One rod only, unless you have a Second Rod Validation.</li>
     <li>Steelhead and sturgeon need a report card.</li>
     <li>In dry years some streams close for low water. Check CDFW's low-flow closures.</li></ul></details>
-    <p class="fine">From the 2026 CDFW Freshwater Sport Fishing Regulations. Lakes and rivers come from OpenStreetMap and are matched to the rules by name and county, so a match can be wrong. Not an official source. Confirm before fishing: <a href="https://wildlife.ca.gov/Fishing/Inland" target="_blank" rel="noopener">CDFW freshwater rules</a> · <a href="https://wildlife.ca.gov/Fishing/Inland/Low-Flow-Closures" target="_blank" rel="noopener">Low-flow closures</a></p>`;
+    <p class="fine">From the 2026 CDFW Freshwater Sport Fishing Regulations. Lakes and rivers come from the USGS and are matched to the rules by name and county, so a match can be wrong. Not an official source. Confirm before fishing: <a href="https://wildlife.ca.gov/Fishing/Inland" target="_blank" rel="noopener">CDFW freshwater rules</a> · <a href="https://wildlife.ca.gov/Fishing/Inland/Low-Flow-Closures" target="_blank" rel="noopener">Low-flow closures</a></p>`;
   $('pbody').innerHTML = h;
   $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
   $('panel').scrollTop = 0;
@@ -1148,7 +1493,7 @@ function nearest(p) {
   }
   return best ? { w: best, d: bd } : null;
 }
-const SAY = { open: 'OPEN for fishing', closed: 'CLOSED to fishing', varies: 'Open in some parts only', check: 'Check before fishing' };
+const SAY = { open: 'OPEN for fishing', closed: 'CLOSED to fishing', varies: 'Open in some parts only', check: 'Check before fishing', outside: 'Not covered by this app' };
 let lastNear = null;
 function checkNear() {
   const btn = $('near');
