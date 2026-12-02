@@ -813,6 +813,19 @@ function overpass(q, ms) {
   return p;
 }
 // ---------- USGS National Hydrography Dataset ----------
+// at most 3 requests at a time to the USGS; on-screen areas go before the 50-mile fill
+let active = 0; const waiting = [];
+function slot(pri) { return new Promise(res => { waiting.push({ pri, res }); waiting.sort((a, b) => a.pri - b.pri); pump(); }); }
+function pump() { while (active < 3 && waiting.length) { active++; waiting.shift().res(); } }
+async function limited(url, ms, pri) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await slot(pri);
+    try { return await getJSON(url, ms); }
+    catch (e) { if (attempt === 1) throw e; }
+    finally { active--; pump(); }
+    await new Promise(r => setTimeout(r, 1500)); // brief pause, then one retry
+  }
+}
 async function getJSON(url, ms) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 30000);
   try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
@@ -820,7 +833,7 @@ async function getJSON(url, ms) {
 }
 const pick = (p, k) => { for (const key in p) if (key.toLowerCase() === k) return p[key]; return null; };
 // bb = [west, south, east, north]
-async function nhd(layerId, where, bb, offset, maxPages, ms) {
+async function nhd(layerId, where, bb, offset, maxPages, ms, pri) {
   const out = [];
   for (let page = 0; page < (maxPages || 4); page++) {
     const q = new URLSearchParams({
@@ -828,7 +841,7 @@ async function nhd(layerId, where, bb, offset, maxPages, ms) {
       spatialRel: 'esriSpatialRelIntersects', outFields: '*', returnGeometry: 'true', outSR: '4326', f: 'geojson',
       maxAllowableOffset: String(offset), geometryPrecision: '5', resultOffset: String(page * 2000), resultRecordCount: '2000'
     });
-    const j = await getJSON(`${NHD}/${layerId}/query?${q}`, ms);
+    const j = await limited(`${NHD}/${layerId}/query?${q}`, ms, pri || 0);
     if (j.error) throw new Error(j.error.message || 'query error');
     const f = j.features || []; out.push(...f);
     const more = j.exceededTransferLimit || (j.properties && j.properties.exceededTransferLimit);
@@ -850,11 +863,11 @@ async function cget(k) {
   catch (_) { return null; }
 }
 async function cput(k, v) { try { const d = await db(); d.transaction('c', 'readwrite').objectStore('c').put(v, k); } catch (_) {} }
-async function cachedNHD(layerId, where, bb, offset, maxPages, ms) {
+async function cachedNHD(layerId, where, bb, offset, maxPages, ms, pri) {
   const key = [layerId, where, bb.map(x => x.toFixed(3)).join(','), offset].join('|');
   const hit = await cget(key);
   if (hit && Date.now() - hit.t < TTL) return hit.f;
-  try { const f = await nhd(layerId, where, bb, offset, maxPages, ms); cput(key, { t: Date.now(), f }); return f; }
+  try { const f = await nhd(layerId, where, bb, offset, maxPages, ms, pri); cput(key, { t: Date.now(), f }); return f; }
   catch (e) { if (hit) return hit.f; throw e; } // offline or service down: use an older copy if there is one
 }
 const LAKES = "GNIS_NAME IS NOT NULL AND FTYPE IN (390,436)";
@@ -867,8 +880,10 @@ function ingestNHD(feats, kind, big) {
     const key = kind + ':' + name.toLowerCase() + ':' + (pick(p, 'gnis_id') || '');
     let w = waters.get(key);
     if (!w) { w = { key, name, alt: [], kind, parts: [], ids: new Set(), area: kind === 'lake', big }; waters.set(key, w); }
-    if (big && !w.big) { w.parts = []; w.ids = new Set(); w.big = true; } // prefer detailed shapes
-    else if (!big && w.big) continue;
+    if (kind === 'lake') { // lakes: the detailed outline replaces the rough one
+      if (big && !w.big) { w.parts = []; w.ids = new Set(); w.big = true; }
+      else if (!big && w.big) continue;
+    } // rivers: keep pieces from both levels, so stretches off-screen don't vanish
     const id = pick(p, 'permanent_identifier') || pick(p, 'objectid') || f.id;
     if (id != null) { if (w.ids.has(id)) continue; w.ids.add(id); }
     const flip = ring => ring.map(c => [c[1], c[0]]);
@@ -1004,8 +1019,13 @@ async function load() {
     finally { tilesBusy.delete(k); }
   }));
   fixCounties();
-  if (failed) toast('Some map data did not load. Move the map a little to retry.', 6000);
-  else if (!ring) toast(`${countText()}${viewCounty ? ' · ' + viewCounty + ' County' : ''}`);
+  if (failed) {
+    if ((load.retries = (load.retries || 0) + 1) <= 3) { toast('A few areas did not load yet. Retrying…', 4000); setTimeout(load, 5000); }
+    else toast('Some areas did not load. Move the map a little to retry.', 6000);
+  } else {
+    load.retries = 0;
+    if (!ring) toast(`${countText()}${viewCounty ? ' · ' + viewCounty + ' County' : ''}`);
+  }
 }
 // ---------- everything within 50 miles of the user ----------
 async function loadRing(at) {
@@ -1019,11 +1039,11 @@ async function loadRing(at) {
   ring = (async () => {
     let ok = 0;
     toast(`Coloring lakes and rivers within ${RADIUS_MI} miles…`, 0);
-    try { ingestNHD(await cachedNHD(10, LAKES, bb, 0.0008, 5, 60000), 'lake', false); ok++; } catch (e) {}
+    try { ingestNHD(await cachedNHD(10, LAKES, bb, 0.0008, 5, 60000, 5), 'lake', false); ok++; } catch (e) {}
     for (const w of waters.values()) if (w.dirty || !w.layer) draw(w);
     lastNear = null; checkNear(); fixCounties();
     toast(`Coloring lakes and rivers within ${RADIUS_MI} miles… almost done`, 0);
-    try { ingestNHD(await cachedNHD(4, RIVERS, bb, 0.0008, 5, 60000), 'stream', false); ok++; } catch (e) {}
+    try { ingestNHD(await cachedNHD(4, RIVERS, bb, 0.0008, 5, 60000, 5), 'stream', false); ok++; } catch (e) {}
     for (const w of waters.values()) draw(w); // also greys out anything beyond 50 miles
     lastNear = null; checkNear(); fixCounties();
     const t = ringCount();
