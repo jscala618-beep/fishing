@@ -143,10 +143,12 @@ function tokenDate(tok, y) {
     case 'N15': return mk(y, 11, 15);
     case 'N16': return mk(y, 11, 16);
     case 'O1': return mk(y, 10, 1);
+    case '4MS': { const d = mk(y, 5, 1); while (d.getDay() !== 6) d.setDate(d.getDate() + 1); d.setDate(d.getDate() + 21); return d; }
+    case 'F4MS': { const d = tokenDate('4MS', y); d.setDate(d.getDate() - 1); return d; }
     default: { const [m, d] = tok.split('-').map(Number); return mk(y, m, d); }
   }
 }
-const TOKTXT = { MS: 'the Saturday before Memorial Day', FMS: 'the Friday before the Saturday before Memorial Day', S30: 'Sept 30', FEB: 'the end of February', LA: 'the last Saturday in April', FLA: 'the Friday before the last Saturday in April', N15: 'Nov 15', N16: 'Nov 16', O1: 'Oct 1' };
+const TOKTXT = { MS: 'the Saturday before Memorial Day', FMS: 'the Friday before the Saturday before Memorial Day', S30: 'Sept 30', FEB: 'the end of February', LA: 'the last Saturday in April', FLA: 'the Friday before the last Saturday in April', N15: 'Nov 15', N16: 'Nov 16', O1: 'Oct 1', '4MS': 'the 4th Saturday in May', 'F4MS': 'the Friday before the 4th Saturday in May' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
 function tokText(t) { if (TOKTXT[t]) return TOKTXT[t]; const [m, d] = t.split('-').map(Number); return MON[m - 1] + ' ' + d; }
 // is date (YYYY-MM-DD) inside FROM-TO, allowing seasons that wrap past Jan 1
@@ -169,6 +171,14 @@ function parsePeriod(txt) {
     else if (/^poss\d+$/.test(o)) p.poss = +o.slice(4);
     else if (/^min\d+$/.test(o)) p.min = +o.slice(3);
     else if (o === 'sun') p.sun = true;
+    else if (o === 'H') p.hatch = true;            // bag counts hatchery trout/steelhead only
+    else if (o === 'SSW') p.ssw = true;            // open only Sat, Sun, Wed, holidays
+    else if (o === 'NS') p.ns = true;              // non-salmonids only
+    else if (/^ch\d+$/.test(o)) p.ch = +o.slice(2); // Chinook salmon daily bag
+    else if (o === 'chCR') p.ch = 'CR';
+    else if (o === 'chQ') p.chq = true;            // Klamath-Trinity quota rules
+    else if (/^brn\d+$/.test(o)) p.brn = +o.slice(3);
+    else if (/^ct\d+min\d+$/.test(o)) { const m = o.match(/^ct(\d+)min(\d+)$/); p.ct = +m[1]; p.ctmin = +m[2]; }
     else p.gear.push(o);
   }
   return p;
@@ -235,7 +245,10 @@ function generalTrout(kind, d) {
 const lc = t => t[0].toLowerCase() + t.slice(1);
 function plainOf(p, when) {
   let keep;
-  if (p.bag === 0) keep = 'No trout. Catch and release only: let every trout go.';
+  if (p.ns) keep = 'Trout and steelhead are closed here: release them. Other fish (bass, catfish, etc.) are open.';
+  else if (p.hatch && p.bag) keep = 'Up to ' + p.bag + ' hatchery trout or steelhead a day' + (p.poss ? ' (' + p.poss + ' in possession)' : '') + '. Keep only hatchery fish: they are missing the small fin on the back near the tail (adipose fin) and have a healed scar there. Release every wild trout and steelhead.';
+  else if (p.bag === 0 && p.brn) { keep = 'Up to ' + p.brn + ' brown trout a day. Release every rainbow trout.'; p = Object.assign({}, p, { brn: 0 }); }
+  else if (p.bag === 0) keep = 'No trout. Catch and release only: let every trout go.';
   else if (p.bag != null) keep = 'Up to ' + p.bag + ' trout a day' + (p.poss ? ' (no more than ' + p.poss + ' in your possession)' : '') + '.' + (p.min ? ' Each one must be at least ' + p.min + ' inches long.' : ' No size limit.');
   else keep = 'See the limits for other fish below.';
   const how = [];
@@ -244,9 +257,43 @@ function plainOf(p, when) {
   if (p.gear.includes('BH')) how.push('barbless hooks (pinch the barb flat)');
   let h = how.length ? how.join(', with ') + '.' : ANY;
   if (p.sun) h += ' Only between sunrise and sunset.';
-  return { keep, how: h[0].toUpperCase() + h.slice(1), when };
+  if (p.ssw) h += ' Open only on Saturdays, Sundays, Wednesdays and legal holidays.';
+  const extra = [];
+  if (p.brn) extra.push('You may also keep up to ' + p.brn + ' brown trout a day.');
+  if (p.ct) extra.push('Cutthroat trout: up to ' + p.ct + ' a day, at least ' + p.ctmin + ' inches long.');
+  if (extra.length) keep += ' ' + extra.join(' ');
+  let salmon;
+  if (p.ch === 'CR') salmon = 'Catch and release only. Let every salmon go.';
+  else if (typeof p.ch === 'number') salmon = 'Up to ' + p.ch + ' Chinook (king) salmon a day' + (p.ch === 2 ? ' (4 in possession)' : '') + '.' + (p.chq ? ' Quota rules: no more than 1 over 23 inches until the area quota is met, then 0 over 23 inches. Fishing for adult salmon closes when the quota is reached. Check CDFW\'s Klamath-Trinity quota updates.' : '');
+  else if (p.hatch || p.ns) salmon = 'Closed. Release any salmon you catch.';
+  return { keep, how: h[0].toUpperCase() + h.slice(1), when, salmon };
 }
 
+const cap = t => t[0].toUpperCase() + t.slice(1);
+// one-line summary of a period, for "other times of year"
+function shortKeep(p) {
+  let t;
+  if (p.ns) t = 'trout and steelhead closed (other fish open)';
+  else if (p.hatch && p.bag) t = p.bag + ' hatchery trout/steelhead a day' + (p.brn ? ' plus ' + p.brn + ' brown trout' : '');
+  else if (p.bag === 0 && p.brn) t = p.brn + ' brown trout a day, release rainbows';
+  else if (p.bag === 0) t = 'catch and release only';
+  else if (p.bag != null) t = p.bag + ' trout a day' + (p.min ? ' (' + p.min + '" minimum)' : '');
+  else t = 'see the rules';
+  const g = [];
+  if (p.gear.includes('AF')) g.push('flies only'); else if (p.gear.includes('AL')) g.push('lures only');
+  if (p.gear.includes('BH')) g.push('barbless hooks');
+  if (g.length) t += ', ' + g.join(', ');
+  if (typeof p.ch === 'number') t += '; salmon: ' + p.ch + ' Chinook a day';
+  else if (p.ch === 'CR') t += '; salmon: catch and release';
+  return t + '.';
+}
+// the soonest opening date after d among the periods
+function nextOpen(periods, d) {
+  let best = null, bt = null; const y = +d.slice(0, 4);
+  for (const p of periods) { const r = rangeOf(p); if (!r) continue;
+    for (const yy of [y, y + 1]) { const t = iso(tokenDate(r[0], yy)); if (t > d && (!bt || t < bt)) { bt = t; best = r[0]; } } }
+  return best || (rangeOf(periods[0]) || ['01-01'])[0];
+}
 // ---------- evaluating a rule on a date ----------
 function evalRule(rule, kind, d) {
   if (rule === 'GEN') { const g = generalTrout(kind, d); return { status: g.status, summary: g.summary, lines: g.lines, plain: g.plain, all: [] }; }
@@ -257,29 +304,41 @@ function evalRule(rule, kind, d) {
     const r = rangeOf(p);
     if (!r || inSeason(d, r[0], r[1])) {
       const lines = periodLimitText(p);
-      const others = periods.filter(q => q !== p).map(q => 'From ' + seasonText(q) + ': ' + lc(plainOf(q, '').keep));
-      const when = (p.season === 'AY' ? 'Open all year.' : 'These rules apply from ' + seasonText(p) + '.') + (others.length ? ' ' + others.join(' ') : '');
+      if (p.ssw && ![0, 3, 6].includes(new Date(d + 'T12:00').getDay())) {
+        const pl = plainOf(p, 'Season ' + seasonText(p) + ', but only on Saturdays, Sundays, Wednesdays and legal holidays.');
+        return { status: 'closed', summary: 'Closed today (open only Sat, Sun, Wed and holidays, ' + seasonText(p) + ')', lines, all, plain: { keep: 'Nothing today. This water is only open on Saturdays, Sundays, Wednesdays and legal holidays.', how: pl.how, when: pl.when, salmon: pl.salmon } };
+      }
+      const others = periods.filter(q => q !== p).map(q => (q.season === 'AY' ? 'Rest of the year: ' : cap(seasonText(q)) + ': ') + shortKeep(q));
+      const when = (p.season === 'AY' ? (periods.length > 1 ? 'Open all year.' : 'Open all year.') : 'These rules apply from ' + seasonText(p) + '.') + (others.length ? ' ' + others.join(' ') : '');
       return { status: 'open', summary: (p.season === 'AY' ? 'Open all year' : 'Open now (' + seasonText(p) + ')') + (p.bag === 0 ? ', catch-and-release only' : ''), lines, all, plain: plainOf(p, when) };
     }
   }
   // closed now: find next opening
   const nexts = periods.map(rangeOf).filter(Boolean).map(r => r[0]);
-  return { status: 'closed', summary: 'Closed now. Opens ' + tokText(nexts[0]) + '.', lines: [], all,
-    plain: { keep: 'Nothing right now. The season is closed.', how: '', when: 'Opens ' + tokText(nexts[0]) + '. ' + periods.map(q => 'From ' + seasonText(q) + ': ' + lc(plainOf(q, '').keep)).join(' ') } };
+  const nx = nextOpen(periods, d);
+  return { status: 'closed', summary: 'Closed now. Opens ' + tokText(nx) + '.', lines: [], all,
+    plain: { keep: 'Nothing right now. The season is closed.', how: '', when: 'Opens ' + tokText(nx) + '. ' + periods.map(q => cap(seasonText(q)) + ': ' + shortKeep(q)).join(' ') } };
 }
 
 // ---------- special waters ----------
 // [names (| separated), counties (, separated), kind (stream|lake|trib), rule OR sections, note]
 // sections: array of [label, rule]
+// shorthands for the steelhead/salmon list
+const N2 = '4MS-10-31;AL;BH;H;2;poss4 + 11-01-03-31;BH;H;2;poss4'; // typical North Coast season
+const SC = '12-01-03-07;BH;H;2;poss4;SSW';                          // typical Central Coast winter season
+const SMITH = '4MS-08-31;AL;BH;H;2;poss4;ct2min10;ch1 + 09-01-04-30;BH;H;2;poss4;ct2min10;ch1';
+const SMITHNOTE = 'Smith River yearly limit: no more than 5 wild Chinook over 22 inches per year (wild = no healed adipose or left ventral fin clip). From Sept 1 to Apr 30 it can close on short notice when flows are low; check CDFW\'s low-flow page.';
+const LF = 'From Sept 1 to Apr 30 this river can close on short notice when flows are low. Check CDFW\'s low-flow closures page before you go.';
+const LFC = 'This creek closes when flows are too low for fish to pass. Check CDFW\'s low-flow closures page before you go.';
 const S = [
  ['Alambique Creek', 'San Mateo', 'stream', 'MS-S30;AL;BH;0'],
  ['Alameda Creek', 'Alameda,Santa Clara', 'stream', [['Main stem and tributaries below San Antonio, Calaveras and Del Valle reservoirs', 'CLOSED'], ['Tributaries above those reservoirs', 'MS-S30;AL;BH;0']]],
  ['Arroyo del Valle|Arroyo Del Valle', 'Alameda', 'stream', [['Bernal Ave to Thiessen St / Vineyard Ave', 'AY;AL;BH;0'], ['Rest of the creek below Del Valle Reservoir', 'CLOSED']]],
  ['San Antonio Reservoir|Calaveras Reservoir', 'Alameda,Santa Clara', 'lake', 'AY;AL;BH;0'],
  ['Lake Almanor|Almanor Lake', 'Lassen,Plumas,Shasta', 'trib', 'MS-S30;5'],
- ['North Fork American River|Middle Fork American River|South Fork American River', 'Placer,El Dorado,Amador,Alpine', 'stream', [['Above Folsom Lake (and tributaries, except Caples Creek)', 'MS-S30;5 + O1-FMS;AL;BH;0'], ['Below Folsom Lake', 'GEN']], 'Below Folsom Dam the American River is steelhead/salmon water with separate rules (Supplemental booklet, §7.40).'],
+ ['North Fork American River|Middle Fork American River|South Fork American River', 'Placer,El Dorado,Amador,Alpine', 'stream', [['Above Folsom Lake (and tributaries, except Caples Creek)', 'MS-S30;5 + O1-FMS;AL;BH;0'], ['Below Folsom Lake', 'GEN']], ''],
  ['Antelope Lake', 'Plumas', 'trib', 'MS-S30;5'],
- ['Arroyo Seco', 'Monterey', 'stream', [['Above the waterfall about 3.5 mi above the USFS ranger station', 'MS-S30;5']], 'Lower Arroyo Seco is steelhead water. Check §7.40.'],
+ ['Arroyo Seco', 'Monterey', 'stream', [['Above the waterfall about 3.5 mi above the USFS ranger station', 'MS-S30;5']]],
  ['Bear Creek', 'San Bernardino', 'stream', 'AY;AL;2'],
  ['Bear River', 'Placer', 'stream', [['Hwy 20 south 2.5 mi to Boardman Diversion Dam (and tributaries)', 'MS-FEB;5'], ['Rest of river', 'GEN']]],
  ['Lake Berryessa|Berryessa Lake', 'Lake,Napa', 'trib', 'LA-S30;2;poss4'],
@@ -317,14 +376,13 @@ const S = [
  ['Deep Creek', 'San Bernardino', 'stream', [['Green Valley Lake Dam to Willow Creek', 'AY;AL;2']]],
  ['Dismal Creek', 'Modoc', 'stream', 'MS-FEB;AL;BH;0'],
  ['Eagle Lake', 'Lassen', 'lake', [['The lake', 'MS-FEB;2;poss4'], ['Inside Gallatin Marina breakwater, Pine Creek Slough, Pine Creek below Hwy 44', 'CLOSED']], 'Tributaries (incl. Pine Creek above Hwy 44): Sat before Memorial Day to end of Feb, 5 trout.'],
- ['Eel River', 'Lake', 'stream', [['Above Lake Pillsbury, and tributaries', 'MS-FEB;AL;2']], 'Below Lake Pillsbury the Eel is steelhead/salmon water with separate rules (§7.40).'],
+ ['Eel River', 'Lake', 'stream', [['Above Lake Pillsbury, and tributaries', 'MS-FEB;AL;2']]],
  ['Van Duzen River', 'Humboldt,Trinity', 'stream', [['Above Eaton Falls, and tributaries', 'MS-S30;AL;2']]],
  ['Middle Fork Eel River', 'Mendocino,Trinity', 'stream', [['Above Uhl Creek, and tributaries', 'MS-FEB;AL;2']]],
  ['Balm of Gilead Creek', 'Trinity', 'stream', 'MS-FEB;AL;2'],
  ['Lake El Estero|El Estero Lake', 'Monterey', 'lake', [['Camino Aguajito arm and Camino El Estero finger', 'CLOSED'], ['Rest of lake', 'GEN']]],
  ['Fall River', 'Shasta,Siskiyou', 'stream', 'AY;AL;BH;0', 'Fall River Complex waters listed in §7.50(b)(47).'],
  ['North Fork Feather River', 'Butte,Plumas', 'stream', [['Belden Bridge to Cresta Powerhouse (not the reservoirs)', 'MS-FEB;AL;BH;0'], ['Rest of river', 'GEN']]],
- ['Feather River', 'Butte,Sutter,Yuba', 'stream', [['Fish Barrier Dam to Table Mountain bicycle bridge', 'CLOSED']], 'Lower Feather River is salmon/steelhead water (Supplemental booklet, §7.40).'],
  ['Fish Slough', 'Mono', 'stream', [['Within BLM springs', 'CLOSED'], ['Other portions', 'AY;5']]],
  ['Lake George', 'Mono', 'lake', 'LA-N15;5'],
  ['Goose Lake', 'Modoc', 'lake', 'MS-FEB;AL;BH;0'],
@@ -350,7 +408,6 @@ const S = [
  ['Kitchen Creek', 'San Diego', 'stream', 'AY;AL;2'],
  ['Klopp Lake', 'Humboldt', 'lake', 'AY;AL;BH;2'],
  ['Lagunitas Lake', 'Marin', 'lake', 'AY;AL;2'],
- ['Lagunitas Creek', 'Marin', 'stream', 'CLOSED', 'Steelhead and coho water (§7.40).'],
  ['Lane Lake', 'Mono', 'lake', 'AY;AL;2'],
  ['Laurel Lakes|Laurel Lake|Upper Laurel Lake|Lower Laurel Lake', 'Mono', 'lake', 'AY;AL;min14;2'],
  ['Lee Vining Creek', 'Mono', 'stream', 'MS-S30;2;poss4 + O1-FMS;AL;BH;0'],
@@ -396,21 +453,17 @@ const S = [
  ['Prosser Creek', 'Nevada', 'stream', [['Prosser Dam to the Truckee River', 'AY;AL;BH;0'], ['Rest of creek', 'GEN']]],
  ['Purisima Creek', 'San Mateo', 'stream', 'MS-S30;AL;BH;0'],
  ['Putah Creek', 'Solano,Yolo', 'stream', [['Lake Solano to Monticello Dam', 'AY;AL;BH;0']]],
- ['Redwood Creek', 'Alameda', 'stream', 'CLOSED'],
- ['Redwood Creek', 'Marin', 'stream', 'CLOSED'],
- ['Redwood Creek', 'Humboldt', 'stream', [['Above Bond Creek, and tributaries', 'CLOSED']]],
  ['Robinson Creek', 'Mono', 'stream', 'MS-S30;5'],
  ['Rock Creek Lake', 'Inyo', 'lake', 'LA-N15;5'],
  ['Rock Creek', 'Shasta', 'stream', 'CLOSED'],
  ['Roosevelt Lake|Lake Roosevelt', 'Mono', 'lake', 'AY;AL;2'],
  ['Rush Creek', 'Mono', 'stream', [['Grant Lake Dam to Mono Lake', 'AY;AL;BH;0'], ['Between Silver Lake and Grant Lake', 'MS-S30;5']]],
  ['Lake Sabrina|Sabrina Lake', 'Inyo', 'lake', 'LA-N15;5'],
- ['Sacramento River', 'Shasta,Siskiyou', 'stream', [['Box Canyon Dam to Scarlett Way bridge', 'AY;AL;BH;0'], ['Scarlett Way bridge to Sweetbriar bridge', 'MS-S30;5 + O1-FMS;AL;2'], ['Sweetbriar bridge to Shasta Lake', 'AY;AL;2']], 'Below Keswick Dam (Redding and south) the Sacramento is salmon/steelhead water: see the Supplemental booklet (§7.40).'],
+ ['Sacramento River', 'Shasta,Siskiyou', 'stream', [['Box Canyon Dam to Scarlett Way bridge', 'AY;AL;BH;0'], ['Scarlett Way bridge to Sweetbriar bridge', 'MS-S30;5 + O1-FMS;AL;2'], ['Sweetbriar bridge to Shasta Lake', 'AY;AL;2']],],
  ['Sagehen Creek', 'Nevada', 'stream', [['Gauging station to about 1/8 mi above headquarters', 'CLOSED'], ['Hwy 89 bridge to the east boundary gauge', 'AY;AL;BH;0']]],
  ['Salmon Creek', 'Monterey', 'stream', 'MS-S30;AL;BH;0'],
  ['West Fork San Gabriel River', 'Los Angeles', 'stream', [['Above Cogswell Dam', 'AY;AL;2'], ['Cogswell Dam to second bridge above Hwy 39 bridge', 'AY;AL;BH;0']]],
  ['West Fork San Luis Rey River', 'San Diego', 'stream', 'AY;AL;2'],
- ['San Luis Rey River', 'San Diego', 'stream', 'CLOSED'],
  ['Santa Ana River', 'San Bernardino', 'stream', [['Above Seven Oaks Dam, and tributaries', 'AY;5'], ['Below Seven Oaks Dam', 'GEN']]],
  ['Santa Ynez River', 'Santa Barbara', 'stream', [['Above Gibraltar Dam, and tributaries', 'AY;2;poss4'], ['Below Bradbury Dam', 'CLOSED']]],
  ['Sausal Creek', 'Alameda', 'stream', 'CLOSED'],
@@ -431,7 +484,7 @@ const S = [
  ['Susan River', 'Lassen', 'stream', 'MS-FEB;5'],
  ['Sweetwater River', 'San Diego', 'stream', [['Above Sweetwater Reservoir, and tributaries', 'AY;AL;2']]],
  ['Lake Tahoe', 'Placer,El Dorado', 'lake', [['Within 300 ft of tributary mouths', 'MS-S30;AL;BH;0'], ['Rest of lake', 'GEN']], 'Streams flowing into Lake Tahoe (up to the first lake): Sat before Memorial Day–Sept 30, artificial lures, barbless, catch-and-release.'],
- ['Trinity River', 'Trinity', 'stream', [['Above Trinity Lake (Tangle Blue Creek to the lake)', 'MS-S30;5 + O1-FMS;AL;BH;0']], 'Below Lewiston Dam the Trinity is salmon/steelhead water: see the Supplemental booklet (§7.40).'],
+ ['Trinity River', 'Trinity', 'stream', [['Above Trinity Lake (Tangle Blue Creek to the lake)', 'MS-S30;5 + O1-FMS;AL;BH;0']]],
  ['Truckee River', 'Nevada,Placer,Sierra', 'stream', [['1,000 ft below the Lake Tahoe outlet dam', 'CLOSED'], ['Trout Creek to Prosser Creek mouth', 'AY;AF;BH;0'], ['Prosser Creek to the Nevada line', 'LA-N15;AL;2 + N16-FLA;AL;BH;0'], ['Tahoe City to Trout Creek', 'GEN']]],
  ['North Fork Tule River', 'Tulare', 'stream', [['Above Pine Creek, and tributaries', 'AY;AL;2']]],
  ['Tuolumne River', 'Tuolumne', 'stream', [["O'Shaughnessy Dam to Clavey River Falls", 'AY;AL;2']]],
@@ -448,25 +501,134 @@ const S = [
  ['Wolf Creek Lake', 'Mono', 'lake', 'CLOSED'],
  ['Yellow Creek', 'Plumas', 'stream', [['Big Springs to the Humbug Meadow marker', 'MS-FEB;AL;BH;0']]],
  ['North Yuba River|North Fork Yuba River', 'Sierra,Yuba', 'stream', [['Sierra City to Ladies Canyon Creek', 'AY;AL;2']]],
- // §7.40(b) waters closed to all fishing all year (steelhead/salmon protection)
- ['Arroyo Grande Creek', 'San Luis Obispo', 'stream', [['Mouth to Lopez Canyon Dam', 'CLOSED']]],
- ['Arroyo Leon', 'San Mateo', 'stream', 'CLOSED'],
- ['Battle Creek', 'Shasta,Tehama', 'stream', [['Mouth to Coleman Fish Hatchery weir', 'CLOSED']]],
+ // ===== §7.40(b) steelhead & salmon (anadromous) waters, 2026 booklet =====
+ // H = limit counts hatchery trout/steelhead only; chN = Chinook per day; chCR = Chinook catch-and-release;
+ // chQ = Klamath-Trinity quota rules; SSW = Sat/Sun/Wed/holidays only; NS = non-salmonids only
+ ['Albion River', 'Mendocino', 'stream', [['Main stem below the South Fork', N2]], LF],
+ ['Alder Creek', 'Mendocino', 'stream', [['Main stem below Tramway Gulch', N2]], LF],
+ ['American River', 'Sacramento', 'stream', [['Nimbus Dam to the USGS cable ~300 yd below the hatchery rack', 'CLOSED'], ['USGS cable to the SMUD power line (Ancil Hoffman Park)', '07-16-10-31;BH;H;2;poss4;ch2 + 01-01-10-31;BH;H;2;poss4'], ['SMUD line to Jibboom Street bridge', '07-16-12-31;H;2;poss4;ch2 + AY;H;2;poss4'], ['Jibboom Street bridge to the mouth', '07-16-12-16;H;2;poss4;ch2 + AY;H;2;poss4']]],
+ ['Antelope Creek', 'Tehama', 'stream', [['North Fork confluence to the USGS cable at the canyon mouth', 'LA-N15;AL;BH;H;2;poss4'], ['USGS cable to the mouth', '06-16-09-30;H;2;poss4']]],
+ ['Aptos Creek', 'Santa Cruz', 'stream', [['Mouth to the first Aptos Creek Road bridge', SC]], LFC],
+ ['Arroyo Seco', 'Monterey', 'stream', [['Below the waterfall (main stem and tributaries)', SC]], LFC],
+ ['Auburn Ravine', 'Placer', 'stream', [['East of Nelson Lane, and tributaries', '4MS-10-15;H;2;poss4']]],
+ ['Battle Creek', 'Shasta,Tehama', 'stream', [['Mouth to Coleman Fish Hatchery weir', 'CLOSED'], ['250 ft above the hatchery to Angel Falls (S. Fork) and Ponderosa Way bridge (N. Fork)', 'LA-N15;AL;BH;H;2;poss4']]],
+ ['Bear River', 'Humboldt', 'stream', [['Below Capetown County Road bridge', '4MS-03-31;AL;BH;H;2;poss4']]],
+ ['Bear River', 'Placer,Sutter,Yuba,Nevada', 'stream', [['Hwy 65 to South Sutter Irrigation District diversion dam', '4MS-10-15;H;2;poss4']]],
+ ['Big Chico Creek', 'Butte', 'stream', [['Mouth to Bear Hole', '06-16-10-15;H;2;poss4 + 10-16-02-15;AL;BH;H;2;poss4'], ['Bear Hole to the upper Ecological Reserve boundary', '11-01-04-30;AL;BH;H;2;poss4'], ['Upper Reserve boundary to Higgins Hole Falls', 'CLOSED']]],
+ ['Big Lagoon', 'Humboldt', 'lake', 'AY;BH;H;2;poss4;ct2min10'],
+ ['Big River', 'Mendocino', 'stream', [['Main stem below Two Log Creek', N2]], LF],
  ['Black Butte River', 'Glenn', 'stream', 'CLOSED', 'Except Cold Creek.'],
  ['Bodfish Creek', 'Santa Clara', 'stream', 'CLOSED'],
+ ['Bogus Creek', 'Siskiyou', 'stream', 'CLOSED'],
+ ['Brush Creek', 'Mendocino', 'stream', [['Main stem below Lawson bridge', N2]], LF],
+ ['Butano Creek', 'San Mateo', 'stream', [['Mouth to Pescadero–Bean Hollow Road bridge', SC]], LFC],
+ ['Butte Creek', 'Butte,Sutter', 'stream', [['Oro-Chico Road bridge to Centerville Head Dam', '11-15-02-15;AL;BH;H;2;poss4'], ['Oro-Chico bridge down to the Sacramento River (via Butte Slough)', 'AY;NS']]],
+ ['Calaveras River', 'Calaveras,San Joaquin', 'stream', [['Below New Hogan Dam, and Mormon Slough (Bellota Weir to I-5)', '4MS-03-31;AL;BH;H;2;poss4']]],
+ ['Carmel River', 'Monterey', 'stream', [['Above Los Padres Dam, and tributaries', 'LA-N15;AL;BH;0;brn5'], ["Tributaries below the dam, and main stem down to Rosie's Bridge", 'CLOSED'], ["Main stem below Rosie's Bridge", '12-01-03-07;AL;BH;H;2;poss4;SSW']], LFC],
+ ['Los Padres Reservoir', 'Monterey', 'lake', 'LA-N15;AL;BH;0;brn5'],
+ ['Chorro Creek', 'San Luis Obispo', 'stream', [['Mean high tide to South Bay Blvd bridge', SC]]],
  ['Codornices Creek', 'Alameda', 'stream', 'CLOSED'],
+ ['Coon Creek', 'Placer,Sutter', 'stream', [['East of Hwy 65, and tributaries', '4MS-10-15;H;2;poss4']]],
  ['Coon Creek', 'San Luis Obispo', 'stream', 'CLOSED'],
+ ['Corralitos Creek', 'Santa Cruz', 'stream', [['Mouth to Browns Valley Road', SC]], LFC],
+ ['Cosumnes River', 'Sacramento', 'stream', [['Hwy 99 bridge to Latrobe vehicle bridge', '01-01-10-15;BH;H;2;poss4']]],
+ ['Cottaneva Creek', 'Mendocino', 'stream', [['Main stem below the South Fork', N2]], LF],
+ ['Coyote Creek', 'Santa Clara', 'stream', 'LA-N15;AL;BH;H;2;poss4'],
+ ['Deer Creek', 'Tehama', 'stream', [['Below Upper Deer Creek Falls to the USGS cable at the canyon mouth', 'LA-N15;AL;BH;H;2;poss4'], ['USGS cable to the mouth', '06-16-09-30;H;2;poss4']]],
+ ['Deer Creek', 'Yuba,Nevada', 'stream', [['Mouth to the Smartville–Englebright Dam road', '4MS-10-15;AL;BH;H;2;poss4']]],
+ ['Dry Creek', 'Placer', 'stream', [['East of Atkinson Street bridge (Roseville), and tributaries', '4MS-10-15;H;2;poss4']]],
+ ['Dry Creek', 'Yuba,Nevada', 'stream', [['Mouth to Sid Smith Dam', '4MS-10-15;H;2;poss4']]],
+ ['Lake Earl|Earl Lake|Lake Talawa', 'Del Norte', 'lake', 'AY;BH;H;2;poss4;ct2min10'],
+ ['Eel River', 'Humboldt,Mendocino,Trinity,Lake', 'stream', [['Mouth to Fulmor Road', '04-01-F4MS;AL;BH;H;2;poss4;chCR + 4MS-03-31;BH;H;2;poss4;chCR'], ['Fulmor Road to the South Fork Eel', '04-01-09-30;AL;BH;H;2;poss4;chCR + 10-01-03-31;BH;H;2;poss4;chCR'], ['South Fork Eel to Cape Horn Dam', '01-01-03-31;AL;BH;H;2;poss4;chCR + 4MS-09-30;AL;BH;H;2;poss4;chCR'], ['All other Eel River waters below Lake Pillsbury', 'CLOSED']], LF + ' Below Fulmor Road, low flows close it to angling entirely.'],
+ ['South Fork Eel River', 'Humboldt,Mendocino', 'stream', [['Mouth to Rattlesnake Creek', '4MS-09-30;AL;BH;H;2;poss4;chCR + 10-01-03-31;BH;H;2;poss4;chCR'], ['Above Rattlesnake Creek', 'CLOSED']], LF],
+ ['Middle Fork Eel River', 'Mendocino,Trinity', 'stream', [['Mouth to Bar Creek', '01-01-05-31;AL;BH;H;2;poss4 + 07-16-09-30;AL;BH;H;2;poss4']], LF],
+ ['Van Duzen River', 'Humboldt', 'stream', [['Eel River to the end of Golden Gate Drive (Bridgeville)', '4MS-09-30;AL;BH;H;2;poss4;chCR + 10-01-03-31;BH;H;2;poss4;chCR']], LF],
+ ['Elk Creek', 'Mendocino', 'stream', [['Main stem below the South Fork', N2]], LF],
+ ['Elk River', 'Humboldt', 'stream', [['Below the Hwy 101 bridge', N2]]],
+ ['Feather River', 'Butte,Sutter,Yuba', 'stream', [['Fish Barrier Dam to Table Mountain bicycle bridge', 'CLOSED'], ['Table Mountain bridge to Hwy 70 bridge', '01-01-07-15;BH;H;2;poss4'], ['Hwy 70 bridge to the ramp above the Thermalito Afterbay outfall', 'AY;H;2;poss4'], ['That ramp to 200 yd above Live Oak boat ramp', '07-16-10-31;H;2;poss4;ch2 + AY;H;2;poss4'], ['200 yd above Live Oak ramp to Hwy 99 bridge', '07-16-12-16;H;2;poss4;ch2 + AY;H;2;poss4'], ['Hwy 99 bridge to the mouth', '07-16-12-16;H;2;poss4;ch2 + AY;H;2;poss4']]],
+ ['Freshwater Creek', 'Humboldt', 'stream', [['Below the "3 Corners" bridge on Old Arcata Road', N2]]],
+ ['Garcia River', 'Mendocino', 'stream', [['Main stem below Eureka Hill Road bridge', N2]], LF],
+ ['Greenwood Creek', 'Mendocino', 'stream', [['Main stem below the log bridge ~1.5 mi east of Hwy 1', N2]], LF],
+ ['Guadalupe River', 'Santa Clara', 'stream', [['Below Guadalupe Reservoir', 'LA-N15;AL;BH;H;2;poss4']]],
+ ['Alamitos Creek|Arroyo Calero', 'Santa Clara', 'stream', [['Below Calero Reservoir', 'LA-N15;AL;BH;H;2;poss4']]],
+ ['Los Gatos Creek', 'Santa Clara', 'stream', [['Below Vasona Lake', 'LA-N15;AL;BH;H;2;poss4']]],
+ ['Gualala River|North Fork Gualala River', 'Mendocino,Sonoma', 'stream', [['Main stem below the Wheatfield and South forks', N2]], 'No fishing from a boat or float Nov 15–Feb 28 between the North Fork and the Hwy 1 bridge. ' + LF],
  ['Islay Creek', 'San Luis Obispo', 'stream', 'CLOSED'],
+ ['Klamath River', 'Siskiyou,Del Norte,Humboldt', 'stream', [['Oregon line to Copco Road bridge', '11-01-02-28;AL;BH;0 + 4MS-08-31;AL;BH;0'], ['Copco Road bridge to Lakeview Road bridge', 'CLOSED'], ['Lakeview Road bridge to I-5 bridge', '01-01-12-31;BH;H;2'], ['I-5 bridge to Hwy 96 bridge at Weitchpec', '08-15-12-31;BH;H;2;ch2;chQ + 01-01-08-14;BH;H;2'], ['Hwy 96 bridge at Weitchpec to the mouth', '08-15-12-31;BH;H;2;ch2;chQ + 07-01-08-14;BH;H;2;ch1 + 01-01-06-30;BH;H;2']], 'Barbless hooks only throughout the Klamath basin. 2026 fall salmon quotas: 552 fish (I-5 to Weitchpec) and 1,624 (below Weitchpec). When a quota is met, adult salmon fishing there closes, and the spit at the mouth closes at 15% of the basin quota.'],
+ ['Salmon River|North Fork Salmon River|South Fork Salmon River', 'Siskiyou', 'stream', [['Main stem; N. Fork below Sawyers Bar bridge; S. Fork below the East Fork', '11-01-02-28;BH;H;2']]],
+ ['Scott River', 'Siskiyou', 'stream', [['Fort Jones–Greenview bridge to the Klamath River', '4MS-02-28;BH;H;2']]],
+ ['Shasta River', 'Siskiyou', 'stream', [['I-5 bridge north of Yreka to the Klamath River', '4MS-08-31;BH;H;2 + 11-16-02-28;BH;H;2']]],
+ ['Trinity River', 'Trinity,Humboldt', 'stream', [['250 ft below Lewiston Dam to Old Lewiston Bridge', '04-01-09-15;AF;BH;H;2'], ['Old Lewiston Bridge to Hwy 299 bridge at Cedar Flat', '09-01-12-31;BH;H;2;brn10;ch2;chQ + 07-01-08-31;BH;H;2;brn10;ch1 + 01-01-06-30;BH;H;2;brn10'], ['Cedar Flat to Denny Road bridge (Hawkins Bar)', '07-01-08-31;BH;H;2;brn10;ch1 + 01-01-06-30;BH;H;2;brn10'], ['Denny Road bridge to the South Fork Trinity', '09-01-12-31;BH;H;2;brn10;ch2;chQ + 07-01-08-31;BH;H;2;brn10;ch1 + 01-01-06-30;BH;H;2;brn10'], ['South Fork Trinity to the Klamath River', '09-01-12-31;BH;H;2;brn10;ch2;chQ + 01-01-08-31;BH;H;2;brn10']], 'Barbless hooks only. 2026 Trinity fall salmon quota: 536 fish above Cedar Flat and 536 below Denny Road; adult salmon fishing closes when a quota is met.'],
+ ['New River', 'Trinity', 'stream', [['East Fork confluence to the Trinity River', '09-15-N15;AL;BH;H;2']]],
+ ['Hayfork Creek', 'Trinity', 'stream', [['Hwy 3 bridge in Hayfork to the South Fork Trinity', '11-01-03-31;AL;BH;H;2']]],
+ ['South Fork Trinity River', 'Trinity,Humboldt', 'stream', [['East Fork of the South Fork to Hyampom bridge', '11-01-03-31;AL;BH;H;2'], ['Hyampom bridge to the Trinity River', '11-01-03-31;BH;H;2']], 'Salmon closed in the South Fork Trinity.'],
+ ['Laguna de Santa Rosa', 'Sonoma', 'stream', [['Upstream of Guerneville Road bridge', 'LA-N15;NS']]],
+ ['Lagunitas Creek', 'Marin', 'stream', 'CLOSED', 'Coho and steelhead water.'],
+ ['Limekiln Creek', 'Monterey', 'stream', [['Above Hwy 1, and tributaries', SC]], LFC],
+ ['Little River', 'Humboldt', 'stream', [['Below Crannell County Road bridge', '4MS-10-31;AL;BH;H;2;poss4;ct2min10 + 11-01-03-31;BH;H;2;poss4;ct2min10']]],
+ ['Little Sur River', 'Monterey', 'stream', [['Above Coast Road, and tributaries', '4MS-10-31;AL;BH;H;2;poss4 + N16-FLA;AL;BH;0']]],
+ ['Llagas Creek', 'Santa Clara', 'stream', [['Mouth to Monterey Hwy bridge', SC], ['Monterey Hwy bridge to Chesbro Dam', 'CLOSED']], LFC],
  ['Los Osos Creek', 'San Luis Obispo', 'stream', 'CLOSED'],
- ['Canyon Creek', 'San Luis Obispo', 'stream', 'CLOSED'],
+ ['Mad River', 'Humboldt', 'stream', [['Mouth to 200 yd upstream', '01-01-03-31;AL;BH;H;2;poss4'], ['200 yd above the mouth to Cowan Creek', N2], ['Cowan Creek to Deer Creek', 'CLOSED'], ['Deer Creek to Ruth Dam', '4MS-10-31;AL;BH;H;2;poss4']], LF],
+ ['Mattole River', 'Humboldt', 'stream', [['Mouth to 200 yd upstream', 'CLOSED'], ['200 yd above the mouth to Stansberry Creek', '01-01-03-31;AL;BH;H;2;poss4'], ['Stansberry Creek to Honeydew Creek', '01-01-03-31;AL;BH;H;2;poss4 + 4MS-08-31;AL;BH;H;2;poss4']], LF],
  ['McDonald Creek', 'Humboldt', 'stream', 'CLOSED'],
+ ['Merced River', 'Merced', 'stream', [['Crocker-Huffman Dam to Shaffer Bridge (Oakdale Road)', '01-01-10-31;AL;BH;H;2;poss4'], ['Shaffer Bridge to the mouth', '01-01-10-31;H;2;poss4']], 'Below Shaffer Bridge bait is allowed, but from Apr 1 to the Friday before the 4th Saturday in May only with small hooks (single-hook gap 1/2–1 inch).'],
+ ['Mill Creek', 'Tehama', 'stream', [['Lassen NP boundary to the USGS cable at the canyon mouth', 'LA-N15;AL;BH;H;2;poss4'], ['USGS cable to the mouth', '06-16-09-30;H;2;poss4']]],
+ ['Mokelumne River', 'San Joaquin,Sacramento', 'stream', [['Camanche Dam to Elliott Road', '07-16-10-15;H;1;ch2 + 01-01-03-31;H;1 + 4MS-07-15;H;1'], ['Elliott Road to Woodbridge Dam (incl. Lodi Lake)', '07-16-12-31;H;1;ch2 + AY;H;1'], ['Woodbridge Dam to Lower Sacramento Road bridge', 'CLOSED'], ['Lower Sacramento Road bridge to the mouth', '07-16-12-16;H;1;ch2 + AY;H;1']]],
+ ['Nacimiento River', 'Monterey,San Luis Obispo', 'stream', [['Below Nacimiento Dam to the Salinas River', 'MS-10-31;AL;BH;H;2;poss4']]],
+ ['Napa River', 'Napa', 'stream', [['Above Oakville Cross Road bridge, and all tributaries', 'CLOSED'], ['Oakville Cross Road bridge to Trancas bridge', N2]], 'Below Trancas the river is tidewater (ocean and SF Bay rules). ' + LF],
+ ['Navarro River', 'Mendocino', 'stream', [['Main stem below Greenwood Road bridge', N2]], LF],
+ ['Noyo River', 'Mendocino', 'stream', [['Mouth to the Georgia-Pacific logging bridge', N2], ['GP bridge to the South Fork Noyo', '4MS-10-01;AL;BH;H;2;poss4'], ['South Fork Noyo to the Boy Scout camp', N2]], LF],
+ ['Pajaro River', 'Monterey,Santa Clara,Santa Cruz,San Benito', 'stream', [['Mouth to Uvas Creek', SC]], LFC],
+ ['Upper Penitencia Creek', 'Santa Clara', 'stream', 'CLOSED'],
+ ['Pescadero Creek', 'San Mateo,Santa Clara', 'stream', [['Mouth to Stage Road bridge', SC], ['Above Stage Road bridge, and tributaries', 'CLOSED']], LFC],
  ['Pinole Creek', 'Contra Costa', 'stream', 'CLOSED'],
+ ['Redwood Creek', 'Marin', 'stream', 'CLOSED'],
+ ['Redwood Creek', 'Alameda', 'stream', 'CLOSED'],
+ ['Redwood Creek', 'Humboldt', 'stream', [['Within 200 yd of the mouth', '01-01-03-31;AL;BH;H;2;poss4'], ['200 yd above the mouth to Prairie Creek', '4MS-03-31;BH;H;2;poss4'], ['Prairie Creek to Bond Creek', '4MS-03-31;AL;BH;H;2;poss4'], ['Above Bond Creek, and tributaries', 'CLOSED']], LF],
+ ['Russian Gulch', 'Sonoma', 'stream', [['Main stem below the East Branch', N2]]],
+ ['Russian River', 'Sonoma,Mendocino', 'stream', [['Main stem below the East Branch', '04-01-10-31;AL;BH;H;2;poss4 + 11-01-03-31;BH;H;2;poss4'], ['Main stem above the East Branch, and all tributaries', 'CLOSED'], ['Within 250 ft of Healdsburg Memorial Dam', 'CLOSED'], ['Russian River mouth (State Marine Recreational Management Area)', 'CLOSED']], LF],
+ ['Sacramento River', 'Butte,Colusa,Contra Costa,Glenn,Sacramento,Shasta,Solano,Sutter,Tehama,Yolo', 'stream', [['Keswick Dam to 650 ft below', 'CLOSED'], ['650 ft below Keswick to Hwy 44 bridge (Redding)', '01-01-03-31;BH;H;2;poss4;brn5 + 08-01-12-31;BH;H;2;poss4;brn5'], ['Hwy 44 bridge to Deschutes Road bridge', 'AY;BH;H;2;poss4;brn5'], ['Deschutes Road bridge to Woodson Bridge', '08-01-12-31;H;2;poss4;brn5;ch2 + AY;H;2;poss4;brn5'], ['Woodson Bridge to Hwy 113 bridge (Knights Landing)', '07-16-12-16;H;2;poss4;ch2 + AY;H;2;poss4'], ['Hwy 113 bridge to Carquinez Bridge', '07-16-12-16;H;2;poss4;ch2 + AY;H;2;poss4']]],
+ ['Salinas River', 'Monterey,San Luis Obispo', 'stream', [['Main stem', SC], ['Tributaries above the Arroyo Seco (not the Nacimiento)', 'LA-N15;BH;H;2;poss4']], LFC],
+ ['Salmon Creek', 'Sonoma', 'stream', [['Main stem below Hwy 1', N2], ['Above Hwy 1, and all tributaries', 'CLOSED']], LF],
+ ['San Benito River', 'San Benito', 'stream', 'LA-N15;H;2;poss4'],
+ ['San Clemente Creek', 'Monterey', 'stream', 'LA-N15;AL;BH;H;2;poss4', 'Except Trout Lake.'],
+ ['San Diego Creek', 'Orange', 'stream', [['Below MacArthur Blvd bridge', 'MS-11-30;AL;BH;NS']]],
  ['San Francisquito Creek', 'Santa Clara,San Mateo', 'stream', 'CLOSED'],
+ ['San Gabriel River', 'Los Angeles,Orange', 'stream', [['Above Hwy 22 bridge to the concrete channel', 'MS-11-30;AL;BH;NS']]],
+ ['San Gregorio Creek', 'San Mateo', 'stream', [['Mouth to Stage Road bridge', SC]], LFC],
+ ['San Joaquin River', 'Fresno,Madera,Merced,San Joaquin,Stanislaus', 'stream', [['Friant Dam to Hwy 140 bridge', 'AY;H;2;poss4'], ['Hwy 140 bridge to I-5 bridge at Mossdale', 'AY;H;2;poss4']]],
  ['San Juan Creek', 'Orange', 'stream', 'CLOSED'],
+ ['San Lorenzo River', 'Santa Cruz', 'stream', [['Mouth to Lomond Street bridge (Boulder Creek)', SC]], LFC],
+ ['San Luis Obispo Creek', 'San Luis Obispo', 'stream', [['Mouth to the first Hwy 1/101 bridge', SC]]],
+ ['San Luis Rey River', 'San Diego', 'stream', 'CLOSED'],
  ['San Mateo Creek', 'San Diego,Riverside,Orange', 'stream', [['Below the falls, and tributaries', 'CLOSED']]],
- ['Santa Margarita River', 'San Diego,Riverside', 'stream', [['Below the Interstate 15 bridge', 'CLOSED']]],
+ ['San Simeon Creek', 'San Luis Obispo', 'stream', [['Mouth to the pedestrian bridge in San Simeon State Park', SC]]],
+ ['Santa Margarita River', 'San Diego,Riverside', 'stream', [['Below the I-15 bridge, and tributaries', 'CLOSED']]],
+ ['Santa Rosa Creek', 'Sonoma', 'stream', [['Laguna de Santa Rosa to Hwy 12 bridge', 'LA-N15;NS']]],
+ ['Scott Creek', 'Santa Cruz', 'stream', [['Mouth to Big Creek', '12-01-03-07;BH;0;SSW']], LFC],
+ ['See Canyon Creek', 'San Luis Obispo', 'stream', 'CLOSED'],
  ['Sisquoc River', 'Santa Barbara', 'stream', 'CLOSED'],
- ['Upper Penitencia Creek', 'Santa Clara', 'stream', 'CLOSED']
+ ['Smith River', 'Del Norte', 'stream', [['Main stem, mouth to the Middle/South Fork', SMITH]], SMITHNOTE],
+ ['Middle Fork Smith River', 'Del Norte', 'stream', [['Mouth to Patrick Creek', SMITH], ['Above Patrick Creek', '4MS-10-31;AL;BH;H;2;poss4;ct2min10']], SMITHNOTE],
+ ['South Fork Smith River', 'Del Norte', 'stream', [['Mouth to George Tryon bridge, and Craigs Creek to Jones Creek', SMITH], ['George Tryon bridge to Craigs Creek', 'CLOSED'], ['Above Jones Creek', '4MS-10-31;AL;BH;H;2;poss4;ct2min10']], SMITHNOTE],
+ ['North Fork Smith River', 'Del Norte', 'stream', [['Mouth to Stony Creek', '4MS-08-31;AL;BH;H;2;poss4;ct2min10;ch1 + 09-01-03-31;BH;H;2;poss4;ct2min10;ch1'], ['Above Stony Creek', '4MS-10-31;AL;BH;H;2;poss4;ct2min10']], SMITHNOTE],
+ ['Sonoma Creek', 'Sonoma', 'stream', [['Sugarloaf Ridge waterfall to Hwy 121 bridge, and tributaries', 'CLOSED']]],
+ ['Soquel Creek', 'Santa Cruz', 'stream', [['Mouth to the East/West Branch confluence', SC]], LFC],
+ ['Stanislaus River', 'Stanislaus,San Joaquin', 'stream', [['Goodwin Dam to Hwy 120 bridge (Oakdale)', '01-01-10-31;AL;BH;H;2;poss4'], ['Hwy 120 bridge to the mouth', '01-01-10-31;H;2;poss4']]],
+ ['Stevens Creek', 'Santa Clara', 'stream', [['Below Stevens Creek Reservoir', 'LA-N15;AL;BH;H;2;poss4']]],
+ ['Stone Lagoon', 'Humboldt', 'lake', 'AY;AL;BH;H;2;poss4;ct2min14'],
+ ['Ten Mile River|North Fork Ten Mile River', 'Mendocino', 'stream', [['Main stem below the North Fork; North Fork below Bald Hill Creek', N2]], LF],
+ ['Topanga Creek|Topanga Canyon', 'Los Angeles', 'stream', 'CLOSED'],
+ ['Trabuco Creek|Arroyo Trabuco', 'Orange', 'stream', [['I-5 bridge down to San Juan Creek', 'CLOSED']]],
+ ['Tuolumne River', 'Stanislaus,Tuolumne', 'stream', [['La Grange Dam to Hickman Bridge', '01-01-10-31;AL;BH;H;2;poss4'], ['Hickman Bridge to the mouth', '01-01-10-31;H;2;poss4']]],
+ ['Usal Creek', 'Mendocino', 'stream', [['Main stem below Usal–Shelter Cove Road', N2]], LF],
+ ['Uvas Creek|Carnadero Creek', 'Santa Clara', 'stream', [['Hwy 152 bridge to Uvas Dam', 'CLOSED'], ['Mouth to Hwy 152 bridge', SC]], LFC],
+ ['Waddell Creek', 'Santa Cruz', 'stream', [['Mouth to Hwy 1 bridge', SC]], LFC],
+ ['Walker Creek', 'Marin', 'stream', [['Main stem below Hwy 1', N2], ['Above Hwy 1, and all tributaries', 'CLOSED']], LF],
+ ['Walnut Creek', 'Contra Costa', 'stream', [['Upstream of Grayson Creek', '4MS-03-31;AL;BH;H;2;poss4'], ['Downstream of Grayson Creek', 'AY;H;2;poss4']]],
+ ['Wildcat Creek', 'Contra Costa', 'stream', 'CLOSED'],
+ ['Yuba River', 'Yuba,Nevada', 'stream', [['Mouth to Hwy 20 bridge', 'AY;AL;BH;H;2;poss4'], ['Hwy 20 bridge to Englebright Dam', '12-01-08-31;AL;BH;H;2;poss4']]]
 ];
 
 const norm = s => (s || '').toLowerCase().replace(/['’`.]/g, '').replace(/\bcr\b/g, 'creek').replace(/\br\b/g, 'river').replace(/\s+/g, ' ').trim();
@@ -478,13 +640,23 @@ const SPECIAL = S.map((e, i) => {
   return o;
 });
 
+// combine several list entries for the same water into one sectioned entry
+function merge(list) {
+  const sections = [];
+  for (const e of list) {
+    if (e.sections) sections.push(...e.sections);
+    else sections.push([e.note && e.note.length < 80 ? e.note.replace(/\.$/, '') : 'Listed part of this water', e.rule]);
+  }
+  const notes = list.map(e => e.sections || !(e.note && e.note.length < 80) ? e.note : '').filter(Boolean);
+  return { id: list.map(e => e.id).join('+'), names: list[0].names, counties: list[0].counties, kind: list[0].kind, sections, note: [...new Set(notes)].join(' '), merged: true };
+}
 function findSpecial(name, county, kind) {
   const hits = INDEX[norm(name)] || [];
   const want = kind === 'lake' ? ['lake', 'trib'] : ['stream'];
   const byKind = hits.filter(h => want.includes(h.kind));
   if (!county) return byKind.length === 1 ? { entry: byKind[0], sure: false } : (byKind.length ? { entry: byKind[0], sure: false, many: byKind } : null);
   const c = byKind.filter(h => h.counties.includes(county));
-  return c.length ? { entry: c[0], sure: true } : null;
+  return c.length ? { entry: c.length === 1 ? c[0] : merge(c), sure: true } : null;
 }
 
 // ---------- assessing a water ----------
@@ -506,6 +678,7 @@ function assess(name, kind, county, d) {
       let secs = e.sections.slice();
       // one listed section only: the rest of the water follows statewide rules
       if (secs.length === 1 && secs[0][1] !== 'GEN') secs.push(['Other parts of this water', 'GEN']);
+      else if (e.merged && !secs.some(x => x[1] === 'GEN')) secs.push(['Any part not listed above', 'GEN']);
       const warn = kind === 'stream' && district && ANADROMOUS_WARN[district];
       res.sections = secs.map(([label, rule]) => {
         const r = { label, ...evalRule(rule, kind, d) };
@@ -538,6 +711,7 @@ function otherSpecies(kind) {
     ['Striped bass', '2 a day', '18" minimum'],
     ['Sunfish & crappie (incl. bluegill)', '25 a day combined', 'No size limit'],
     ['Catfish & bullheads', 'No limit', 'No size limit'],
+    ['Steelhead (hatchery only)', 'Only where listed', 'Report card required'],
     ['White sturgeon', 'Release all (0)', 'Report card required'],
     ['Green sturgeon', 'Never keep', 'Release in the water'],
     ['Crayfish', 'No limit', 'Traps under 3 ft'],
@@ -553,12 +727,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
 
 </script>
 <script>
-/* CA Fishing Map: map, GPS, OpenStreetMap waters, and the panel. Rules live in regs.js. */
+/* CA Fishing Map: map, GPS, lakes and rivers from the USGS National Hydrography Dataset (backup: OpenStreetMap), and the panel. Rules live in regs.js. */
 (function () {
 'use strict';
 const R = window.CARegs;
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
+const NHD = 'https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer';
+// NHD layers: 10 = Waterbody small scale, 12 = Waterbody large scale, 4 = Flowline small scale, 6 = Flowline large scale
+// FTYPE: 390 lake/pond, 436 reservoir, 460 stream/river
 const LAKE_ZOOM = 10, STREAM_ZOOM = 12;
 const RADIUS_MI = 50, RADIUS_M = RADIUS_MI * 1609.34;
 const COLORS = { open: '#1a9850', closed: '#d73027', varies: '#f39c12', check: '#f39c12' };
@@ -632,6 +809,54 @@ function overpass(q, ms) {
   ovQueue = p.catch(() => {});
   return p;
 }
+// ---------- USGS National Hydrography Dataset ----------
+async function getJSON(url, ms) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 30000);
+  try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+const pick = (p, k) => { for (const key in p) if (key.toLowerCase() === k) return p[key]; return null; };
+// bb = [west, south, east, north]
+async function nhd(layerId, where, bb, offset, maxPages, ms) {
+  const out = [];
+  for (let page = 0; page < (maxPages || 4); page++) {
+    const q = new URLSearchParams({
+      where, geometry: bb.map(x => x.toFixed(5)).join(','), geometryType: 'esriGeometryEnvelope', inSR: '4326',
+      spatialRel: 'esriSpatialRelIntersects', outFields: '*', returnGeometry: 'true', outSR: '4326', f: 'geojson',
+      maxAllowableOffset: String(offset), geometryPrecision: '5', resultOffset: String(page * 2000), resultRecordCount: '2000'
+    });
+    const j = await getJSON(`${NHD}/${layerId}/query?${q}`, ms);
+    if (j.error) throw new Error(j.error.message || 'query error');
+    const f = j.features || []; out.push(...f);
+    const more = j.exceededTransferLimit || (j.properties && j.properties.exceededTransferLimit);
+    if (!more || !f.length) break;
+  }
+  return out;
+}
+const LAKES = "GNIS_NAME IS NOT NULL AND FTYPE IN (390,436)";
+const STREAMS = "GNIS_NAME IS NOT NULL AND FTYPE = 460";
+const RIVERS = "GNIS_NAME LIKE '%River%' AND FTYPE = 460";
+function ingestNHD(feats, kind, big) {
+  for (const f of feats) {
+    const p = f.properties || {}, name = pick(p, 'gnis_name'), g = f.geometry;
+    if (!name || !g) continue;
+    const key = kind + ':' + name.toLowerCase() + ':' + (pick(p, 'gnis_id') || '');
+    let w = waters.get(key);
+    if (!w) { w = { key, name, alt: [], kind, parts: [], ids: new Set(), area: kind === 'lake', big }; waters.set(key, w); }
+    if (big && !w.big) { w.parts = []; w.ids = new Set(); w.big = true; } // prefer detailed shapes
+    else if (!big && w.big) continue;
+    const id = pick(p, 'permanent_identifier') || pick(p, 'objectid') || f.id;
+    if (id != null) { if (w.ids.has(id)) continue; w.ids.add(id); }
+    const flip = ring => ring.map(c => [c[1], c[0]]);
+    if (g.type === 'Polygon') w.parts.push(flip(g.coordinates[0]));
+    else if (g.type === 'MultiPolygon') for (const poly of g.coordinates) w.parts.push(flip(poly[0]));
+    else if (g.type === 'LineString') w.parts.push(flip(g.coordinates));
+    else if (g.type === 'MultiLineString') for (const l of g.coordinates) w.parts.push(flip(l));
+    w.dirty = true;
+  }
+  for (const w of waters.values()) if (w.dirty) { w.center = centerOf(w); w.bb = bboxOf(w); }
+}
+const degPerPx = z => 360 / (256 * Math.pow(2, z));
 function kindOf(t) {
   if (t.waterway) return 'stream';
   if (t.water === 'river' || t.water === 'canal' || t.water === 'stream') return 'stream';
@@ -722,10 +947,20 @@ async function load() {
   lastBox = box; loading = true;
   if (!ring) toast(z >= STREAM_ZOOM ? 'Loading lakes and streams near you…' : 'Loading lakes… zoom in more for streams', 0);
   try {
-    const c = map.getCenter();
-    const [json, cty] = await Promise.all([overpass(overpassQuery(b, z >= STREAM_ZOOM), 30000), county(c.lat, c.lng)]);
+    const c = map.getCenter(), bb = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], off = degPerPx(z);
+    const ctyP = county(c.lat, c.lng);
+    try {
+      const big = z >= STREAM_ZOOM;
+      const [lk, st] = await Promise.all([
+        nhd(big ? 12 : 10, LAKES, bb, off, 3, 30000),
+        nhd(big ? 6 : 4, big ? STREAMS : RIVERS, bb, off, 4, 30000)
+      ]);
+      ingestNHD(lk, 'lake', big); ingestNHD(st, 'stream', big);
+    } catch (usgsErr) {
+      ingest(await overpass(overpassQuery(b, z >= STREAM_ZOOM), 30000)); // backup source
+    }
+    const cty = await ctyP;
     viewCounty = cty;
-    ingest(json);
     for (const w of waters.values()) if (w.dirty || !w.layer) draw(w);
     if (!ring) toast(`${countText()}${cty ? ' · ' + cty + ' County' : ''}`);
     lastNear = null; checkNear(); fixCounties();
@@ -741,24 +976,17 @@ async function loadRing(at) {
   if (ringCircle) map.removeLayer(ringCircle);
   ringCircle = L.circle(at, { radius: RADIUS_M, color: '#0b4f6c', weight: 2, dashArray: '8 8', fill: false, interactive: false }).addTo(map);
   const [lat, lon] = at, dLat = RADIUS_M / 111320, dLon = dLat / Math.cos(lat * Math.PI / 180);
-  // four quarters of the 50-mile square, nearest first doesn't matter much; each is a smaller request
-  const parts = [[lat, lon - dLon, lat + dLat, lon], [lat, lon, lat + dLat, lon + dLon], [lat - dLat, lon - dLon, lat, lon], [lat - dLat, lon, lat, lon + dLon]];
+  const bb = [lon - dLon, lat - dLat, lon + dLon, lat + dLat];
   ring = (async () => {
     let ok = 0;
-    for (let i = 0; i < parts.length; i++) {
-      toast(`Coloring waters within ${RADIUS_MI} miles… ${i + 1} of ${parts.length}`, 0);
-      const bb = parts[i].map(x => x.toFixed(4)).join(',');
-      const q = `[out:json][timeout:60];(
-        way["natural"="water"]["name"]["water"!~"wastewater|swimming_pool|fountain|reflecting_pool"](${bb});
-        relation["natural"="water"]["name"]["water"!~"wastewater|swimming_pool|fountain"](${bb});
-        way["landuse"="reservoir"]["name"](${bb});
-        way["waterway"="river"]["name"](${bb});
-      );out geom;`;
-      try { ingest(await overpass(q, 70000)); ok++; for (const w of waters.values()) if (w.dirty || !w.layer) draw(w); lastNear = null; checkNear(); fixCounties(); }
-      catch (e) { /* skip this piece */ }
-    }
-    for (const w of waters.values()) draw(w); // grey out anything beyond 50 miles
-    lastNear = null; checkNear();
+    toast(`Coloring lakes and rivers within ${RADIUS_MI} miles…`, 0);
+    try { ingestNHD(await nhd(10, LAKES, bb, 0.0008, 5, 60000), 'lake', false); ok++; } catch (e) {}
+    for (const w of waters.values()) if (w.dirty || !w.layer) draw(w);
+    lastNear = null; checkNear(); fixCounties();
+    toast(`Coloring lakes and rivers within ${RADIUS_MI} miles… almost done`, 0);
+    try { ingestNHD(await nhd(4, RIVERS, bb, 0.0008, 5, 60000), 'stream', false); ok++; } catch (e) {}
+    for (const w of waters.values()) draw(w); // also greys out anything beyond 50 miles
+    lastNear = null; checkNear(); fixCounties();
     const t = ringCount();
     if (ok) toast(`Within ${RADIUS_MI} miles: ${t.o} open · ${t.c} closed · ${t.v} check. Zoom in to see creeks.`, 7000);
     else { ring = null; toast('The map data service is busy. Showing waters on screen only; tap ◎ later to retry the 50-mile area.', 8000); }
@@ -800,7 +1028,7 @@ let current = null;
 const ANSWER = { open: 'Yes, you can fish here today.', closed: 'No. Fishing is closed here today.', varies: 'It depends on which part you are on.', check: 'Probably, but check first.' };
 function rows(p) {
   if (!p) return '';
-  return `<dl class="plain">${[['What you can keep', p.keep], ['How you can fish', p.how], ['When it is open', p.when]].filter(x => x[1]).map(x => `<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`;
+  return `<dl class="plain">${[['What you can keep', p.keep], ['Salmon', p.salmon], ['How you can fish', p.how], ['When it is open', p.when]].filter(x => x[1]).map(x => `<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`;
 }
 function renderPanel(w) {
   current = w;
