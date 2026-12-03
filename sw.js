@@ -1,4 +1,4 @@
-/* CA Fishing Map: keeps the app working with no cell signal.
+/* Open Waters: keeps the app working with no cell signal.
    - The app page: tries the network first (so updates arrive), falls back to the saved copy.
    - Map library and fonts: saved once, used from the phone.
    - Map background tiles: saved as you look at them (up to about 3,000), reused offline.
