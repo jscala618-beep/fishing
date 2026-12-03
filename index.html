@@ -17,6 +17,7 @@ h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margi
 #bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px max(12px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top));background:var(--sea);color:#fff;z-index:1000}
 #bar h1{font-size:26px;margin-right:auto}
 #find{flex:1 1 220px;max-width:420px}
+#bar select{font:16px Barlow,sans-serif;min-height:44px;padding:6px 8px;border-radius:8px;border:0;color:var(--ink);background:#fff}
 #bar input{font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border-radius:8px;border:0;width:100%;color:var(--ink);background:#fff}
 .dt{display:flex;align-items:center;gap:6px;font-size:14px}
 .dt input{width:auto}
@@ -89,6 +90,7 @@ td:nth-child(2),td:nth-child(3){width:28%}
   <h1>CA Fishing Map</h1>
   <form id="find" role="search"><input id="q" type="search" placeholder="Search a lake, river or town" aria-label="Search a place"></form>
   <label class="dt">Date <input type="date" id="date"></label>
+  <label class="dt">Area <select id="radius" aria-label="Area around you to color"><option value="10">10 mi</option><option value="25">25 mi</option><option value="50">50 mi</option></select></label>
   <button id="locate" type="button" aria-label="Show my location">◎ <span>My location</span></button>
 </header>
 <div id="mapwrap">
@@ -574,7 +576,7 @@ const S = [
  ['Los Gatos Creek', 'Santa Clara', 'stream', [['Below Vasona Lake', 'LA-N15;AL;BH;H;2;poss4']]],
  ['Gualala River|North Fork Gualala River', 'Mendocino,Sonoma', 'stream', [['Main stem below the Wheatfield and South forks', N2]], 'No fishing from a boat or float Nov 15–Feb 28 between the North Fork and the Hwy 1 bridge. ' + LF],
  ['Islay Creek', 'San Luis Obispo', 'stream', 'CLOSED'],
- ['Klamath River', 'Siskiyou,Del Norte,Humboldt', 'stream', [['Oregon line to Copco Road bridge', '11-01-02-28;AL;BH;0 + 4MS-08-31;AL;BH;0'], ['Copco Road bridge to Lakeview Road bridge', 'CLOSED'], ['Lakeview Road bridge to I-5 bridge', '01-01-12-31;BH;H;2'], ['I-5 bridge to Hwy 96 bridge at Weitchpec (adult salmon quota status: call 800-564-6479)', '08-15-12-31;BH;H;2;ch2;chQ + 01-01-08-14;BH;H;2'], ['Hwy 96 bridge at Weitchpec to the mouth', '09-14-12-31;BH;H;2;chJ + 08-15-09-13;BH;H;2;ch2;chQ + 07-01-08-14;BH;H;2;ch1 + 01-01-06-30;BH;H;2'], ['The spit at the river mouth (within 100 yards of the channel)', '09-03-12-31;SHUT + 01-01-09-02;BH;H;2']], 'Barbless hooks only throughout the Klamath basin. 2026 adult salmon quotas were met below Weitchpec on Sept 13 and at the spit on Sept 2 (spit closed to all fishing for the rest of 2026). Check current quota status on the CDFW Klamath-Trinity hotline: (800) 564-6479.'],
+ ['Klamath River', 'Siskiyou,Del Norte,Humboldt', 'stream', [['Oregon line to Copco Road bridge', '11-01-02-28;AL;BH;0 + 4MS-08-31;AL;BH;0'], ['Copco Road bridge to Lakeview Road bridge', 'CLOSED'], ['Lakeview Road bridge to I-5 bridge', '01-01-12-31;BH;H;2'], ['I-5 bridge to Hwy 96 bridge at Weitchpec (adult salmon quota status: call 800-564-6479)', '08-15-12-31;BH;H;2;ch2;chQ + 01-01-08-14;BH;H;2'], ['Hwy 96 bridge at Weitchpec to the mouth', '09-14-12-31;BH;H;2;chJ + 08-15-09-13;BH;H;2;ch2;chQ + 07-01-08-14;BH;H;2;ch1 + 01-01-06-30;BH;H;2'], ['The spit at the river mouth (within 100 yards of the channel)', '09-03-12-31;SHUT + 01-01-09-02;BH;H;2']], 'Barbless hooks only throughout the Klamath basin. The Iron Gate, Copco and J.C. Boyle dams were removed in 2023-24; the former reservoir areas between Copco Road bridge and Lakeview Road bridge are now river and are closed to fishing. 2026 adult salmon quotas were met below Weitchpec on Sept 13 and at the spit on Sept 2 (spit closed to all fishing for the rest of 2026). Check current quota status on the CDFW Klamath-Trinity hotline: (800) 564-6479.'],
  ['Salmon River|North Fork Salmon River|South Fork Salmon River', 'Siskiyou', 'stream', [['Main stem; N. Fork below Sawyers Bar bridge; S. Fork below the East Fork', '11-01-02-28;BH;H;2']]],
  ['Scott River', 'Siskiyou', 'stream', [['Fort Jones–Greenview bridge to the Klamath River', '4MS-02-28;BH;H;2']]],
  ['Shasta River', 'Siskiyou', 'stream', [['I-5 bridge north of Yreka to the Klamath River', '4MS-08-31;BH;H;2 + 11-16-02-28;BH;H;2']]],
@@ -1063,7 +1065,10 @@ const NHD = 'https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer';
 // NHD layers: 10 = Waterbody small scale, 12 = Waterbody large scale, 4 = Flowline small scale, 6 = Flowline large scale
 // FTYPE: 390 lake/pond, 436 reservoir, 460 stream/river
 const LAKE_ZOOM = 10, STREAM_ZOOM = 12;
-const RADIUS_MI = 50, RADIUS_M = RADIUS_MI * 1609.34;
+// area around you that gets colored: 10, 25 (default) or 50 miles, remembered on the phone
+let RADIUS_MI = 25;
+try { const r = +localStorage.getItem('cafishradius'); if ([10, 25, 50].includes(r)) RADIUS_MI = r; } catch (_) {}
+let RADIUS_M = RADIUS_MI * 1609.34;
 const COLORS = { open: '#1a9850', closed: '#d73027', varies: '#f39c12', check: '#f39c12', outside: '#7d8b91' };
 // California's borders, simplified: Oregon at 42°N; Nevada along 120°W, then the diagonal to the Colorado River; Arizona; Mexico
 function stateAt(lat, lon) {
@@ -1219,6 +1224,7 @@ function ingestNHD(feats, kind, big) {
   for (const f of feats) {
     const p = f.properties || {}, name = pick(p, 'gnis_name'), g = f.geometry;
     if (!name || !g) continue;
+    if (kind === 'lake' && GONE.test(name.trim())) continue; // removed with the Klamath dams
     const key = kind + ':' + name.toLowerCase() + ':' + (pick(p, 'gnis_id') || '');
     let w = waters.get(key);
     if (!w) { w = { key, name, alt: [], kind, parts: [], ids: new Set(), area: kind === 'lake', big }; waters.set(key, w); }
@@ -1237,6 +1243,7 @@ function ingestNHD(feats, kind, big) {
   }
   for (const w of waters.values()) if (w.dirty) { w.center = centerOf(w); w.bb = bboxOf(w); }
 }
+const GONE = /^(iron gate (reservoir|lake)|copco (lake|reservoir)( no\.? ?[12])?|(j\.? ?c\.?|john c\.?) boyle reservoir|topsy reservoir)$/i;
 const degPerPx = z => 360 / (256 * Math.pow(2, z));
 function kindOf(t) {
   if (t.waterway) return 'stream';
@@ -1246,6 +1253,7 @@ function kindOf(t) {
 function ingest(json) {
   for (const el of json.elements || []) {
     const t = el.tags || {}; if (!t.name) continue;
+    if (GONE.test(t.name.trim())) continue; // removed with the Klamath dams
     const kind = kindOf(t);
     const key = kind + ':' + t.name.toLowerCase();
     let w = waters.get(key);
@@ -1608,6 +1616,15 @@ $('date').onchange = e => {
   for (const w of waters.values()) draw(w);
   lastNear = null; toast(countText()); checkNear();
   if ($('panel').classList.contains('open') && current) renderPanel(current);
+};
+$('radius').value = String(RADIUS_MI);
+$('radius').onchange = e => {
+  RADIUS_MI = +e.target.value; RADIUS_M = RADIUS_MI * 1609.34;
+  try { localStorage.setItem('cafishradius', String(RADIUS_MI)); } catch (_) {}
+  const at = youAt || ringAt;
+  ring = null;
+  if (at) { loadRing(at); map.fitBounds(L.latLng(at[0], at[1]).toBounds(RADIUS_M * 2), { maxZoom: 13 }); }
+  for (const w of waters.values()) draw(w);
 };
 $('find').onsubmit = async e => {
   e.preventDefault(); const q = $('q').value.trim(); if (!q) return;
