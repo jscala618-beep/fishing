@@ -174,9 +174,11 @@ function parsePeriod(txt) {
     else if (o === 'sun') p.sun = true;
     else if (o === 'H') p.hatch = true;            // bag counts hatchery trout/steelhead only
     else if (o === 'SSW') p.ssw = true;            // open only Sat, Sun, Wed, holidays
-    else if (o === 'NS') p.ns = true;              // non-salmonids only
+    else if (o === 'NS') p.ns = true;
+    else if (o === 'SHUT') p.shut = true;           // closed to all fishing during this window              // non-salmonids only
     else if (/^ch\d+$/.test(o)) p.ch = +o.slice(2); // Chinook salmon daily bag
     else if (o === 'chCR') p.ch = 'CR';
+    else if (o === 'chJ') p.ch = 'J';                // adult quota met: jacks only
     else if (o === 'chQ') p.chq = true;            // Klamath-Trinity quota rules
     else if (/^brn\d+$/.test(o)) p.brn = +o.slice(3);
     else if (/^ct\d+min\d+$/.test(o)) { const m = o.match(/^ct(\d+)min(\d+)$/); p.ct = +m[1]; p.ctmin = +m[2]; }
@@ -219,13 +221,23 @@ const DISTRICT = {
   'Del Norte': 'North Coast', 'Humboldt': 'North Coast', 'Trinity': 'North Coast',
   'Marin': 'North Central', 'Napa': 'North Central', 'Sonoma': 'North Central', 'Lake': 'North Central', 'Mendocino': 'North Central',
   'Monterey': 'South Central', 'San Benito': 'South Central', 'San Francisco': 'South Central', 'San Luis Obispo': 'South Central', 'San Mateo': 'South Central', 'Santa Clara': 'South Central', 'Santa Cruz': 'South Central',
-  'Los Angeles': 'Southern', 'Orange': 'Southern', 'San Diego': 'Southern', 'Santa Barbara': 'Southern', 'Ventura': 'Southern',
-  'Modoc': 'Sierra', 'Lassen': 'Sierra', 'Shasta': 'Sierra', 'Sierra': 'Sierra', 'Plumas': 'Sierra', 'Alpine': 'Sierra', 'Inyo': 'Sierra', 'Mono': 'Sierra',
+  'Los Angeles': 'Southern', 'Orange': 'Southern', 'Riverside': 'Southern', 'San Bernardino': 'Southern', 'San Diego': 'Southern', 'Santa Barbara': 'Southern', 'Ventura': 'Southern',
+  'Modoc': 'Sierra', 'Lassen': 'Sierra', 'Shasta': 'Sierra', 'Tehama': 'Sierra', 'Siskiyou': 'North Coast', 'Sierra': 'Sierra', 'Plumas': 'Sierra', 'Alpine': 'Sierra', 'Inyo': 'Sierra', 'Mono': 'Sierra',
   'Butte': 'Valley', 'Colusa': 'Valley', 'Glenn': 'Valley', 'Kern': 'Valley', 'Kings': 'Valley', 'Merced': 'Valley', 'Sacramento': 'Valley', 'San Joaquin': 'Valley', 'Solano': 'Valley', 'Stanislaus': 'Valley', 'Sutter': 'Valley', 'Yolo': 'Valley', 'Yuba': 'Valley',
   'Imperial': 'Colorado River'
 };
 // Districts whose coastal streams are mostly steelhead/salmon water with separate, often closed, rules
 const ANADROMOUS_WARN = { 'North Coast': 1, 'North Central': 1, 'South Central': 1, 'Southern': 1 };
+// CCR T14 §7.00 district rules for streams not listed by name in §7.40 / §7.50 (2026 booklet)
+function districtStream(district, county) {
+  if (district === 'North Central') return { closed: true, text: 'In the North Central District (Marin, Napa, Sonoma, Lake and Mendocino counties), every stream not listed by name in the special regulations is closed to all fishing all year (CCR §7.00(c)), including tidewaters.' };
+  if (district === 'North Coast') return { text: 'North Coast District (§7.00(a)): unlisted steelhead/salmon streams of the Klamath and Trinity systems, and those entering the ocean south of Humboldt Bay, are closed all year. Unlisted ones draining to or north of Humboldt Bay are open only from the 4th Saturday in May to Oct 31 (artificial lures, barbless hooks, 2 hatchery trout/steelhead, no salmon). Only streams above dams or natural barriers that steelhead cannot reach follow the general rules below.' };
+  if (district === 'South Central') return { text: 'South Central District (§7.00(e)): unlisted steelhead streams are closed all year, except the part of a stream west of (below) a Highway 1 bridge, which is open Dec 1–Mar 7 on Sat, Sun, Wed and holidays only (barbless hooks, 2 hatchery trout/steelhead). Only streams above dams or natural barriers that steelhead cannot reach follow the general rules below.' };
+  if (district === 'Southern') return { text: 'Southern District (§7.00(f)): every unlisted steelhead (anadromous) water is closed to all fishing all year. Only streams above dams or natural barriers that steelhead cannot reach follow the general rules below.' };
+  if (district === 'Sierra' && (county === 'Shasta' || county === 'Tehama')) return { text: 'Shasta and Tehama counties (§7.00(b)): unlisted steelhead/salmon streams (below Shasta and Keswick dams and other barriers) are open only from the last Saturday in April to Nov 15, artificial lures with barbless hooks, 2 hatchery trout/steelhead, no salmon. They are closed the rest of the year. Streams above Lake Shasta and other barriers follow the general rules below.' };
+  if (district === 'Valley') return { info: true, text: 'Valley District (§7.00(d)): unlisted steelhead/salmon streams are open all year for 2 hatchery trout/steelhead (no salmon). The general trout rules below are the stricter ones, so following them keeps you legal.' };
+  return null;
+}
 
 const ANY = 'Bait, lures or flies are all fine.';
 function generalTrout(kind, d) {
@@ -265,6 +277,7 @@ function plainOf(p, when) {
   if (extra.length) keep += ' ' + extra.join(' ');
   let salmon;
   if (p.ch === 'CR') salmon = 'Catch and release only. Let every salmon go.';
+  else if (p.ch === 'J') salmon = 'Adult salmon closed: the 2026 quota for this section has been met. Release every adult right away. You may keep up to 2 jack Chinook (23 inches or shorter) a day.';
   else if (typeof p.ch === 'number') salmon = 'Up to ' + p.ch + ' Chinook (king) salmon a day' + (p.ch === 2 ? ' (4 in possession)' : '') + '.' + (p.chq ? ' Quota rules: no more than 1 over 23 inches until the area quota is met, then 0 over 23 inches. Fishing for adult salmon closes when the quota is reached. Check CDFW\'s Klamath-Trinity quota updates.' : '');
   else if (p.hatch || p.ns) salmon = 'Closed. Release any salmon you catch.';
   return { keep, how: h[0].toUpperCase() + h.slice(1), when, salmon };
@@ -286,6 +299,7 @@ function shortKeep(p) {
   if (g.length) t += ', ' + g.join(', ');
   if (typeof p.ch === 'number') t += '; salmon: ' + p.ch + ' Chinook a day';
   else if (p.ch === 'CR') t += '; salmon: catch and release';
+  else if (p.ch === 'J') t += '; salmon: jacks only (adult quota met)';
   return t + '.';
 }
 // the soonest opening date after d among the periods
@@ -304,6 +318,7 @@ function evalRule(rule, kind, d) {
   for (const p of periods) {
     const r = rangeOf(p);
     if (!r || inSeason(d, r[0], r[1])) {
+      if (p.shut) return { status: 'closed', summary: 'Closed to all fishing until ' + tokText(r[1]) + ' (in-season closure)', lines: [], all, plain: { keep: 'Nothing. This section is closed to all fishing right now.', how: '', when: 'Closed through ' + tokText(r[1]) + '.' } };
       const lines = periodLimitText(p);
       if (p.ssw && ![0, 3, 6].includes(new Date(d + 'T12:00').getDay())) {
         const pl = plainOf(p, 'Season ' + seasonText(p) + ', but only on Saturdays, Sundays, Wednesdays and legal holidays.');
@@ -426,6 +441,10 @@ const S = [
  ['McCloud River', 'Shasta,Siskiyou', 'stream', [['McCloud Dam to Ladybug Creek', 'MS-S30;AL;2 + O1-FMS;AL;BH;0'], ['Ladybug Creek to Shasta Lake', 'AY;AL;BH;0'], ['Above McCloud Reservoir', 'GEN']]],
  ['Moosehead Creek|Edson Creek|Sheepheaven Creek', 'Shasta,Siskiyou', 'stream', 'CLOSED', 'McCloud River tributary.'],
  ['Swamp Creek', 'Siskiyou,Shasta', 'stream', 'MS-FEB;AL;BH;0'],
+ ['Bull Creek', 'Shasta,Siskiyou', 'stream', 'CLOSED', 'McCloud River tributary.'],
+ ['Silver Creek', 'Modoc,Lassen', 'stream', 'MS-FEB;AL;2', 'Silver Creek and tributaries flowing to Sworinger Lake.'],
+ ['Hammerhorn Creek|Rattlesnake Creek|Beaver Creek|Fly Creek|Bar Creek', 'Mendocino,Trinity', 'stream', [['Upstream of USFS Road M1 (Middle Fork Eel tributaries)', 'MS-FEB;AL;2']]],
+ ['North Fork Middle Fork Eel River', 'Trinity', 'stream', [['Upstream of the mouth of Willow Creek', 'MS-FEB;AL;2']]],
  ['McGee Creek', 'Mono', 'stream', [['Downstream of Hwy 395', 'MS-S30;5']]],
  ['McLeod Lake', 'Mono', 'lake', 'AY;AL;BH;0'],
  ['Meiss Lake', 'Alpine', 'lake', 'MS-S30;AL;BH;0'],
@@ -437,7 +456,7 @@ const S = [
  ['Mitchell Creek', 'Contra Costa', 'stream', 'CLOSED'],
  ['Mono Creek', 'Fresno', 'stream', 'MS-S30;5'],
  ['Murray Canyon Creek', 'Alpine', 'stream', 'CLOSED'],
- ['Nelson Corral Reservoir', 'Lassen', 'lake', 'AY;2;poss4'],
+ ['Nelson Corral Reservoir', 'Lassen', 'lake', 'AY;2;poss4', 'Its unnamed tributary at the north end is closed.'],
  ['Newlands Lake', 'Lassen', 'trib', 'CLOSED'],
  ['Nicasio Reservoir|Nicasio Lake', 'Marin', 'trib', 'MS-S30;2;poss4'],
  ['Owens River', 'Inyo,Mono', 'stream', [['Benton Bridge road crossing to Big Springs', 'AY;AL;BH;0'], ['Benton Bridge to Crowley Lake', 'LA-07-31;5 + 08-01-N15;AL;min18;2'], ['Pleasant Valley Dam to the footbridge', 'LA-N15;2;poss4 + N16-FLA;AL;BH;0'], ['Footbridge to Five Bridges Road', 'AY;AL;BH;0'], ['All other parts', 'AY;5']]],
@@ -447,8 +466,8 @@ const S = [
  ['Pine Valley Creek', 'San Diego', 'stream', 'AY;AL;2'],
  ['Piru Creek', 'Los Angeles,Ventura', 'stream', [['Above Pyramid Lake', 'AY;AL;2'], ['Pyramid Dam to the bridge below the lake', 'CLOSED'], ['That bridge to the falls above old Hwy 99 bridge', 'AY;AL;BH;0']]],
  ['Pit River', 'Shasta,Modoc,Lassen', 'stream', [['Pit No. 3 (Britton Dam) to the powerhouse outlet', 'AY;AL;BH;0'], ['Pit No. 3 Powerhouse to Shasta Lake', 'AY;2;poss4'], ['Rest of river', 'GEN']]],
- ['South Fork Pit River', 'Modoc', 'stream', 'MS-FEB;5'],
- ['North Fork Pit River', 'Modoc', 'stream', 'MS-FEB;AL;2'],
+ ['South Fork Pit River', 'Modoc', 'stream', [['Upstream of the Hwy 395 bridge in Likely, and tributaries', 'MS-FEB;5']]],
+ ['North Fork Pit River', 'Modoc', 'stream', [['South Fork confluence up to and including Franklin Creek', 'MS-FEB;AL;2']]],
  ['Pole Creek', 'Placer', 'stream', 'CLOSED'],
  ['West Fork Portuguese Creek', 'Madera', 'stream', 'MS-FEB;AL;BH;0'],
  ['Prosser Creek', 'Nevada', 'stream', [['Prosser Dam to the Truckee River', 'AY;AL;BH;0'], ['Rest of creek', 'GEN']]],
@@ -555,11 +574,11 @@ const S = [
  ['Los Gatos Creek', 'Santa Clara', 'stream', [['Below Vasona Lake', 'LA-N15;AL;BH;H;2;poss4']]],
  ['Gualala River|North Fork Gualala River', 'Mendocino,Sonoma', 'stream', [['Main stem below the Wheatfield and South forks', N2]], 'No fishing from a boat or float Nov 15–Feb 28 between the North Fork and the Hwy 1 bridge. ' + LF],
  ['Islay Creek', 'San Luis Obispo', 'stream', 'CLOSED'],
- ['Klamath River', 'Siskiyou,Del Norte,Humboldt', 'stream', [['Oregon line to Copco Road bridge', '11-01-02-28;AL;BH;0 + 4MS-08-31;AL;BH;0'], ['Copco Road bridge to Lakeview Road bridge', 'CLOSED'], ['Lakeview Road bridge to I-5 bridge', '01-01-12-31;BH;H;2'], ['I-5 bridge to Hwy 96 bridge at Weitchpec', '08-15-12-31;BH;H;2;ch2;chQ + 01-01-08-14;BH;H;2'], ['Hwy 96 bridge at Weitchpec to the mouth', '08-15-12-31;BH;H;2;ch2;chQ + 07-01-08-14;BH;H;2;ch1 + 01-01-06-30;BH;H;2']], 'Barbless hooks only throughout the Klamath basin. 2026 fall salmon quotas: 552 fish (I-5 to Weitchpec) and 1,624 (below Weitchpec). When a quota is met, adult salmon fishing there closes, and the spit at the mouth closes at 15% of the basin quota.'],
+ ['Klamath River', 'Siskiyou,Del Norte,Humboldt', 'stream', [['Oregon line to Copco Road bridge', '11-01-02-28;AL;BH;0 + 4MS-08-31;AL;BH;0'], ['Copco Road bridge to Lakeview Road bridge', 'CLOSED'], ['Lakeview Road bridge to I-5 bridge', '01-01-12-31;BH;H;2'], ['I-5 bridge to Hwy 96 bridge at Weitchpec (adult salmon quota status: call 800-564-6479)', '08-15-12-31;BH;H;2;ch2;chQ + 01-01-08-14;BH;H;2'], ['Hwy 96 bridge at Weitchpec to the mouth', '09-14-12-31;BH;H;2;chJ + 08-15-09-13;BH;H;2;ch2;chQ + 07-01-08-14;BH;H;2;ch1 + 01-01-06-30;BH;H;2'], ['The spit at the river mouth (within 100 yards of the channel)', '09-03-12-31;SHUT + 01-01-09-02;BH;H;2']], 'Barbless hooks only throughout the Klamath basin. 2026 adult salmon quotas were met below Weitchpec on Sept 13 and at the spit on Sept 2 (spit closed to all fishing for the rest of 2026). Check current quota status on the CDFW Klamath-Trinity hotline: (800) 564-6479.'],
  ['Salmon River|North Fork Salmon River|South Fork Salmon River', 'Siskiyou', 'stream', [['Main stem; N. Fork below Sawyers Bar bridge; S. Fork below the East Fork', '11-01-02-28;BH;H;2']]],
  ['Scott River', 'Siskiyou', 'stream', [['Fort Jones–Greenview bridge to the Klamath River', '4MS-02-28;BH;H;2']]],
  ['Shasta River', 'Siskiyou', 'stream', [['I-5 bridge north of Yreka to the Klamath River', '4MS-08-31;BH;H;2 + 11-16-02-28;BH;H;2']]],
- ['Trinity River', 'Trinity,Humboldt', 'stream', [['250 ft below Lewiston Dam to Old Lewiston Bridge', '04-01-09-15;AF;BH;H;2'], ['Old Lewiston Bridge to Hwy 299 bridge at Cedar Flat', '09-01-12-31;BH;H;2;brn10;ch2;chQ + 07-01-08-31;BH;H;2;brn10;ch1 + 01-01-06-30;BH;H;2;brn10'], ['Cedar Flat to Denny Road bridge (Hawkins Bar)', '07-01-08-31;BH;H;2;brn10;ch1 + 01-01-06-30;BH;H;2;brn10'], ['Denny Road bridge to the South Fork Trinity', '09-01-12-31;BH;H;2;brn10;ch2;chQ + 07-01-08-31;BH;H;2;brn10;ch1 + 01-01-06-30;BH;H;2;brn10'], ['South Fork Trinity to the Klamath River', '09-01-12-31;BH;H;2;brn10;ch2;chQ + 01-01-08-31;BH;H;2;brn10']], 'Barbless hooks only. 2026 Trinity fall salmon quota: 536 fish above Cedar Flat and 536 below Denny Road; adult salmon fishing closes when a quota is met.'],
+ ['Trinity River', 'Trinity,Humboldt', 'stream', [['250 ft below Lewiston Dam to Old Lewiston Bridge', '04-01-09-15;AF;BH;H;2'], ['Old Lewiston Bridge to Hwy 299 bridge at Cedar Flat', '10-29-12-31;BH;H;2;brn10;chJ + 09-01-10-28;BH;H;2;brn10;ch2;chQ + 07-01-08-31;BH;H;2;brn10;ch1 + 01-01-06-30;BH;H;2;brn10'], ['Cedar Flat to Denny Road bridge (Hawkins Bar)', '07-01-08-31;BH;H;2;brn10;ch1 + 01-01-06-30;BH;H;2;brn10'], ['Denny Road bridge to the South Fork Trinity', '10-17-12-31;BH;H;2;brn10;chJ + 09-01-10-16;BH;H;2;brn10;ch2;chQ + 07-01-08-31;BH;H;2;brn10;ch1 + 01-01-06-30;BH;H;2;brn10'], ['South Fork Trinity to the Klamath River', '10-17-12-31;BH;H;2;brn10;chJ + 09-01-10-16;BH;H;2;brn10;ch2;chQ + 01-01-08-31;BH;H;2;brn10']], 'Barbless hooks only. 2026 adult salmon quotas were met below Denny Road (closed Oct 16) and from Old Lewiston Bridge to Cedar Flat (closed Oct 28). Jacks may still be kept. Quota hotline: (800) 564-6479.'],
  ['New River', 'Trinity', 'stream', [['East Fork confluence to the Trinity River', '09-15-N15;AL;BH;H;2']]],
  ['Hayfork Creek', 'Trinity', 'stream', [['Hwy 3 bridge in Hayfork to the South Fork Trinity', '11-01-03-31;AL;BH;H;2']]],
  ['South Fork Trinity River', 'Trinity,Humboldt', 'stream', [['East Fork of the South Fork to Hyampom bridge', '11-01-03-31;AL;BH;H;2'], ['Hyampom bridge to the Trinity River', '11-01-03-31;BH;H;2']], 'Salmon closed in the South Fork Trinity.'],
@@ -616,13 +635,13 @@ const S = [
  ['North Fork Smith River', 'Del Norte', 'stream', [['Mouth to Stony Creek', '4MS-08-31;AL;BH;H;2;poss4;ct2min10;ch1 + 09-01-03-31;BH;H;2;poss4;ct2min10;ch1'], ['Above Stony Creek', '4MS-10-31;AL;BH;H;2;poss4;ct2min10']], SMITHNOTE],
  ['Sonoma Creek', 'Sonoma', 'stream', [['Sugarloaf Ridge waterfall to Hwy 121 bridge, and tributaries', 'CLOSED']]],
  ['Soquel Creek', 'Santa Cruz', 'stream', [['Mouth to the East/West Branch confluence', SC]], LFC],
- ['Stanislaus River', 'Stanislaus,San Joaquin', 'stream', [['Goodwin Dam to Hwy 120 bridge (Oakdale)', '01-01-10-31;AL;BH;H;2;poss4'], ['Hwy 120 bridge to the mouth', '01-01-10-31;H;2;poss4']]],
+ ['Stanislaus River', 'Stanislaus,San Joaquin', 'stream', [['Goodwin Dam to Hwy 120 bridge (Oakdale)', '01-01-10-31;AL;BH;H;2;poss4'], ['Hwy 120 bridge to the mouth', '01-01-10-31;H;2;poss4']], 'Below the Hwy 120 bridge bait is allowed, but from Apr 1 to the Friday before the 4th Saturday in May only with restricted hook gaps.'],
  ['Stevens Creek', 'Santa Clara', 'stream', [['Below Stevens Creek Reservoir', 'LA-N15;AL;BH;H;2;poss4']]],
  ['Stone Lagoon', 'Humboldt', 'lake', 'AY;AL;BH;H;2;poss4;ct2min14'],
  ['Ten Mile River|North Fork Ten Mile River', 'Mendocino', 'stream', [['Main stem below the North Fork; North Fork below Bald Hill Creek', N2]], LF],
  ['Topanga Creek|Topanga Canyon', 'Los Angeles', 'stream', 'CLOSED'],
  ['Trabuco Creek|Arroyo Trabuco', 'Orange', 'stream', [['I-5 bridge down to San Juan Creek', 'CLOSED']]],
- ['Tuolumne River', 'Stanislaus,Tuolumne', 'stream', [['La Grange Dam to Hickman Bridge', '01-01-10-31;AL;BH;H;2;poss4'], ['Hickman Bridge to the mouth', '01-01-10-31;H;2;poss4']]],
+ ['Tuolumne River', 'Stanislaus,Tuolumne', 'stream', [['La Grange Dam to Hickman Bridge', '01-01-10-31;AL;BH;H;2;poss4'], ['Hickman Bridge to the mouth', '01-01-10-31;H;2;poss4']], 'Below Hickman Bridge bait is allowed, but from Apr 1 to the Friday before the 4th Saturday in May only with restricted hook gaps.'],
  ['Usal Creek', 'Mendocino', 'stream', [['Main stem below Usal–Shelter Cove Road', N2]], LF],
  ['Uvas Creek|Carnadero Creek', 'Santa Clara', 'stream', [['Hwy 152 bridge to Uvas Dam', 'CLOSED'], ['Mouth to Hwy 152 bridge', SC]], LFC],
  ['Waddell Creek', 'Santa Cruz', 'stream', [['Mouth to Hwy 1 bridge', SC]], LFC],
@@ -662,13 +681,23 @@ function findSpecial(name, county, kind) {
 
 // ---------- assessing a water ----------
 // kind: 'lake' | 'stream'; county may be null; d = 'YYYY-MM-DD'
-function assess(name, kind, county, d) {
+function assess(name, kind, county, d, opts) {
+  opts = opts || {};
   const district = county ? (DISTRICT[county] || null) : null;
   const sp = findSpecial(name, county, kind);
   const res = { name, kind, county, district, special: null, sure: sp ? sp.sure : false, status: 'open', headline: '', sections: [], lines: [], notes: [], trib: null };
   const e = sp && sp.entry;
   if (e && e.kind === 'trib') { // the lake itself is general; its tributaries have special rules
     res.trib = { rule: evalRule(e.rule, 'stream', d), text: e.note };
+  }
+  if (!e && kind === 'stream' && opts.tribOf) { // a creek that flows into a lake whose tributaries have special rules
+    const t = findSpecial(opts.tribOf, county, 'lake');
+    if (t && t.entry.kind === 'trib') {
+      const r = evalRule(t.entry.rule, 'stream', d);
+      Object.assign(res, { special: t.entry, status: r.status, headline: r.summary, lines: r.lines, all: r.all, plain: r.plain });
+      res.notes.push('This creek flows into ' + opts.tribOf + ', whose tributaries have special rules (§7.50). Upstream branches of this creek count as tributaries too.');
+      return res;
+    }
   }
   if (e && e.kind !== 'trib') {
     res.special = e;
@@ -683,7 +712,9 @@ function assess(name, kind, county, d) {
       const warn = kind === 'stream' && district && ANADROMOUS_WARN[district];
       res.sections = secs.map(([label, rule]) => {
         const r = { label, ...evalRule(rule, kind, d) };
-        if (rule === 'GEN' && warn) { r.status = 'check'; r.summary = 'Statewide rules above dams/barriers; below them this may be closed steelhead water'; }
+        const ds = rule === 'GEN' && kind === 'stream' ? districtStream(district, county) : null;
+        if (ds && ds.closed) { r.status = 'closed'; r.summary = 'Closed all year (district rule for parts not listed)'; r.plain = { keep: 'Nothing. ' + ds.text, how: '', when: 'Closed all year.' }; }
+        else if (ds && !ds.info) { r.status = 'check'; r.summary = 'District rules apply to parts not listed. Steelhead water is often closed.'; r.plain = Object.assign({}, r.plain, { when: ds.text }); }
         return r;
       });
       const st = new Set(res.sections.map(s => s.status));
@@ -694,14 +725,25 @@ function assess(name, kind, county, d) {
   } else {
     const g = generalTrout(kind, d);
     res.status = g.status; res.headline = g.summary; res.lines = g.lines; res.plain = g.plain;
-    if (kind === 'stream' && district && ANADROMOUS_WARN[district]) {
+    const ds = kind === 'stream' ? districtStream(district, county) : null;
+    if (ds && ds.closed) {
+      res.status = 'closed'; res.headline = 'Closed to all fishing all year';
+      res.plain = { keep: 'Nothing. No fishing of any kind is allowed in this stream.', how: '', when: 'Closed all year.' };
+      res.notes.push(ds.text);
+    } else if (ds && !ds.info) {
       res.status = 'check';
-      res.headline = 'Check first: streams here may be steelhead or salmon water';
-      res.notes.push('In the ' + district + ' District, streams that steelhead or salmon can reach from the ocean have separate rules, and many are closed all year (Supplemental booklet, §7.40). Upstream of dams or barriers, the general rules below apply.');
-    }
+      res.headline = 'Check first: if steelhead or salmon can reach this stream, it may be closed';
+      res.notes.push(ds.text);
+    } else if (ds) res.notes.push(ds.text);
     if (kind === 'stream' && !county) res.notes.push('County unknown, so district-specific checks were skipped.');
   }
   if (sp && !sp.sure && sp.entry.kind !== 'trib') res.notes.push('Matched by name only. Confirm this is the ' + sp.entry.counties.join('/') + ' County water.');
+  // low-flow rivers (CCR §8.00): from Sept 1 to Apr 30 they can close on short notice; we can't see today's flows
+  if (e && e.note && /low|flows are too low/i.test(e.note) && inSeason(d, '09-01', '04-30')) {
+    const low = s => { if (s.status === 'open') { s.status = 'check'; s.summary = 'Open by season, but it may be closed today for low water'; } };
+    if (res.sections.length) { res.sections.forEach(low); const st = new Set(res.sections.map(x => x.status)); if (res.status === 'open' && st.has('check')) { res.status = 'check'; res.headline = 'Open by season, but parts may be closed today for low water. Check CDFW\'s low-flow status before fishing.'; } }
+    else if (res.status === 'open') { res.status = 'check'; res.headline = 'Open by season, but it may be closed today for low water. Check CDFW\'s low-flow status before fishing.'; }
+  }
   return res;
 }
 
@@ -1253,6 +1295,23 @@ function centerOf(w) {
   for (const p of w.parts) for (const q of p) { la += q[0]; lo += q[1]; n++; }
   return n ? [la / n, lo / n] : null;
 }
+// which listed lake (if any) this stream flows into: an end of the stream inside, or within 150 m of, the lake
+function tribLake(w) {
+  for (const l of waters.values()) {
+    if (l.kind !== 'lake' || !l.bb || !w.bb) continue;
+    const sp = R.findSpecial(l.name, null, 'lake');
+    if (!sp || sp.entry.kind !== 'trib') continue;
+    const pad = 0.002;
+    if (w.bb[2] < l.bb[0] - pad || w.bb[0] > l.bb[2] + pad || w.bb[3] < l.bb[1] - pad || w.bb[1] > l.bb[3] + pad) continue;
+    for (const part of w.parts) for (const end of [part[0], part[part.length - 1]]) {
+      for (const poly of l.parts) {
+        if (poly.length > 2 && inPoly(end, poly)) return l.name;
+        for (let i = 1; i < poly.length; i++) if (distToSeg(end, poly[i - 1], poly[i]) < 150) return l.name;
+      }
+    }
+  }
+  return null;
+}
 function judge(w, cty) {
   const st = w.center ? stateAt(w.center[0], w.center[1]) : null;
   if (st === 'Oregon') {
@@ -1269,9 +1328,11 @@ function judge(w, cty) {
   }
   if (st || (!w.center && cty === '__OUT__')) return { status: 'outside', state: st || 'another state', name: w.name, kind: w.kind, sections: [], lines: [], notes: [], headline: 'Outside California' };
   if (cty === '__OUT__' || (typeof cty === 'string' && cty.startsWith('OR:'))) cty = null; // map centre is across the line, but this water is in California
+  // a creek ending at a lake whose tributaries have special rules (Clear Lake, Almanor, Berryessa…)
+  const opts = w.kind === 'stream' ? { tribOf: tribLake(w) } : {};
   // try the main name, then alternates, for a special-regulations match
-  let res = R.assess(w.name, w.kind, cty, date);
-  if (!res.special && !res.trib) for (const a of w.alt) { const r2 = R.assess(a, w.kind, cty, date); if (r2.special || r2.trib) { res = r2; res.name = w.name; break; } }
+  let res = R.assess(w.name, w.kind, cty, date, opts);
+  if (!res.special && !res.trib) for (const a of w.alt) { const r2 = R.assess(a, w.kind, cty, date, opts); if (r2.special || r2.trib) { res = r2; res.name = w.name; break; } }
   return res;
 }
 function draw(w) {
