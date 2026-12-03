@@ -83,6 +83,33 @@ td:nth-child(2),td:nth-child(3){width:28%}
 }
 @media(prefers-reduced-motion:reduce){#panel,#status{transition:none}}
 
+.ghost{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.ghost:disabled{opacity:.5}
+.pill{background:#fff;color:#b3261e;font-weight:700;border-radius:20px;padding:6px 12px;font-size:15px}
+.pill[hidden]{display:none}
+/* Fish ID screen */
+#fishid{position:fixed;inset:0;z-index:2000;background:#fff;overflow-y:auto;transform:translateY(102%);transition:transform .25s;visibility:hidden}
+#fishid.open{transform:none;visibility:visible}
+#fclose{position:sticky;top:8px;float:right;margin:8px;width:48px;height:48px;border-radius:24px;border:0;background:var(--card);font-size:28px;cursor:pointer;z-index:2}
+#fbody{max-width:760px;margin:0 auto;padding:12px 16px 40px;font-size:18px;line-height:1.5}
+#fbody h2{font-size:26px;margin:8px 0}
+#fbody h3{font-size:20px;margin:18px 0 6px}
+#fbody .grp{border-bottom:2px solid #0b4f6c;padding-bottom:4px;color:#0b4f6c}
+#fq{width:100%;font-size:18px;padding:12px;border:1px solid #999;border-radius:10px;margin:6px 0 4px}
+#fbody .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.fcard{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;background:#f5f7f6;border:1px solid #d5dbd8;border-radius:12px;padding:10px;font:inherit;font-size:16px;cursor:pointer;color:#111}
+.fcard:active,.fcard:focus-visible{outline:3px solid #0b4f6c}
+.fcard svg{width:100%;height:auto}
+.fcard b{font-size:17px;line-height:1.25}
+.fcard span{color:#333}
+.fcard em{font-style:normal;font-weight:700;color:#b3261e}
+#fbody .drawing svg,#fbody .help svg{width:100%;height:auto;background:#eef4f6;border-radius:12px}
+#fbody .how li{margin:6px 0}
+#fbody .back{font:inherit;font-size:18px;border:0;background:none;color:#0b4f6c;font-weight:700;padding:8px 0;cursor:pointer}
+#fbody .fine{font-size:14px;color:#555;margin:2px 0 8px}
+#fbody .help{margin-top:22px;padding-top:6px;border-top:1px solid #ccc}
+@media(prefers-reduced-motion:reduce){#fishid{transition:none}}
+
 </style>
 </head>
 <body>
@@ -91,6 +118,9 @@ td:nth-child(2),td:nth-child(3){width:28%}
   <form id="find" role="search"><input id="q" type="search" placeholder="Search a lake, river or town" aria-label="Search a place"></form>
   <label class="dt">Date <input type="date" id="date"></label>
   <label class="dt">Area <select id="radius" aria-label="Area around you to color"><option value="10">10 mi</option><option value="25">25 mi</option><option value="50">50 mi</option></select></label>
+  <button id="fishbtn" type="button" class="ghost">Fish ID</button>
+  <button id="save" type="button" class="ghost">Save area</button>
+  <span id="offline" class="pill" hidden>No signal</span>
   <button id="locate" type="button" aria-label="Show my location">◎ <span>My location</span></button>
 </header>
 <div id="mapwrap">
@@ -105,6 +135,10 @@ td:nth-child(2),td:nth-child(3){width:28%}
   <button id="close" type="button" aria-label="Close">×</button>
   <div id="pbody"></div>
 </aside>
+<section id="fishid" aria-hidden="true" aria-label="Fish identification">
+  <button id="fclose" type="button" aria-label="Close fish ID">×</button>
+  <div id="fbody"></div>
+</section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 /* California freshwater fishing rules engine + special-regulation waters.
@@ -1363,6 +1397,52 @@ function draw(w) {
   w.layer = g.addTo(layer); w.dirty = false;
 }
 const tilesDone = new Set(), tilesBusy = new Set();
+// one square of map: lakes plus streams (detailed) or lakes plus rivers (overview)
+async function loadTile(k, bb, big, pri) {
+  if (tilesDone.has(k) || tilesBusy.has(k)) return;
+  tilesBusy.add(k);
+  const off = big ? 0.0001 : 0.0005;
+  try {
+    try {
+      const [lk, st] = await Promise.all([
+        cachedNHD(big ? 12 : 10, LAKES, bb, off, 3, 30000, pri),
+        cachedNHD(big ? 6 : 4, big ? STREAMS : RIVERS, bb, off, 4, 30000, pri)
+      ]);
+      ingestNHD(lk, 'lake', big); ingestNHD(st, 'stream', big);
+    } catch (usgsErr) { // backup source
+      if (!navigator.onLine) throw usgsErr;
+      ingest(await overpass(overpassQuery(L.latLngBounds([bb[1], bb[0]], [bb[3], bb[2]]), big), 30000));
+    }
+    tilesDone.add(k);
+    drawDirty(); lastNear = null; checkNear();
+  } finally { tilesBusy.delete(k); }
+}
+function tilesAround(at, radiusM, big) {
+  const T = big ? 0.1 : 0.25, dLat = radiusM / 111320, dLon = dLat / Math.cos(at[0] * Math.PI / 180), out = [];
+  for (let x = Math.floor((at[1] - dLon) / T); x <= Math.floor((at[1] + dLon) / T); x++)
+    for (let y = Math.floor((at[0] - dLat) / T); y <= Math.floor((at[0] + dLat) / T); y++)
+      out.push([(big ? 'b' : 's') + x + ',' + y, [x * T, y * T, (x + 1) * T, (y + 1) * T]]);
+  return out;
+}
+// "Save area": download creeks and lakes around you before heading out of signal range
+async function saveArea() {
+  const c = map.getCenter(), at = youAt || [c.lat, c.lng];
+  if (!navigator.onLine) { toast('You need a signal to save an area. Try again when you have service.', 6000); return; }
+  const near = Math.min(RADIUS_M, 10 * 1609.34);
+  const jobs = tilesAround(at, near, true).concat(tilesAround(at, RADIUS_M, false));
+  let done = 0, bad = 0;
+  $('save').disabled = true;
+  toast('Saving this area… 0%', 0);
+  for (const [k, bb] of jobs) {
+    try { if (!tilesDone.has(k)) await loadTile(k, bb, k[0] === 'b', 2); } catch (_) { bad++; }
+    done++; toast('Saving this area… ' + Math.round(done / jobs.length * 100) + '%', 0);
+  }
+  await county(at[0], at[1]);
+  if (!ring) loadRing(at);
+  $('save').disabled = false;
+  toast(bad ? `Saved most of the area (${bad} pieces failed; tap Save area again to retry).`
+            : `Saved. Creeks within ${Math.round(near / 1609.34)} miles and lakes and rivers within ${RADIUS_MI} miles will show with no signal. The street map behind them shows only places you have already looked at.`, 9000);
+}
 function drawDirty() { for (const w of waters.values()) if (w.dirty || !w.layer) draw(w); }
 function setViewCounty(c) {
   if (c === viewCounty) return;
@@ -1385,24 +1465,9 @@ async function load() {
   if (!todo.length) return;
   if (!ring) toast(big ? 'Loading lakes and streams near you…' : 'Loading lakes… zoom in more for streams', 0);
   let failed = 0;
-  await Promise.all(todo.map(async ([k, bb]) => {
-    tilesBusy.add(k);
-    try {
-      try {
-        const [lk, st] = await Promise.all([
-          cachedNHD(big ? 12 : 10, LAKES, bb, off, 3, 30000),
-          cachedNHD(big ? 6 : 4, big ? STREAMS : RIVERS, bb, off, 4, 30000)
-        ]);
-        ingestNHD(lk, 'lake', big); ingestNHD(st, 'stream', big);
-      } catch (usgsErr) { // backup source
-        ingest(await overpass(overpassQuery(L.latLngBounds([bb[1], bb[0]], [bb[3], bb[2]]), big), 30000));
-      }
-      tilesDone.add(k);
-      drawDirty(); lastNear = null; checkNear();
-    } catch (e) { failed++; }
-    finally { tilesBusy.delete(k); }
-  }));
+  await Promise.all(todo.map(([k, bb]) => loadTile(k, bb, big, 0).catch(() => { failed++; })));
   fixCounties();
+  if (failed && !navigator.onLine) { toast('No signal: showing only waters saved on this phone.', 6000); return; }
   if (failed) {
     if ((load.retries = (load.retries || 0) + 1) <= 3) { toast('A few areas did not load yet. Retrying…', 4000); setTimeout(load, 5000); }
     else toast('Some areas did not load. Move the map a little to retry.', 6000);
@@ -1639,6 +1704,14 @@ $('find').onsubmit = async e => {
   } catch (_) { toast('Search failed. Check your connection.'); }
 };
 
+// ---------- no-signal support ----------
+if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+function netBadge() { $('offline').hidden = navigator.onLine; }
+window.addEventListener('online', () => { netBadge(); toast('Signal is back.', 3000); load(); });
+window.addEventListener('offline', () => { netBadge(); toast('No signal: using waters and rules saved on this phone.', 6000); });
+netBadge();
+$('save').onclick = saveArea;
+
 // start: open at the last known spot right away (GPS catches up), else all of California
 let startAt = null;
 try { startAt = JSON.parse(localStorage.getItem('cafishlast') || 'null'); } catch (_) {}
@@ -1648,6 +1721,295 @@ map.on('moveend', () => { try { const c = map.getCenter(); localStorage.setItem(
 // open on the user's GPS position
 if ('geolocation' in navigator) locate();
 if (map.getZoom() >= LAKE_ZOOM) load();
+})();
+
+</script>
+<script>
+/* Fish ID: simple drawings of common California and southern Oregon freshwater fish,
+   with numbered marks that match a plain-language "how to tell it" list.
+   Drawings are illustrations for identification help, not photographs. */
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- drawing ----------
+// spec: depth (0.2 slim – 0.6 deep), tail ('fork'|'deep'|'square'|'round'|'shark'), back/belly/fin colours,
+// dorsal ('one'|'spiny'|'long'), adipose (true/false/'clipped'), jaw ('short'|'long'), barbels, marks[], points[]
+function fishSVG(f, big) {
+  const W = 360, H = 150, cy = 72, hd = f.depth * H / 2, pd = Math.max(hd * 0.3, 7);
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const id = 'f' + f.id;
+  const top = y => cy - hd * y, bot = y => cy + hd * y;
+  const body = `M22,${cy} C34,${top(0.95)} 105,${top(1)} 160,${top(1)} C215,${top(1)} 245,${cy - pd - 4} 266,${cy - pd} L266,${cy + pd} C245,${cy + pd + 6} 212,${bot(0.95)} 160,${bot(0.95)} C100,${bot(0.95)} 36,${bot(0.75)} 22,${cy} Z`;
+  let tail;
+  const tx = 266;
+  if (f.tail === 'fork') tail = `M${tx},${cy - pd} L334,${cy - pd - 26} L316,${cy} L334,${cy + pd + 26} L${tx},${cy + pd} Z`;
+  else if (f.tail === 'deep') tail = `M${tx},${cy - pd} L340,${cy - pd - 34} L300,${cy} L340,${cy + pd + 34} L${tx},${cy + pd} Z`;
+  else if (f.tail === 'square') tail = `M${tx},${cy - pd} L328,${cy - pd - 20} L330,${cy + pd + 20} L${tx},${cy + pd} Z`;
+  else if (f.tail === 'round') tail = `M${tx},${cy - pd} C312,${cy - pd - 22} 336,${cy - 8} 334,${cy} C336,${cy + 8} 312,${cy + pd + 22} ${tx},${cy + pd} Z`;
+  else tail = `M${tx},${cy - pd} L346,${cy - pd - 40} L318,${cy - 2} L322,${cy + pd + 10} L${tx},${cy + pd} Z`; // shark-like
+  const fc = f.fin || f.back;
+  let fins = '';
+  // dorsal fin(s)
+  if (f.dorsal === 'spiny') fins += `<path d="M108,${top(0.98)} L118,${top(1) - 26} L132,${top(1) - 22} L146,${top(1) - 20} L158,${top(0.99)} Z M160,${top(0.99)} L172,${top(1) - 24} L196,${top(1) - 20} L208,${top(0.9)} Z" fill="${fc}" opacity=".9"/>`;
+  else if (f.dorsal === 'long') fins += `<path d="M110,${top(0.99)} L124,${top(1) - 24} L210,${top(0.95) - 10} L222,${top(0.82)} Z" fill="${fc}" opacity=".9"/>`;
+  else if (f.dorsal === 'low') fins += `<path d="M186,${top(0.92)} L198,${top(0.9) - 16} L214,${top(0.8)} Z" fill="${fc}"/>`;
+  else fins += `<path d="M132,${top(0.99)} L146,${top(1) - 30} L180,${top(1) - 18} L184,${top(0.98)} Z" fill="${fc}" opacity=".9"/>`;
+  // adipose fin: small fleshy fin on the back near the tail
+  if (f.adipose === true) fins += `<path d="M222,${top(0.62)} Q232,${top(0.62) - 12} 240,${top(0.56)} Z" fill="${fc}"/>`;
+  if (f.adipose === 'clipped') fins += `<path d="M222,${top(0.62)} Q232,${top(0.62) - 12} 240,${top(0.56)}" fill="none" stroke="#555" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M224,${top(0.6)} Q232,${top(0.6) - 3} 240,${top(0.56)}" stroke="#c0392b" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  // lower fins
+  fins += `<path d="M62,${cy + 6} L96,${cy + hd * 0.55} L80,${cy + 4} Z" fill="${f.lowfin || fc}" opacity=".9"/>`;
+  fins += `<path d="M142,${bot(0.92)} L160,${bot(0.92) + 20} L170,${bot(0.9)} Z" fill="${f.lowfin || fc}"/>`;
+  fins += f.dorsal === 'long' || f.analLong ? `<path d="M196,${bot(0.88)} L208,${bot(0.88) + 20} L246,${cy + pd + 6} L240,${cy + pd} Z" fill="${f.lowfin || fc}"/>`
+                                           : `<path d="M206,${bot(0.82)} L218,${bot(0.82) + 18} L234,${bot(0.7)} Z" fill="${f.lowfin || fc}"/>`;
+  if (f.whiteEdge) fins += `<path d="M142,${bot(0.92)} L160,${bot(0.92) + 20}" stroke="#fff" stroke-width="3"/><path d="M206,${bot(0.82)} L218,${bot(0.82) + 18}" stroke="#fff" stroke-width="3"/><path d="M62,${cy + 6} L96,${cy + hd * 0.55}" stroke="#fff" stroke-width="3"/>`;
+  // markings, clipped to the body (and tail where noted)
+  let mk = '', tailmk = '';
+  for (const m of f.marks || []) {
+    if (m.t === 'band') mk += `<rect x="${m.x0 || 30}" y="${cy + hd * m.y - hd * m.h / 2}" width="${(m.x1 || 266) - (m.x0 || 30)}" height="${hd * m.h}" fill="${m.c}" opacity="${m.o || 0.8}" rx="6"/>`;
+    if (m.t === 'stripes') for (let i = 0; i < m.n; i++) { const y = cy - hd * 0.75 + i * (hd * 1.45 / (m.n - 1)); mk += `<rect x="40" y="${y - 1.6}" width="226" height="3.2" fill="${m.c}" opacity=".85"/>`; }
+    if (m.t === 'bars') for (let i = 0; i < m.n; i++) { const x = (m.x0 || 70) + i * (((m.x1 || 250) - (m.x0 || 70)) / (m.n - 1)); mk += `<rect x="${x - (m.w || 6)}" y="${cy - hd}" width="${(m.w || 6) * 2}" height="${hd * 2}" fill="${m.c}" opacity="${m.o || 0.5}" rx="4"/>`; }
+    if (m.t === 'spots' || m.t === 'halo') {
+      for (let i = 0; i < m.n; i++) {
+        const x = (m.x0 || 40) + rnd() * ((m.x1 || 262) - (m.x0 || 40)), y = cy + hd * ((m.y0 ?? -0.9) + rnd() * ((m.y1 ?? 0.2) - (m.y0 ?? -0.9))), r = (m.r || 2.2) * (0.7 + rnd() * 0.6);
+        if (m.t === 'halo') mk += `<circle cx="${x}" cy="${y}" r="${r + 2.2}" fill="${m.ring || '#f3e3b0'}"/>`;
+        mk += `<circle cx="${x}" cy="${y}" r="${r}" fill="${m.c2 && rnd() < 0.3 ? m.c2 : m.c}"/>`;
+      }
+    }
+    if (m.t === 'tailspots') for (let i = 0; i < m.n; i++) { const up = m.upperOnly ? true : rnd() < 0.5; const x = 274 + rnd() * 48, y = up ? cy - pd - rnd() * 22 : cy + pd + rnd() * 22; tailmk += `<circle cx="${x}" cy="${y}" r="${m.r || 2}" fill="${m.c}"/>`; }
+    if (m.t === 'worms') for (let i = 0; i < m.n; i++) { const x = 50 + rnd() * 200, y = cy - hd * (0.3 + rnd() * 0.6); mk += `<path d="M${x},${y} q6,-6 12,0 t12,0" stroke="${m.c}" stroke-width="2.4" fill="none" opacity=".9"/>`; }
+    if (m.t === 'parr') for (let i = 0; i < m.n; i++) { const x = 70 + i * (180 / (m.n - 1)); mk += `<ellipse cx="${x}" cy="${cy + 4}" rx="7" ry="${hd * 0.32}" fill="${m.c}" opacity=".55"/>`; }
+    if (m.t === 'scutes') for (const yy of [-0.8, 0.05, 0.75]) for (let x = 48; x < 258; x += 15) mk += `<path d="M${x},${cy + hd * yy} l5,-4 l5,4 l-5,4 Z" fill="${m.c}"/>`;
+    if (m.t === 'scales') for (let x = 60; x < 258; x += 14) for (let y = cy - hd * 0.8; y < cy + hd * 0.85; y += 12) mk += `<path d="M${x},${y} a7,7 0 0 1 0,12" stroke="${m.c}" stroke-width="1.2" fill="none" opacity=".7"/>`;
+    if (m.t === 'slash') mk += `<path d="M30,${cy + 10} Q44,${cy + 18} 60,${cy + 16}" stroke="${m.c}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    if (m.t === 'ear') mk += `<ellipse cx="72" cy="${cy - 6}" rx="7" ry="6" fill="${m.c}"/>`;
+    if (m.t === 'shoulder') for (let i = 0; i < m.n; i++) mk += `<circle cx="${74 + i * 16}" cy="${cy - hd * 0.35 + (i % 2) * 6}" r="4" fill="${m.c}"/>`;
+    if (m.t === 'belly') mk += `<rect x="40" y="${cy + hd * 0.35}" width="220" height="${hd * 0.7}" fill="${m.c}" opacity=".75"/>`;
+    if (m.t === 'gill') mk += `<path d="M64,${top(0.75)} Q74,${cy} 64,${bot(0.6)}" stroke="${m.c}" stroke-width="3" fill="none"/>`;
+  }
+  if (f.gillLine !== false) mk += `<path d="M66,${top(0.7)} Q76,${cy} 66,${bot(0.6)}" stroke="rgba(0,0,0,.35)" stroke-width="1.6" fill="none"/>`;
+  // head details
+  const ex = f.eyeX || 48, ey = cy - hd * 0.32;
+  let head = `<circle cx="${ex}" cy="${ey}" r="${f.eyeR || 5.5}" fill="#fff"/><circle cx="${ex + 1}" cy="${ey}" r="${(f.eyeR || 5.5) * 0.55}" fill="${f.eyeC || '#111'}"/>`;
+  const jawEnd = f.jaw === 'long' ? ex + 16 : f.jaw === 'under' ? 34 : ex - 2;
+  head += f.jaw === 'under' ? `<path d="M30,${cy + 10} L46,${cy + 10}" stroke="#333" stroke-width="2.4"/>` : `<path d="M22,${cy + 1} Q${(22 + jawEnd) / 2},${cy + 6} ${jawEnd},${cy + 4}" stroke="#333" stroke-width="2" fill="none"/>`;
+  if (f.barbels) head += f.jaw === 'under' ? `<path d="M26,${cy + 4} l-4,10 M32,${cy + 5} l-2,11 M38,${cy + 5} l0,11 M44,${cy + 4} l2,10" stroke="#444" stroke-width="1.6"/>`
+                                           : `<path d="M24,${cy - 2} q-14,-8 -18,-18 M26,${cy + 3} q-12,10 -18,20 M30,${cy + 6} q-6,10 -8,18" stroke="#444" stroke-width="1.8" fill="none"/>`;
+  if (f.gums) head += `<path d="M26,${cy + 3} l10,2" stroke="${f.gums}" stroke-width="3"/>`;
+  // numbered points that match the "how to tell" list
+  let pts = '';
+  (f.points || []).forEach((p, i) => { pts += `<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="#0b4f6c" stroke="#fff" stroke-width="2"/><text x="${p[0]}" y="${p[1] + 4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Barlow,sans-serif">${i + 1}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Drawing of a ${esc(f.name)}" ${big ? '' : 'class="mini"'}>
+    <defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f.back}"/><stop offset=".55" stop-color="${f.side || f.back}"/><stop offset="1" stop-color="${f.belly}"/></linearGradient>
+    <clipPath id="c${id}"><path d="${body}"/></clipPath><clipPath id="t${id}"><path d="${tail}"/></clipPath></defs>
+    ${fins}<path d="${tail}" fill="${f.tailC || fc}"/><g clip-path="url(#t${id})">${tailmk}</g>
+    <path d="${body}" fill="url(#g${id})"/><g clip-path="url(#c${id})">${mk}</g>
+    <path d="${body}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>${head}${big ? pts : ''}</svg>`;
+}
+
+// ---------- species ----------
+const KEEP_TROUT = 'Counts as trout. How many you can keep depends on the water and the season: tap the water on the map to see.';
+const F = [
+ { id: 'rbt', g: 'Trout and salmon', name: 'Rainbow trout', tip: 'Pink stripe along the side, black spots', depth: .3, tail: 'fork', adipose: true, back: '#5d7348', side: '#9aa77a', belly: '#f3efe4', fin: '#7d8a5c',
+   marks: [{ t: 'band', y: .05, h: .32, c: '#e58fa6', o: .75 }, { t: 'spots', n: 60, y0: -.95, y1: .25, c: '#1d1d1d', r: 1.8 }, { t: 'tailspots', n: 22, c: '#1d1d1d', r: 1.6 }],
+   points: [[150, 75], [300, 56], [231, 46]],
+   how: ['A pink to red stripe runs along the side.', 'Small black spots on the back, the top fin and all over the tail.', 'Has a small fleshy fin on the back near the tail (adipose fin).'],
+   alike: 'Steelhead are rainbow trout that went to the ocean: more silvery and bigger. Cutthroat trout have a red slash under the jaw.',
+   rules: KEEP_TROUT, wiki: 'Rainbow_trout' },
+ { id: 'sth', g: 'Trout and salmon', name: 'Steelhead', tip: 'A sea-run rainbow trout: silvery, usually over 16 inches', depth: .28, tail: 'fork', adipose: 'clipped', back: '#5f7f92', side: '#cdd6da', belly: '#f6f6f2', fin: '#7d93a0',
+   marks: [{ t: 'band', y: .05, h: .22, c: '#e7a3b4', o: .35 }, { t: 'spots', n: 40, y0: -.95, y1: -.1, c: '#222', r: 1.7 }, { t: 'tailspots', n: 18, c: '#222', r: 1.5 }],
+   points: [[160, 66], [231, 44], [300, 56]],
+   how: ['Bright silver body; the pink stripe is faint or missing when fresh from the ocean.', 'Hatchery steelhead are missing the adipose fin; you see only a healed scar (red line in the drawing).', 'Black spots on the back and tail, like a rainbow trout.'],
+   alike: 'In California steelhead waters, a rainbow trout over 16 inches is treated as a steelhead. Salmon have dark gums or spots on the tail; see Chinook and coho.',
+   rules: 'Usually only hatchery steelhead (no adipose fin) may be kept, and only in waters open for steelhead. A Steelhead Report Card is required in California. Release wild fish without taking them out of the water.', wiki: 'Rainbow_trout', warn: 'Wild steelhead (adipose fin present) must be released in most waters.' },
+ { id: 'brn', g: 'Trout and salmon', name: 'Brown trout', tip: 'Golden brown, black and red spots with pale rings', depth: .3, tail: 'square', adipose: true, back: '#6f5a2a', side: '#b8913f', belly: '#f2e2a8', fin: '#9c7a3a',
+   marks: [{ t: 'halo', n: 46, y0: -.9, y1: .55, c: '#222', c2: '#c0392b', r: 2.6, ring: '#f1dfa9' }],
+   points: [[130, 70], [300, 72], [231, 46]],
+   how: ['Black and red spots, often with light rings around them.', 'Few or no spots on the tail, which is fairly square.', 'Golden-brown to yellow sides.'],
+   alike: 'Brook trout have wavy light marks on the back and white edges on the lower fins.',
+   rules: KEEP_TROUT, wiki: 'Brown_trout' },
+ { id: 'bkt', g: 'Trout and salmon', name: 'Brook trout', tip: 'Wavy light marks on the back, white-edged lower fins', depth: .3, tail: 'square', adipose: true, back: '#2f4a2f', side: '#5d7d4d', belly: '#e6833a', fin: '#5d6e45', lowfin: '#e0702c', whiteEdge: true,
+   marks: [{ t: 'worms', n: 26, c: '#d9d6a0' }, { t: 'halo', n: 18, y0: -.2, y1: .4, c: '#d23b2b', r: 1.8, ring: '#6aa8e0' }],
+   points: [[150, 50], [158, 112], [120, 76]],
+   how: ['Light, wavy "worm" marks on a dark green back.', 'Orange-red lower fins with a white front edge.', 'Red dots with blue rings on the side.'],
+   alike: 'In Oregon, bull trout look similar but have no marks on the top fin and must always be released.',
+   rules: 'Counts as trout. In many California waters there is an extra bonus limit of brook trout under 10 inches; tap the water to check.', wiki: 'Brook_trout' },
+ { id: 'ctt', g: 'Trout and salmon', name: 'Cutthroat trout', tip: 'Red-orange slash under the jaw', depth: .29, tail: 'fork', adipose: true, back: '#5e6b3d', side: '#a9a46a', belly: '#efe5c7', fin: '#8a8a55',
+   marks: [{ t: 'slash', c: '#e2502b' }, { t: 'spots', n: 70, x0: 120, y0: -.9, y1: .6, c: '#1f1f1f', r: 1.8 }, { t: 'tailspots', n: 24, c: '#1f1f1f', r: 1.6 }],
+   points: [[46, 92], [200, 66], [300, 56]],
+   how: ['A red to orange slash under the lower jaw.', 'Black spots, crowded toward the tail.', 'Spots all over the tail.'],
+   alike: 'Rainbow trout have no jaw slash (but some rainbows and hybrids show a faint one).',
+   rules: KEEP_TROUT + ' Some coastal waters have a 10- or 14-inch minimum for cutthroat.', wiki: 'Cutthroat_trout' },
+ { id: 'gld', g: 'Trout and salmon', name: 'Golden trout', tip: 'Bright gold, red belly stripe, dark oval marks', depth: .27, tail: 'fork', adipose: true, back: '#7a7a2a', side: '#e2b437', belly: '#d9452b', fin: '#d9a43a', lowfin: '#e06a2a', whiteEdge: true,
+   marks: [{ t: 'parr', n: 9, c: '#5b5a20' }, { t: 'spots', n: 26, x0: 140, y0: -.95, y1: -.4, c: '#222', r: 1.6 }],
+   points: [[160, 76], [160, 104], [210, 44]],
+   how: ['Dark oval marks in a row along the side.', 'Bright gold sides with a red stripe along the belly.', 'Black spots mostly on the back half and top fin.'],
+   alike: 'Found in high Sierra waters (California\'s state fish). Rainbow trout lack the gold color and oval marks.',
+   rules: KEEP_TROUT + ' Many golden trout waters have special rules (for example the Golden Trout Wilderness and Cottonwood Lakes).', wiki: 'California_golden_trout' },
+ { id: 'lkt', g: 'Trout and salmon', name: 'Lake trout (mackinaw)', tip: 'Light spots on a dark body, deeply forked tail', depth: .27, tail: 'deep', adipose: true, back: '#3c4a4f', side: '#6f7c7f', belly: '#ecebe4', fin: '#56676c',
+   marks: [{ t: 'spots', n: 90, y0: -.95, y1: .5, c: '#e8e6d6', r: 2.2 }, { t: 'tailspots', n: 20, c: '#e8e6d6', r: 1.8 }],
+   points: [[160, 60], [318, 72]],
+   how: ['Light cream spots on a dark gray-green body (other trout have dark spots).', 'Deeply forked tail.'],
+   alike: 'Lives in big cold lakes like Tahoe, Donner and Crescent (Oregon).',
+   rules: KEEP_TROUT, wiki: 'Lake_trout' },
+ { id: 'kok', g: 'Trout and salmon', name: 'Kokanee', tip: 'Silver with a blue back, no big black spots', depth: .28, tail: 'fork', adipose: true, back: '#2f5f86', side: '#c4d0d8', belly: '#f6f6f3', fin: '#59788f',
+   marks: [{ t: 'spots', n: 18, y0: -.95, y1: -.6, c: '#2a3d4a', r: 1 }],
+   points: [[160, 50], [300, 72]],
+   how: ['Blue-green back and bright silver sides, with no big black spots.', 'Forked tail with fine speckles at most. In fall they turn red with a green head and a hooked jaw.'],
+   alike: 'A landlocked sockeye salmon, common in reservoirs.',
+   rules: 'Limits differ by water in both California and Oregon (some lakes count kokanee with trout, some allow extra). Tap the water on the map to check.', wiki: 'Kokanee' },
+ { id: 'chn', g: 'Trout and salmon', name: 'Chinook (king) salmon', tip: 'Black gums, spots on both halves of the tail', depth: .3, tail: 'fork', adipose: true, back: '#405866', side: '#c6cfd3', belly: '#f4f3ee', fin: '#5d7280', gums: '#111',
+   marks: [{ t: 'spots', n: 50, y0: -.95, y1: -.25, c: '#1b1b1b', r: 2 }, { t: 'tailspots', n: 28, c: '#1b1b1b', r: 2 }],
+   points: [[34, 86], [306, 48], [306, 96]],
+   how: ['Black gums along the lower jaw (open the mouth to look).', 'Black spots on the upper half of the tail...', '...and on the lower half too.'],
+   alike: 'Coho salmon have white gums and spots only on the upper half of the tail. Jacks are young Chinook, 23 inches or shorter in California.',
+   rules: 'Only in waters and dates open for salmon, often with quotas. A North Coast Salmon Report Card is needed on the Klamath, Trinity and Smith rivers. Tap the water on the map for today\'s rules.', wiki: 'Chinook_salmon' },
+ { id: 'coh', g: 'Trout and salmon', name: 'Coho (silver) salmon', tip: 'White gums, spots only on top half of tail', depth: .3, tail: 'fork', adipose: true, back: '#3f607a', side: '#c9d2d8', belly: '#f6f6f2', fin: '#5f7b8e', gums: '#f2f2f2',
+   marks: [{ t: 'spots', n: 30, y0: -.95, y1: -.55, c: '#1b1b1b', r: 1.7 }, { t: 'tailspots', n: 16, c: '#1b1b1b', r: 1.7, upperOnly: true }],
+   points: [[34, 86], [306, 48]],
+   how: ['White or pale gums at the base of the teeth.', 'Spots only on the upper half of the tail.'],
+   alike: 'Chinook have black gums and spots on both halves of the tail.',
+   rules: 'California: coho salmon may not be taken anywhere in the state. Release it right away. In Oregon, some hatchery coho seasons exist; check the water.', wiki: 'Coho_salmon', warn: 'California: never keep a coho salmon.' },
+ { id: 'lmb', g: 'Bass and panfish', name: 'Largemouth bass', tip: 'Jaw reaches past the eye, dark stripe along the side', depth: .36, tail: 'square', adipose: false, dorsal: 'spiny', jaw: 'long', back: '#3f5a2a', side: '#8aa260', belly: '#eef0d8', fin: '#6d8550',
+   marks: [{ t: 'band', y: .02, h: .26, c: '#26331a', o: .7, x0: 40, x1: 266 }],
+   points: [[66, 82], [160, 72], [158, 34]],
+   how: ['Big mouth: the upper jaw reaches past the back of the eye.', 'A dark, blotchy stripe runs along the side.', 'The top fin is almost split into two parts.'],
+   alike: 'Smallmouth bass have vertical bars and a jaw that stops below the eye. Spotted bass have rows of small spots below the stripe.',
+   rules: 'California: 5 a day; in most lakes and reservoirs each must be at least 12 inches. Rivers and streams have no size limit. Some waters differ.', wiki: 'Largemouth_bass' },
+ { id: 'smb', g: 'Bass and panfish', name: 'Smallmouth bass', tip: 'Bronze-brown with vertical bars, red eye', depth: .36, tail: 'square', adipose: false, dorsal: 'spiny', jaw: 'short', eyeC: '#b3261e', back: '#5c4a26', side: '#a38646', belly: '#efe6c8', fin: '#8a7040',
+   marks: [{ t: 'bars', n: 10, c: '#4b3a18', o: .45, w: 5 }],
+   points: [[160, 72], [48, 62], [44, 84]],
+   how: ['Bronze to brown with faint vertical bars.', 'Often a red eye.', 'The upper jaw stops below the eye, not past it.'],
+   alike: 'Largemouth bass have a long jaw and a horizontal stripe.',
+   rules: 'California: 5 a day, with the same size rules as largemouth. Oregon: limits vary by zone.', wiki: 'Smallmouth_bass' },
+ { id: 'spb', g: 'Bass and panfish', name: 'Spotted bass', tip: 'Like a largemouth, but rows of small spots below the stripe', depth: .34, tail: 'square', adipose: false, dorsal: 'spiny', jaw: 'short', back: '#3f5a2a', side: '#94a865', belly: '#eef0d8', fin: '#6d8550',
+   marks: [{ t: 'band', y: -.05, h: .22, c: '#26331a', o: .65 }, { t: 'stripes', n: 3, c: 'rgba(40,50,25,0)' }, { t: 'spots', n: 70, y0: .25, y1: .8, c: '#3b4a24', r: 1.4 }],
+   points: [[160, 70], [150, 92], [50, 84]],
+   how: ['A dark stripe along the side, like a largemouth.', 'Rows of small dark spots below the stripe.', 'The jaw reaches only to the back of the eye.'],
+   alike: 'Largemouth bass have no rows of spots and a longer jaw.',
+   rules: 'Counts as black bass: 5 a day in California, with the same size rules as largemouth.', wiki: 'Spotted_bass' },
+ { id: 'stb', g: 'Bass and panfish', name: 'Striped bass', tip: '7 or 8 dark stripes from head to tail', depth: .32, tail: 'fork', adipose: false, dorsal: 'spiny', jaw: 'long', back: '#3e4f5c', side: '#c7cfd4', belly: '#f6f6f2', fin: '#8693a0',
+   marks: [{ t: 'stripes', n: 7, c: '#2b2f33' }],
+   points: [[160, 60], [140, 34]],
+   how: ['7 or 8 unbroken dark stripes running from head to tail.', 'Two separate top fins, the front one spiny.'],
+   alike: 'Young stripers can look like white bass, which have fainter, broken stripes.',
+   rules: 'California: 2 a day, at least 18 inches (some southern lakes allow more). Oregon: see zone rules.', wiki: 'Striped_bass' },
+ { id: 'blg', g: 'Bass and panfish', name: 'Bluegill', tip: 'Round body, dark ear flap', depth: .6, tail: 'square', adipose: false, dorsal: 'spiny', jaw: 'short', back: '#334b5a', side: '#6f8f6a', belly: '#f0a04a', fin: '#4c5f56',
+   marks: [{ t: 'bars', n: 7, c: '#273a33', o: .35, x0: 80, x1: 240 }, { t: 'ear', c: '#16202a' }, { t: 'belly', c: '#f2a24a' }],
+   points: [[72, 56], [150, 120], [170, 60]],
+   how: ['A solid dark flap at the back of the gill cover ("ear").', 'Orange to yellow chest, brightest on males.', 'Round, flat body with faint vertical bars.'],
+   alike: 'Other sunfish (redear, green sunfish) have red-edged ear flaps or bigger mouths. All count in the same limit.',
+   rules: 'California: 25 sunfish and crappie a day combined in most waters. Oregon: often no limit.', wiki: 'Bluegill' },
+ { id: 'cra', g: 'Bass and panfish', name: 'Crappie', tip: 'Silvery with dark speckles, big top and bottom fins', depth: .5, tail: 'square', adipose: false, dorsal: 'long', analLong: true, jaw: 'long', back: '#4e5d4a', side: '#c9cfbf', belly: '#f2f2ea', fin: '#6f7a66',
+   marks: [{ t: 'spots', n: 90, y0: -.95, y1: .8, c: '#28301f', r: 2.4 }, { t: 'tailspots', n: 16, c: '#3a4330', r: 1.6 }],
+   points: [[150, 70], [170, 30], [220, 116]],
+   how: ['Silver-green body covered in dark speckles or blotches.', 'Big, fan-like top fin...', '...and a matching bottom fin almost the same size.'],
+   alike: 'Black and white crappie look alike and share one limit.',
+   rules: 'Counts with sunfish: 25 a day combined in most California waters.', wiki: 'Crappie' },
+ { id: 'yep', g: 'Bass and panfish', name: 'Yellow perch', tip: 'Yellow with 6 to 8 dark bars', depth: .32, tail: 'fork', adipose: false, dorsal: 'spiny', jaw: 'short', back: '#5b5a1f', side: '#e0c64a', belly: '#f4efcf', fin: '#c9a640', lowfin: '#e07a2a',
+   marks: [{ t: 'bars', n: 7, c: '#3d3a12', o: .55, w: 6 }],
+   points: [[160, 72], [158, 112]],
+   how: ['Yellow body with 6 to 8 dark vertical bars.', 'Orange lower fins.'],
+   alike: 'Found in some northern California and Oregon lakes.',
+   rules: 'California: check the water. Oregon: usually no limit.', wiki: 'Yellow_perch' },
+ { id: 'chc', g: 'Catfish and others', name: 'Channel catfish', tip: 'Whiskers, forked tail, scattered black spots', depth: .28, tail: 'fork', adipose: true, barbels: true, gillLine: false, back: '#4f5a60', side: '#a8b0b4', belly: '#f1f1ee', fin: '#6d777c',
+   marks: [{ t: 'spots', n: 26, y0: -.7, y1: .3, c: '#1b1b1b', r: 1.8 }],
+   points: [[10, 56], [300, 56], [160, 62]],
+   how: ['Long "whiskers" (barbels) around the mouth.', 'Deeply forked tail.', 'Smooth skin with no scales, often with small black spots.'],
+   alike: 'Bullheads have a square tail and no spots.',
+   rules: 'California: no statewide limit (a few waters set one). Oregon: usually no limit.', wiki: 'Channel_catfish' },
+ { id: 'bul', g: 'Catfish and others', name: 'Bullhead', tip: 'Whiskers and a square tail', depth: .32, tail: 'square', adipose: true, barbels: true, gillLine: false, back: '#3d3527', side: '#76664a', belly: '#e9e0c2', fin: '#4d4230',
+   marks: [{ t: 'spots', n: 30, y0: -.9, y1: .2, c: '#2b2418', r: 3 }],
+   points: [[10, 56], [320, 72]],
+   how: ['Whiskers (barbels) around the mouth.', 'Square or slightly rounded tail.'],
+   alike: 'Channel catfish have a deeply forked tail.',
+   rules: 'Counts with catfish: no statewide limit in California.', wiki: 'Brown_bullhead' },
+ { id: 'wst', g: 'Catfish and others', name: 'White sturgeon', tip: 'Rows of bony plates, shark-like tail, gray', depth: .22, tail: 'shark', adipose: false, dorsal: 'low', jaw: 'under', barbels: true, gillLine: false, back: '#5d6468', side: '#a2a8ab', belly: '#ecece8', fin: '#6f777a',
+   marks: [{ t: 'scutes', c: '#d8dcde' }],
+   points: [[150, 56], [330, 40], [36, 92]],
+   how: ['Rows of bony plates along the back and sides.', 'Shark-like tail with a longer upper half.', 'Mouth underneath, with 4 whiskers in front of it.'],
+   alike: 'Green sturgeon are olive-green with a stripe along the side and must always be released.',
+   rules: 'Catch and release only. A Sturgeon Report Card is required in California. A fish over 68 inches (fork length) must not be taken out of the water. Use a single barbless hook.', wiki: 'White_sturgeon', warn: 'Catch and release only.' },
+ { id: 'gst', g: 'Catfish and others', name: 'Green sturgeon', tip: 'Olive-green with a stripe along the side', depth: .22, tail: 'shark', adipose: false, dorsal: 'low', jaw: 'under', barbels: true, gillLine: false, back: '#3f5a3a', side: '#7f9a6e', belly: '#e4e8d6', fin: '#4f6a48',
+   marks: [{ t: 'band', y: .35, h: .14, c: '#cdd8a8', o: .8 }, { t: 'scutes', c: '#c8d3b4' }],
+   points: [[150, 76], [150, 56]],
+   how: ['Olive-green body with a light stripe along the side.', 'Rows of bony plates, like a white sturgeon.'],
+   alike: 'White sturgeon are gray with no green color.',
+   rules: 'Protected: never keep a green sturgeon, and do not take it out of the water. Release it right away.', wiki: 'Green_sturgeon', warn: 'Protected species: release in the water.' },
+ { id: 'shd', g: 'Catfish and others', name: 'American shad', tip: 'Silver, a row of dark spots behind the head', depth: .34, tail: 'deep', adipose: false, jaw: 'short', back: '#3e5d6e', side: '#d3dade', belly: '#f6f6f3', fin: '#7d93a0',
+   marks: [{ t: 'shoulder', n: 5, c: '#1f2a30' }],
+   points: [[90, 56], [318, 72]],
+   how: ['One big dark spot behind the gill, then a row of smaller ones.', 'Deeply forked tail and bright silver sides.'],
+   alike: 'Runs up the Sacramento, Feather, American and Yuba rivers in spring.',
+   rules: 'California: 25 a day.', wiki: 'American_shad' },
+ { id: 'crp', g: 'Catfish and others', name: 'Common carp', tip: 'Big scales, small whiskers at the mouth corners', depth: .38, tail: 'fork', adipose: false, dorsal: 'long', jaw: 'short', barbels: false, back: '#5a4a22', side: '#b8933f', belly: '#efe0b0', fin: '#8a6c34',
+   marks: [{ t: 'scales', c: '#5a4a22' }],
+   points: [[160, 70], [170, 34]],
+   how: ['Large, easy-to-see scales.', 'One long top fin; two small whiskers at each corner of the mouth.'],
+   alike: 'Goldfish are smaller and have no whiskers.',
+   rules: 'No limit in California or Oregon.', wiki: 'Common_carp' }
+];
+
+// ---------- help cards ----------
+const HATCH = Object.assign({}, F[1], { id: 'help1', points: [[231, 44]] });
+const HELP = `
+  <div class="help">
+    <h3>Hatchery or wild?</h3>
+    <div class="drawing">${fishSVG(HATCH, true)}</div>
+    <p>Hatchery trout, steelhead and salmon have the <b>adipose fin</b> removed. That is the small fleshy fin on the back between the top fin and the tail (point 1). You see a healed scar instead.</p>
+    <p>Fin there: <b>wild fish</b>. Release it unless the rules for that water say otherwise.</p>
+  </div>
+  <div class="help">
+    <h3>How to measure</h3>
+    <svg viewBox="0 -8 360 128" role="img" aria-label="Total length and fork length">
+      <path d="M30,60 C45,30 120,28 170,28 C230,28 260,48 270,52 L330,26 L314,60 L330,94 L270,68 C260,72 230,92 170,92 C120,92 45,90 30,60 Z" fill="#9fb3bd" stroke="#4a5a62"/>
+      <line x1="30" y1="108" x2="330" y2="108" stroke="#0b4f6c" stroke-width="3"/><text x="180" y="104" text-anchor="middle" font-size="13" fill="#0b4f6c" font-weight="700">Total length</text>
+      <line x1="30" y1="14" x2="314" y2="14" stroke="#b3261e" stroke-width="3"/><line x1="314" y1="8" x2="314" y2="60" stroke="#b3261e" stroke-dasharray="3 3"/><text x="172" y="10" text-anchor="middle" font-size="13" fill="#b3261e" font-weight="700">Fork length</text>
+    </svg>
+    <p><b>Total length</b> (most limits): from the tip of the nose to the end of the tail, with the tail squeezed together.</p>
+    <p><b>Fork length</b> (sturgeon, some salmon): from the tip of the nose to the middle of the tail's fork.</p>
+  </div>`;
+
+// ---------- screens ----------
+function list(q) {
+  q = (q || '').trim().toLowerCase();
+  const groups = {};
+  for (const f of F) if (!q || (f.name + ' ' + f.tip).toLowerCase().includes(q)) (groups[f.g] = groups[f.g] || []).push(f);
+  let h = '';
+  for (const g of Object.keys(groups)) {
+    h += `<h3 class="grp">${esc(g)}</h3><div class="grid">` + groups[g].map(f =>
+      `<button class="fcard" data-id="${f.id}">${fishSVG(f, false)}<b>${esc(f.name)}</b><span>${esc(f.tip)}</span>${f.warn ? '<em>' + esc(f.warn) + '</em>' : ''}</button>`).join('') + '</div>';
+  }
+  return h || '<p class="lead">No fish match that name.</p>';
+}
+function detail(f) {
+  return `<button class="back" data-back="1">‹ All fish</button>
+    <h2>${esc(f.name)}</h2>
+    <div class="drawing">${fishSVG(f, true)}</div>
+    <p class="fine">Drawing, not a photo. The numbers match the list below.</p>
+    ${f.warn ? `<div class="answer closed">${esc(f.warn)}</div>` : ''}
+    <h3>How to tell it</h3><ol class="how">${f.how.map(x => '<li>' + esc(x) + '</li>').join('')}</ol>
+    <h3>Easy to mix up with</h3><p>${esc(f.alike)}</p>
+    <h3>Rules in short</h3><p>${esc(f.rules)}</p>
+    <p><a href="https://en.wikipedia.org/wiki/${f.wiki}" target="_blank" rel="noopener">See real photos (needs signal)</a></p>`;
+}
+function show(html) { const b = $('fbody'); b.innerHTML = html; $('fishid').scrollTop = 0; }
+function openID() {
+  $('fishid').classList.add('open'); $('fishid').setAttribute('aria-hidden', 'false');
+  show(`<h2>Fish ID</h2><p class="lead">Tap a fish to see how to tell it apart and the basic rules.</p>
+    <input id="fq" type="search" placeholder="Search: trout, bass, salmon…" aria-label="Search fish">
+    <div id="flist">${list('')}</div>${HELP}`);
+  $('fq').oninput = e => { $('flist').innerHTML = list(e.target.value); };
+}
+$('fishbtn').onclick = openID;
+$('fclose').onclick = () => { $('fishid').classList.remove('open'); $('fishid').setAttribute('aria-hidden', 'true'); };
+$('fishid').addEventListener('click', e => {
+  const c = e.target.closest('.fcard'); if (c) { show(detail(F.find(f => f.id === c.dataset.id))); return; }
+  if (e.target.closest('[data-back]')) openID();
+});
+window.FishID = { F, fishSVG };
 })();
 
 </script>
