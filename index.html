@@ -128,7 +128,7 @@ td:nth-child(2),td:nth-child(3){width:28%}
 <div id="mapwrap">
 <div id="map" aria-label="Map of lakes and rivers colored by whether they are open to fishing"></div>
 <div id="legend">
-  <span><i class="k open"></i>Open</span><span><i class="k closed"></i>Closed</span><span><i class="k varies"></i>Some parts closed / check</span><span><i class="k outside"></i>Not covered</span>
+  <span><i class="k open"></i>Open</span><span><i class="k closed"></i>Closed</span><span><i class="k varies"></i>Open in some stretches</span><span><i class="k outside"></i>Not covered</span>
 </div>
 <div id="status" role="status" aria-live="polite"></div>
 <button id="near" type="button" hidden></button>
@@ -265,16 +265,38 @@ const DISTRICT = {
   'Imperial': 'Colorado River'
 };
 // Districts whose coastal streams are mostly steelhead/salmon water with separate, often closed, rules
-const ANADROMOUS_WARN = { 'North Coast': 1, 'North Central': 1, 'South Central': 1, 'Southern': 1 };
 // CCR T14 §7.00 district rules for streams not listed by name in §7.40 / §7.50 (2026 booklet)
-function districtStream(district, county) {
+// District rules for streams that are not listed by name (CCR §7.00).
+// anad: where steelhead and salmon can reach this stretch, from CDFW's steelhead range map:
+//   false = not in the range (above dams and barriers): statewide rules apply
+//   '1105' etc. = in the range (CalWater unit: 1105 Klamath, 1106 Trinity, 1101-1110 drain to or north of Humboldt Bay)
+//   'u' / undefined = range map not available: the stricter (steelhead water) rule is applied to be safe
+function districtStream(district, county, anad) {
   if (district === 'North Central') return { closed: true, text: 'In the North Central District (Marin, Napa, Sonoma, Lake and Mendocino counties), every stream not listed by name in the special regulations is closed to all fishing all year (CCR §7.00(c)), including tidewaters.' };
-  if (district === 'North Coast') return { text: 'North Coast District (§7.00(a)): unlisted steelhead/salmon streams of the Klamath and Trinity systems, and those entering the ocean south of Humboldt Bay, are closed all year. Unlisted ones draining to or north of Humboldt Bay are open only from the 4th Saturday in May to Oct 31 (artificial lures, barbless hooks, 2 hatchery trout/steelhead, no salmon). Only streams above dams or natural barriers that steelhead cannot reach follow the general rules below.' };
-  if (district === 'South Central') return { text: 'South Central District (§7.00(e)): unlisted steelhead streams are closed all year, except the part of a stream west of (below) a Highway 1 bridge, which is open Dec 1–Mar 7 on Sat, Sun, Wed and holidays only (barbless hooks, 2 hatchery trout/steelhead). Only streams above dams or natural barriers that steelhead cannot reach follow the general rules below.' };
-  if (district === 'Southern') return { text: 'Southern District (§7.00(f)): every unlisted steelhead (anadromous) water is closed to all fishing all year. Only streams above dams or natural barriers that steelhead cannot reach follow the general rules below.' };
-  if (district === 'Sierra' && (county === 'Shasta' || county === 'Tehama')) return { text: 'Shasta and Tehama counties (§7.00(b)): unlisted steelhead/salmon streams (below Shasta and Keswick dams and other barriers) are open only from the last Saturday in April to Nov 15, artificial lures with barbless hooks, 2 hatchery trout/steelhead, no salmon. They are closed the rest of the year. Streams above Lake Shasta and other barriers follow the general rules below.' };
-  if (district === 'Valley') return { info: true, text: 'Valley District (§7.00(d)): unlisted steelhead/salmon streams are open all year for 2 hatchery trout/steelhead (no salmon). The general trout rules below are the stricter ones, so following them keeps you legal.' };
-  return null;
+  if (district === 'Valley') return { info: true, text: 'Valley District (§7.00(d)): steelhead and salmon streams not listed by name are open all year for 2 hatchery trout or steelhead (no salmon). The general trout rules shown here are the stricter ones, so following them keeps you legal.' };
+  const need = district === 'North Coast' || district === 'South Central' || district === 'Southern' || (district === 'Sierra' && (county === 'Shasta' || county === 'Tehama'));
+  if (!need) return null;
+  if (anad === false) return { info: true, text: 'Steelhead and salmon do not reach this stretch (above dams or barriers, per CDFW\'s steelhead range map), so the general trout rules apply.' };
+  const known = anad && anad !== 'u';
+  const how = known ? 'Steelhead can reach this stretch (CDFW steelhead range map), so the steelhead-water rule applies.' : 'The steelhead range map could not be loaded, so the stricter steelhead-water rule is shown to keep you legal.';
+  if (district === 'North Coast') {
+    const hu = known && /^\d{4}$/.test(anad) ? +anad : null;
+    const klamath = hu ? (hu === 1105 || hu === 1106) : (county === 'Siskiyou' || county === 'Trinity');
+    const north = hu ? (hu <= 1110) : false;
+    if (klamath) return { closed: true, text: how + ' Unlisted steelhead and salmon streams of the Klamath and Trinity river systems are closed to all fishing all year (§7.00(a)).' };
+    if (north) return { rule: '4MS-10-31;AL;BH;H;2', text: how + ' Unlisted steelhead streams that drain to or north of Humboldt Bay are open only from the 4th Saturday in May to Oct 31: lures or flies with barbless hooks, 2 hatchery trout or steelhead a day, no salmon (§7.00(a)).' };
+    return { closed: true, text: how + ' Unlisted steelhead streams that reach the ocean south of Humboldt Bay are closed to all fishing all year (§7.00(a)).' };
+  }
+  if (district === 'South Central') return { closed: true, text: how + ' Unlisted steelhead streams in the South Central District are closed all year (§7.00(e)). Only the stretch downstream of a Highway 1 bridge can open, Dec 1 to Mar 7 on Sat, Sun, Wed and holidays; this app shows the stream as closed because it cannot tell where that bridge is.' };
+  if (district === 'Southern') return { closed: true, text: how + ' Every unlisted steelhead water in the Southern District is closed to all fishing all year (§7.00(f)).' };
+  return { rule: 'LA-N15;AL;BH;H;2', text: how + ' In Shasta and Tehama counties, unlisted steelhead and salmon streams are open only from the last Saturday in April to Nov 15: lures or flies with barbless hooks, 2 hatchery trout or steelhead a day, no salmon (§7.00(b)).' };
+}
+// apply a district decision to a result object {status, summary/headline, plain, lines}
+function applyDistrict(r, ds, kind, d) {
+  if (!ds || ds.info) return r;
+  if (ds.closed) return Object.assign(r, { status: 'closed', summary: 'Closed to all fishing all year', lines: [], plain: { keep: 'Nothing. No fishing of any kind is allowed here.', how: '', when: 'Closed all year.' } });
+  const e = evalRule(ds.rule, kind, d);
+  return Object.assign(r, { status: e.status, summary: e.summary, lines: e.lines, plain: e.plain, all: e.all });
 }
 
 const ANY = 'Bait, lures or flies are all fine.';
@@ -381,9 +403,9 @@ function evalRule(rule, kind, d) {
 const N2 = '4MS-10-31;AL;BH;H;2;poss4 + 11-01-03-31;BH;H;2;poss4'; // typical North Coast season
 const SC = '12-01-03-07;BH;H;2;poss4;SSW';                          // typical Central Coast winter season
 const SMITH = '4MS-08-31;AL;BH;H;2;poss4;ct2min10;ch1 + 09-01-04-30;BH;H;2;poss4;ct2min10;ch1';
-const SMITHNOTE = 'Smith River yearly limit: no more than 5 wild Chinook over 22 inches per year (wild = no healed adipose or left ventral fin clip). From Sept 1 to Apr 30 it can close on short notice when flows are low; check CDFW\'s low-flow page.';
-const LF = 'From Sept 1 to Apr 30 this river can close on short notice when flows are low. Check CDFW\'s low-flow closures page before you go.';
-const LFC = 'This creek closes when flows are too low for fish to pass. Check CDFW\'s low-flow closures page before you go.';
+const SMITHNOTE = 'Smith River yearly limit: no more than 5 wild Chinook over 22 inches per year (wild = no healed adipose or left ventral fin clip). From Sept 1 to Apr 30 it opens and closes with water flow; the app shows CDFW\'s posted status.';
+const LF = 'From Sept 1 to Apr 30 this river opens and closes with water flow (CDFW low-flow rules). The color shows CDFW\'s posted status for the day.';
+const LFC = 'This creek closes when flows are too low for fish to pass (CDFW low-flow rules). The color shows CDFW\'s posted status for the day.';
 const S = [
  ['Alambique Creek', 'San Mateo', 'stream', 'MS-S30;AL;BH;0'],
  ['Alameda Creek', 'Alameda,Santa Clara', 'stream', [['Main stem and tributaries below San Antonio, Calaveras and Del Valle reservoirs', 'CLOSED'], ['Tributaries above those reservoirs', 'MS-S30;AL;BH;0']]],
@@ -698,6 +720,7 @@ const SPECIAL = S.map((e, i) => {
   return o;
 });
 
+const isLowFlow = e => /flows are too low|opens and closes with water flow/i.test(e.note || '');
 // combine several list entries for the same water into one sectioned entry
 function merge(list) {
   const sections = [];
@@ -745,42 +768,48 @@ function assess(name, kind, county, d, opts) {
     } else {
       let secs = e.sections.slice();
       // one listed section only: the rest of the water follows statewide rules
-      if (secs.length === 1 && secs[0][1] !== 'GEN') secs.push(['Other parts of this water', 'GEN']);
+      // (skipped where the listed part is the whole main stem, which is all this name covers on the map)
+      const whole = /^(Smith River|Salmon River|Gualala River|Soquel Creek)$/.test(e.names[0]) && /^(Main stem|Mouth to the East\/West)/.test(secs[0][0]);
+      if (secs.length === 1 && secs[0][1] !== 'GEN' && !whole) secs.push(['Other parts of this water', 'GEN']);
+      if (whole && secs.length === 1) { const r = evalRule(secs[0][1], kind, d); res.status = r.status; res.headline = r.summary; res.lines = r.lines; res.all = r.all; res.plain = r.plain; res.notes.push('Applies to: ' + secs[0][0] + '.'); secs = []; }
       else if (e.merged && !secs.some(x => x[1] === 'GEN')) secs.push(['Any part not listed above', 'GEN']);
-      const warn = kind === 'stream' && district && ANADROMOUS_WARN[district];
-      res.sections = secs.map(([label, rule]) => {
+            res.sections = secs.map(([label, rule]) => {
         const r = { label, ...evalRule(rule, kind, d) };
-        const ds = rule === 'GEN' && kind === 'stream' ? districtStream(district, county) : null;
-        if (ds && ds.closed) { r.status = 'closed'; r.summary = 'Closed all year (district rule for parts not listed)'; r.plain = { keep: 'Nothing. ' + ds.text, how: '', when: 'Closed all year.' }; }
-        else if (ds && !ds.info) { r.status = 'check'; r.summary = 'District rules apply to parts not listed. Steelhead water is often closed.'; r.plain = Object.assign({}, r.plain, { when: ds.text }); }
+        const ds = rule === 'GEN' && kind === 'stream' ? districtStream(district, county, opts.anad) : null;
+        if (ds) { applyDistrict(r, ds, kind, d); r.notes = [ds.text]; }
         return r;
       });
-      const st = new Set(res.sections.map(s => s.status));
-      res.status = st.size === 1 ? [...st][0] : (st.has('closed') ? 'varies' : (st.has('check') ? 'check' : 'open'));
-      res.headline = { varies: 'Rules differ by section. Some parts are closed right now.', closed: 'Closed to fishing right now', check: 'Rules differ by section. Check which part you are on.', open: 'Open, with special rules by section' }[res.status];
+      if (res.sections.length) {
+        const st = new Set(res.sections.map(s => s.status));
+        res.status = st.size === 1 ? [...st][0] : (st.has('closed') ? 'varies' : 'open');
+        res.headline = { varies: 'Rules differ by section. Some parts are closed right now.', closed: 'Closed to fishing right now', open: 'Open, with special rules by section' }[res.status];
+      }
     }
     if (e.note) res.notes.push(e.note);
   } else {
     const g = generalTrout(kind, d);
     res.status = g.status; res.headline = g.summary; res.lines = g.lines; res.plain = g.plain;
-    const ds = kind === 'stream' ? districtStream(district, county) : null;
-    if (ds && ds.closed) {
-      res.status = 'closed'; res.headline = 'Closed to all fishing all year';
-      res.plain = { keep: 'Nothing. No fishing of any kind is allowed in this stream.', how: '', when: 'Closed all year.' };
+    const ds = kind === 'stream' ? districtStream(district, county, opts.anad) : null;
+    if (ds) {
+      const r = applyDistrict({ status: res.status, summary: res.headline, lines: res.lines, plain: res.plain }, ds, kind, d);
+      res.status = r.status; res.headline = r.summary; res.lines = r.lines; res.plain = r.plain;
       res.notes.push(ds.text);
-    } else if (ds && !ds.info) {
-      res.status = 'check';
-      res.headline = 'Check first: if steelhead or salmon can reach this stream, it may be closed';
-      res.notes.push(ds.text);
-    } else if (ds) res.notes.push(ds.text);
+    }
     if (kind === 'stream' && !county) res.notes.push('County unknown, so district-specific checks were skipped.');
   }
   if (sp && !sp.sure && sp.entry.kind !== 'trib') res.notes.push('Matched by name only. Confirm this is the ' + sp.entry.counties.join('/') + ' County water.');
-  // low-flow rivers (CCR §8.00): from Sept 1 to Apr 30 they can close on short notice; we can't see today's flows
-  if (e && e.note && /low|flows are too low/i.test(e.note) && inSeason(d, '09-01', '04-30')) {
-    const low = s => { if (s.status === 'open') { s.status = 'check'; s.summary = 'Open by season, but it may be closed today for low water'; } };
-    if (res.sections.length) { res.sections.forEach(low); const st = new Set(res.sections.map(x => x.status)); if (res.status === 'open' && st.has('check')) { res.status = 'check'; res.headline = 'Open by season, but parts may be closed today for low water. Check CDFW\'s low-flow status before fishing.'; } }
-    else if (res.status === 'open') { res.status = 'check'; res.headline = 'Open by season, but it may be closed today for low water. Check CDFW\'s low-flow status before fishing.'; }
+  // low-flow rivers (CCR §8.00): from Sept 1 to Apr 30 CDFW opens and closes them by flow, posted Mon/Wed/Fri or Tue/Fri.
+  // opts.lowflow(name, county, d) returns 'open' | 'closed' | null (status not available) from CDFW's posted table.
+  if (e && isLowFlow(e) && inSeason(d, '09-01', '04-30')) {
+    const lf = opts.lowflow ? opts.lowflow(e.names[0], county, d) : null;
+    const st = lf && lf.status;
+    const shut = (s, msg) => { if (s.status === 'open') { s.status = 'closed'; s.summary = msg; s.plain = { keep: 'Nothing today.', how: '', when: (s.plain && s.plain.when ? s.plain.when + ' ' : '') + 'Reopens when CDFW posts that flows are high enough.' }; } };
+    let msg = null;
+    if (st === 'closed') msg = 'Closed today: CDFW low-flow closure (flows too low for fish)';
+    else if (st !== 'open') msg = 'Shown as closed: today\'s CDFW low-flow status could not be loaded';
+    if (msg) { if (res.sections.length) res.sections.forEach(s => shut(s, msg)); else { const r = { status: res.status, summary: res.headline, plain: res.plain }; shut(r, msg); Object.assign(res, { status: r.status, headline: r.summary, plain: r.plain }); } }
+    if (res.sections.length) { const ss = new Set(res.sections.map(x => x.status)); res.status = ss.size === 1 ? [...ss][0] : (ss.has('closed') ? 'varies' : 'open'); if (res.status === 'closed') res.headline = 'Closed to fishing right now'; else if (res.status === 'varies') res.headline = 'Rules differ by section. Some parts are closed right now.'; }
+    res.notes.unshift(st ? 'CDFW low-flow status for ' + d + ': ' + (st === 'open' ? 'OPEN' : 'CLOSED') + (lf.posted ? ' (posted ' + lf.posted + ')' : '') + '.' : 'This river opens and closes with water flow. Today\'s CDFW status could not be loaded, so it is shown as closed to keep you legal.');
   }
   return res;
 }
@@ -802,7 +831,7 @@ function otherSpecies(kind) {
   return rows;
 }
 
-const api = { assess, otherSpecies, evalRule, inSeason, tokenDate, iso, lastSatApril, satBeforeMD, SPECIAL, DISTRICT, findSpecial, norm };
+const api = { assess, isLowFlow, districtStream, otherSpecies, evalRule, inSeason, tokenDate, iso, lastSatApril, satBeforeMD, SPECIAL, DISTRICT, findSpecial, norm };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARegs = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -955,7 +984,8 @@ const E = [
  // ---------- Southeast Zone: Klamath Basin ----------
  ['Agency Lake', 'Klamath', 'lake', { tr: ['AY', CRRB], gear: FL }],
  ['Annie Creek', 'Klamath', 'stream', { gear: BAIT }],
- ['Crater Lake', 'Klamath', 'lake', { check: true, note: 'Crater Lake National Park sets its own fishing rules: (541) 594-3000.' }],
+ ['Crater Lake', 'Klamath', 'lake', { tr: ['05-20-10-31', 'Rainbow trout and kokanee: no limit and no size limit (National Park rule).'], kok: ['05-20-10-31', 'No limit.'], shut: '11-01-05-19', gear: 'Artificial flies and lures only. No license needed inside the National Park. No private boats or floats. Fishing from half an hour before sunrise to half an hour after sunset.', note: 'Crater Lake National Park rules (36 CFR 7.2): fishing May 20 to Oct 31. Sun Creek and Lost Creek in the park are closed to protect bull trout.' }],
+ ['Sun Creek|Lost Creek', 'Klamath', 'stream', { closed: true, note: 'Closed inside Crater Lake National Park to protect bull trout.' }],
  ['Crooked Creek', 'Klamath', 'stream', { tr: ['05-22-10-31', CRRB], note: 'Closed from the springs at Klamath Hatchery down 1,000 ft to a posted fence.' }],
  ['Crystal Creek', 'Klamath', 'stream', { tr: ['05-22-10-31', RB15], gear: 'Flies and lures only; bait allowed below Recreation Creek.' }],
  ['Fort Creek', 'Klamath', 'stream', { tr: ['05-22-10-31', CRRB] }],
@@ -1121,7 +1151,7 @@ const OTHER = {
   Idaho: ['Idaho Fish and Game', 'https://idfg.idaho.gov'],
   Mexico: ['Mexico (CONAPESCA)', 'https://www.gob.mx/conapesca']
 };
-const LABEL = { open: 'Open', closed: 'Closed', varies: 'Some parts closed', check: 'Check first', outside: 'Not covered' };
+const LABEL = { open: 'Open', closed: 'Closed', varies: 'Open in some stretches', check: 'Check first', outside: 'Not covered' };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1253,6 +1283,103 @@ async function cachedNHD(layerId, where, bb, offset, maxPages, ms, pri) {
   try { const f = await nhd(layerId, where, bb, offset, maxPages, ms, pri); cput(key, { t: Date.now(), f }); return f; }
   catch (e) { if (hit) return hit.f; throw e; } // offline or service down: use an older copy if there is one
 }
+// ---------- where steelhead and salmon can reach: CDFW winter steelhead range (CalWater planning watersheds) ----------
+const RANGE = 'https://services2.arcgis.com/Uq9r85Potqm3MfRV/arcgis/rest/services/biosds699_fpu/FeatureServer/0/query';
+const RT = 0.25, rangeTiles = new Map(); // 'x,y' -> Promise | {polys} | 'fail'
+function rangeTile(x, y) {
+  const k = x + ',' + y;
+  if (rangeTiles.has(k)) return Promise.resolve();
+  const p = (async () => {
+    const key = 'range2|' + k, hit = await cget(key);
+    if (hit && Date.now() - hit.t < 30 * 864e5) { rangeTiles.set(k, hit); return; }
+    try {
+      const q = new URLSearchParams({ where: '1=1', geometry: [x * RT, y * RT, (x + 1) * RT, (y + 1) * RT].join(','), geometryType: 'esriGeometryEnvelope', inSR: '4326',
+        spatialRel: 'esriSpatialRelIntersects', outFields: 'CALW_NUM', returnGeometry: 'true', outSR: '4326', f: 'geojson', maxAllowableOffset: '0.0002', geometryPrecision: '5', resultRecordCount: '2000' });
+      let j = null;
+      for (let a = 0; a < 2 && !j; a++) { try { j = await getJSON(RANGE + '?' + q, 20000); } catch (e) { if (a) throw e; await new Promise(r => setTimeout(r, 1200)); } }
+      if (j.error) throw new Error('range');
+      const polys = [];
+      for (const f of j.features || []) {
+        const g = f.geometry; if (!g) continue;
+        const hu = String(pick(f.properties || {}, 'calw_num') || '').trim().slice(0, 4) || 'y';
+        const rings = g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(c => c[0]) : [];
+        for (const r of rings) {
+          const ring = r.map(c => [c[1], c[0]]), bb = [90, 180, -90, -180];
+          for (const q of ring) { bb[0] = Math.min(bb[0], q[0]); bb[1] = Math.min(bb[1], q[1]); bb[2] = Math.max(bb[2], q[0]); bb[3] = Math.max(bb[3], q[1]); }
+          polys.push({ ring, bb, hu });
+        }
+      }
+      const v = { t: Date.now(), polys }; rangeTiles.set(k, v); cput(key, v);
+    } catch (e) { if (hit) rangeTiles.set(k, hit); else rangeTiles.set(k, 'fail'); }
+    for (const w of waters.values()) if (w.kind === 'stream') { w.pk = null; w.dirty = true; }
+  })();
+  rangeTiles.set(k, p);
+  return p;
+}
+function ensureRange(bb) {
+  const ps = [];
+  for (let x = Math.floor((bb[0] - 0.005) / RT); x <= Math.floor((bb[2] + 0.005) / RT); x++)
+    for (let y = Math.floor((bb[1] - 0.005) / RT); y <= Math.floor((bb[3] + 0.005) / RT); y++) ps.push(rangeTile(x, y));
+  return Promise.all(ps);
+}
+// 'n' = steelhead do not reach this point, '1105' etc. = they do (CalWater unit), 'u' = not known yet
+function anadAt(p) {
+  if (p[0] > 41.9 && p[0] < 42.01 && p[1] > -122.62 && p[1] < -122.3) return '1105'; // former Klamath reservoirs: open to salmon since the 2024 dam removal
+  const x = Math.floor(p[1] / RT), y = Math.floor(p[0] / RT), t = rangeTiles.get(x + ',' + y);
+  if (!t) { rangeTile(x, y).then(drawDirty); return 'u'; }
+  if (t === 'fail' || typeof t.then === 'function') return 'u';
+  for (const g of t.polys) if (p[0] >= g.bb[0] && p[0] <= g.bb[2] && p[1] >= g.bb[1] && p[1] <= g.bb[3] && inPoly(p, g.ring)) return g.hu;
+  return 'n';
+}
+function anadOfPart(part) {
+  const pts = [part[0], part[part.length >> 1], part[part.length - 1]];
+  let unk = false;
+  for (const q of pts) { const a = anadAt(q); if (a === 'u') unk = true; else if (a !== 'n') return a; }
+  return unk ? 'u' : 'n';
+}
+function partKeys(w) {
+  if (w.kind !== 'stream' || !w.center || stateAt(w.center[0], w.center[1])) return null;
+  if (!w.pk || w.pk.length !== w.parts.length) w.pk = w.parts.map(anadOfPart);
+  return w.pk;
+}
+// ---------- CDFW low-flow status (posted Mon/Wed/Fri), copied into the site every 2 hours by a GitHub Action ----------
+let LOWFLOW = null;
+const LF_COL = [[/^(north fork |middle fork |south fork )?smith river$/, 'smith river'], [/^eel river$/, 'eel river'], [/^south fork eel river$/, 'south fork eel'], [/^middle fork eel river$/, 'middle fork eel'],
+  [/^van duzen river$/, 'van duzen'], [/^mad river$/, 'mad river'], [/^mattole river$/, 'mattole'], [/^redwood creek$/, 'redwood creek'],
+  [/^(albion river|alder creek|big river|brush creek|cottaneva creek|elk creek|garcia river|greenwood creek|navarro river|noyo river|ten mile river|usal creek)$/, 'mendocino coast'],
+  [/^russian river$/, 'russian river'], [/^napa river$/, 'napa river'], [/^gualala river$/, 'gualala'], [/^russian gulch$/, 'russian gulch'], [/^salmon creek$/, 'salmon creek'], [/^walker creek$/, 'walker creek'],
+  [/^(san lorenzo river|scott creek|waddell creek)$/, 'san lorenzo'], [/^(aptos creek|soquel creek)$/, 'aptos'], [/^(pajaro river|corralitos creek|uvas creek|llagas creek)$/, 'pajaro'],
+  [/^(pescadero creek|butano creek|san gregorio creek)$/, 'pescadero'], [/^carmel river$/, 'carmel'], [/^limekiln creek$/, 'big sur'], [/^(salinas river|arroyo seco)$/, 'salinas']];
+function lowflowStatus(name, cty, d) {
+  if (!LOWFLOW || !LOWFLOW.waters) return null;
+  const n = name.toLowerCase(), m = LF_COL.find(x => x[0].test(n)); if (!m) return null;
+  const col = Object.keys(LOWFLOW.waters).find(c => c.toLowerCase().startsWith(m[1]));
+  if (!col) return null;
+  const rows = LOWFLOW.waters[col].slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  let row = rows.find(r => r.date === d);
+  if (!row) { // carry the last posted decision forward a few days (it stands until CDFW posts the next one)
+    const before = rows.filter(r => r.date < d).pop();
+    const age = before ? (new Date(d) - new Date(before.date)) / 864e5 : 99, fresh = LOWFLOW.checked && Date.now() - Date.parse(LOWFLOW.checked) < 3 * 864e5;
+    if (before && age <= 4 && fresh) row = before;
+  }
+  return row ? { status: row.status, posted: row.posted || '' } : null;
+}
+function lfUrls() {
+  const u = [], h = location.hostname, seg = location.pathname.split('/').filter(Boolean), t = '?t=' + Math.floor(Date.now() / 6e5);
+  if (/\.github\.io$/.test(h)) {
+    const user = h.split('.')[0], repo = seg.length && !/\.html?$/.test(seg[0]) ? seg[0] : h;
+    for (const br of ['main', 'master']) u.push(`https://raw.githubusercontent.com/${user}/${repo}/${br}/lowflow.json${t}`);
+  }
+  u.push('lowflow.json' + t);
+  return u;
+}
+async function loadLowflow() {
+  if (!LOWFLOW) { const c = await cget('lowflow'); if (c && c.waters) { LOWFLOW = c; redrawAll(); } }
+  for (const url of lfUrls()) {
+    try { const j = await getJSON(url, 15000); if (j && j.waters) { LOWFLOW = j; cput('lowflow', j); redrawAll(); return; } } catch (_) {}
+  }
+}
+function redrawAll() { for (const w of waters.values()) draw(w); lastNear = null; checkNear(); if (current && $('panel').classList.contains('open')) renderPanel(current); }
 const LAKES = "GNIS_NAME IS NOT NULL AND FTYPE IN (390,436)";
 const STREAMS = "GNIS_NAME IS NOT NULL AND FTYPE = 460";
 const RIVERS = "GNIS_NAME LIKE '%River%' AND FTYPE = 460";
@@ -1356,7 +1483,7 @@ function tribLake(w) {
   }
   return null;
 }
-function judge(w, cty) {
+function judge(w, cty, key) {
   const st = w.center ? stateAt(w.center[0], w.center[1]) : null;
   if (st === 'Oregon') {
     // Oregon: Southwest and Southeast zones are covered; pick the zone from the county
@@ -1373,7 +1500,7 @@ function judge(w, cty) {
   if (st || (!w.center && cty === '__OUT__')) return { status: 'outside', state: st || 'another state', name: w.name, kind: w.kind, sections: [], lines: [], notes: [], headline: 'Outside California' };
   if (cty === '__OUT__' || (typeof cty === 'string' && cty.startsWith('OR:'))) cty = null; // map centre is across the line, but this water is in California
   // a creek ending at a lake whose tributaries have special rules (Clear Lake, Almanor, Berryessa…)
-  const opts = w.kind === 'stream' ? { tribOf: tribLake(w) } : {};
+  const opts = w.kind === 'stream' ? { tribOf: tribLake(w), anad: key == null ? undefined : key === 'n' ? false : key, lowflow: lowflowStatus } : { lowflow: lowflowStatus };
   // try the main name, then alternates, for a special-regulations match
   let res = R.assess(w.name, w.kind, cty, date, opts);
   if (!res.special && !res.trib) for (const a of w.alt) { const r2 = R.assess(a, w.kind, cty, date, opts); if (r2.special || r2.trib) { res = r2; res.name = w.name; break; } }
@@ -1381,11 +1508,17 @@ function judge(w, cty) {
 }
 function draw(w) {
   if (w.layer) layer.removeLayer(w.layer);
-  w.res = judge(w, w.county !== undefined ? w.county : viewCounty);
+  const cty = w.county !== undefined ? w.county : viewCounty, pk = partKeys(w);
+  if (pk) { // streams: steelhead can reach some stretches and not others, so judge each stretch
+    w.gres = {};
+    for (const k of new Set(pk)) w.gres[k] = judge(w, cty, k);
+    const all = Object.values(w.gres), st = new Set(all.map(r => r.status));
+    w.res = st.size === 1 ? w.gres[pk[0]] : Object.assign({}, w.gres[pk[0]], { status: 'varies', mixed: true });
+  } else { w.gres = null; w.res = judge(w, cty); }
   const here = hereKey === w.key, out = ringAt && w.center && meters(ringAt, w.center) > RADIUS_M, dim = false;
-  const c = out ? '#8aa0aa' : COLORS[w.res.status];
   const g = L.featureGroup();
-  for (const p of w.parts) {
+  w.parts.forEach((p, i) => {
+    const c = out ? '#8aa0aa' : COLORS[(w.gres ? w.gres[pk[i]] : w.res).status];
     if (w.area) {
       if (here) L.polygon(p, { color: '#10232c', weight: 7, fill: false, opacity: .9 }).addTo(g);
       L.polygon(p, { color: c, weight: here ? 4 : 2, fillColor: c, fillOpacity: here ? .55 : (dim ? .15 : .3), opacity: dim ? .5 : 1 }).addTo(g);
@@ -1393,7 +1526,7 @@ function draw(w) {
       L.polyline(p, { color: here ? '#10232c' : '#fff', weight: here ? 14 : 7, opacity: here ? .9 : (dim ? .4 : .8) }).addTo(g);
       L.polyline(p, { color: c, weight: here ? 9 : 4, opacity: dim ? .5 : 1 }).addTo(g);
     }
-  }
+  });
   g.on('click', e => { L.DomEvent.stop(e); openPanel(w, e.latlng); });
   g.bindTooltip(esc(w.name) + ' · ' + LABEL[w.res.status], { sticky: true });
   w.layer = g.addTo(layer); w.dirty = false;
@@ -1408,12 +1541,14 @@ async function loadTile(k, bb, big, pri) {
     try {
       const [lk, st] = await Promise.all([
         cachedNHD(big ? 12 : 10, LAKES, bb, off, 3, 30000, pri),
-        cachedNHD(big ? 6 : 4, big ? STREAMS : RIVERS, bb, off, 4, 30000, pri)
+        cachedNHD(big ? 6 : 4, big ? STREAMS : RIVERS, bb, off, 4, 30000, pri),
+        ensureRange(bb)
       ]);
       ingestNHD(lk, 'lake', big); ingestNHD(st, 'stream', big);
     } catch (usgsErr) { // backup source
       if (!navigator.onLine) throw usgsErr;
-      ingest(await overpass(overpassQuery(L.latLngBounds([bb[1], bb[0]], [bb[3], bb[2]]), big), 30000));
+      const [ov] = await Promise.all([overpass(overpassQuery(L.latLngBounds([bb[1], bb[0]], [bb[3], bb[2]]), big), 30000), ensureRange(bb)]);
+      ingest(ov);
     }
     tilesDone.add(k);
     drawDirty(); lastNear = null; checkNear();
@@ -1488,18 +1623,19 @@ async function loadRing(at) {
   const [lat, lon] = at, dLat = RADIUS_M / 111320, dLon = dLat / Math.cos(lat * Math.PI / 180);
   const bb = [lon - dLon, lat - dLat, lon + dLon, lat + dLat];
   ring = (async () => {
-    let ok = 0;
+    // the same map squares as browsing, nearest first, so the water around you colors within seconds
+    const tiles = tilesAround(at, RADIUS_M, false).map(t => { const c = [(t[1][1] + t[1][3]) / 2, (t[1][0] + t[1][2]) / 2]; return [t, meters(at, c)]; })
+      .filter(x => x[1] <= RADIUS_M + 25000).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+    let done = 0, bad = 0;
     toast(`Coloring lakes and rivers within ${RADIUS_MI} miles…`, 0);
-    try { ingestNHD(await cachedNHD(10, LAKES, bb, 0.0008, 5, 60000, 5), 'lake', false); ok++; } catch (e) {}
-    for (const w of waters.values()) if (w.dirty || !w.layer) draw(w);
-    lastNear = null; checkNear(); fixCounties();
-    toast(`Coloring lakes and rivers within ${RADIUS_MI} miles… almost done`, 0);
-    try { ingestNHD(await cachedNHD(4, RIVERS, bb, 0.0008, 5, 60000, 5), 'stream', false); ok++; } catch (e) {}
-    for (const w of waters.values()) draw(w); // also greys out anything beyond 50 miles
+    await Promise.all(tiles.map(([k, bb]) => loadTile(k, bb, false, 1).catch(() => { bad++; }).finally(() => {
+      done++; if (done < tiles.length) toast(`Coloring lakes and rivers within ${RADIUS_MI} miles… ${Math.round(done / tiles.length * 100)}%`, 0);
+    })));
+    for (const w of waters.values()) draw(w); // also greys out anything beyond the circle
     lastNear = null; checkNear(); fixCounties();
     const t = ringCount();
-    if (ok) toast(`Within ${RADIUS_MI} miles: ${t.o} open · ${t.c} closed · ${t.v} check. Zoom in to see creeks.`, 7000);
-    else { ring = null; toast('The map data service is busy. Showing waters on screen only; tap ◎ later to retry the 50-mile area.', 8000); }
+    if (bad < tiles.length) toast(`Within ${RADIUS_MI} miles: ${t.o} open · ${t.c} closed${t.v ? ' · ' + t.v + ' open in parts' : ''}.${bad ? ' A few areas did not load; move the map to retry.' : ' Zoom in to see creeks.'}`, 7000);
+    else { ring = null; toast('The map data service is busy. Showing waters on screen only; tap ◎ later to retry.', 8000); }
   })();
   return ring;
 }
@@ -1521,13 +1657,20 @@ function ringCount() {
 function countText() {
   const b = map.getBounds(); let o = 0, c = 0, v = 0;
   for (const w of waters.values()) if (w.parts.some(p => p.some(q => b.contains(q)))) { const s = w.res.status; if (s === 'open') o++; else if (s === 'closed') c++; else if (s !== 'outside') v++; }
-  return `${o} open · ${c} closed · ${v} check`;
+  return `${o} open · ${c} closed${v ? ' · ' + v + ' open in parts' : ''}`;
 }
 let tmr; map.on('moveend', () => { clearTimeout(tmr); tmr = setTimeout(load, 400); });
 
 // ---------- panel ----------
+function partNear(w, p) {
+  let bi = 0, bd = Infinity;
+  w.parts.forEach((part, i) => { for (let j = 1; j < part.length; j++) { const d = distToSeg(p, part[j - 1], part[j]); if (d < bd) { bd = d; bi = i; } } });
+  return bi;
+}
+const resFor = w => (w.gres && w.selKey != null && w.gres[w.selKey]) || w.res;
 async function openPanel(w, at, here) {
   w.hereTap = !!here || hereKey === w.key;
+  w.selKey = at && w.pk ? w.pk[partNear(w, [at.lat, at.lng])] : null;
   renderPanel(w);
   const p = at || L.latLng(centerOf(w));
   if (w.county === undefined) {
@@ -1536,7 +1679,7 @@ async function openPanel(w, at, here) {
   }
 }
 let current = null;
-const ANSWER = { open: 'Yes, you can fish here today.', closed: 'No. Fishing is closed here today.', varies: 'It depends on which part you are on.', check: 'Probably, but check first.', outside: 'This app does not cover this area.' };
+const ANSWER = { open: 'Yes, you can fish here today.', closed: 'No. Fishing is closed here today.', varies: 'Some stretches are open today and some are closed. Find your stretch below.', check: 'Probably, but check first.', outside: 'This app does not cover this area.' };
 function rows(p) {
   if (!p) return '';
   const v = x => Array.isArray(x) ? (x.length > 1 ? '<ul>' + x.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>' : esc(x[0])) : esc(x);
@@ -1560,7 +1703,7 @@ function renderOutside(w) {
 function renderPanel(w) {
   current = w;
   if (w.res.status === 'outside') return renderOutside(w);
-  const r = w.res, isToday = date === today;
+  const r = resFor(w), isToday = date === today;
   const ans = isToday ? ANSWER[r.status] : ANSWER[r.status].replace('today', 'on ' + date);
   let h = `${w.hereTap ? '<div class="youhere">● You are here</div>' : ''}
     <h2>${esc(w.name)}</h2>
@@ -1573,6 +1716,7 @@ function renderPanel(w) {
     h += rows(r.or && r.plain ? Object.assign({ or: 1 }, r.plain) : r.plain);
   }
   if (r.trib) h += `<div class="sec ${r.trib.rule.status}"><b><span class="dot"></span>Creeks flowing into this lake have their own rules</b>${rows(r.trib.rule.plain)}</div>`;
+  if (w.res.mixed) h = h.replace('</h2>', '</h2><div class="note">Different stretches of this stream have different rules. This shows the stretch you tapped.</div>');
   for (const n of r.notes) h += `<div class="note">${esc(n)}</div>`;
   if (r.or) {
     h += `<details><summary>Before you go (Oregon)</summary><ul>
@@ -1591,8 +1735,8 @@ function renderPanel(w) {
     <li>Anyone 16 or older needs a California fishing license.</li>
     <li>One rod only, unless you have a Second Rod Validation.</li>
     <li>Steelhead and sturgeon need a report card.</li>
-    <li>In dry years some streams close for low water. Check CDFW's low-flow closures.</li></ul></details>
-    <p class="fine">From the 2026 CDFW Freshwater Sport Fishing Regulations. Lakes and rivers come from the USGS and are matched to the rules by name and county, so a match can be wrong. Not an official source. Confirm before fishing: <a href="https://wildlife.ca.gov/Fishing/Inland" target="_blank" rel="noopener">CDFW freshwater rules</a> · <a href="https://wildlife.ca.gov/Fishing/Inland/Low-Flow-Closures" target="_blank" rel="noopener">Low-flow closures</a></p>`;
+    <li>Some coastal rivers close when flows are low. This app reads CDFW's posted low-flow status for those rivers.</li></ul></details>
+    <p class="fine">From the 2026 CDFW Freshwater Sport Fishing Regulations. Lakes and rivers come from the USGS and are matched to the rules by name and county, so a match can be wrong. Not an official source. Confirm before fishing: <a href="https://wildlife.ca.gov/Fishing/Inland" target="_blank" rel="noopener">CDFW freshwater rules</a> · <a href="https://wildlife.ca.gov/Fishing/Inland/Low-Flow" target="_blank" rel="noopener">Low-flow status</a></p>`;
   $('pbody').innerHTML = h;
   $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
   $('panel').scrollTop = 0;
@@ -1618,18 +1762,19 @@ function inPoly(p, poly) {
   return inside;
 }
 function nearest(p) {
-  let best = null, bd = Infinity;
+  let best = null, bd = Infinity, bpi = 0;
   const pad = 0.02; // ~2 km
   for (const w of waters.values()) {
     if (w.bb && bd < 2000 && (p[0] < w.bb[0] - pad || p[0] > w.bb[2] + pad || p[1] < w.bb[1] - pad || p[1] > w.bb[3] + pad)) continue;
-    for (const part of w.parts) {
-    if (w.area && part.length > 2 && inPoly(p, part)) return { w, d: 0 };
-    for (let i = 1; i < part.length; i++) { const d = distToSeg(p, part[i - 1], part[i]); if (d < bd) { bd = d; best = w; } }
+    for (let pi = 0; pi < w.parts.length; pi++) {
+    const part = w.parts[pi];
+    if (w.area && part.length > 2 && inPoly(p, part)) return { w, d: 0, i: pi };
+    for (let i = 1; i < part.length; i++) { const d = distToSeg(p, part[i - 1], part[i]); if (d < bd) { bd = d; best = w; bpi = pi; } }
     }
   }
-  return best ? { w: best, d: bd } : null;
+  return best ? { w: best, d: bd, i: bpi } : null;
 }
-const SAY = { open: 'OPEN for fishing', closed: 'CLOSED to fishing', varies: 'Open in some parts only', check: 'Check before fishing', outside: 'Not covered by this app' };
+const SAY = { open: 'OPEN for fishing', closed: 'CLOSED to fishing', varies: 'Open in some stretches only', check: 'Check before fishing', outside: 'Not covered by this app' };
 let lastNear = null;
 function checkNear() {
   const btn = $('near');
@@ -1641,7 +1786,7 @@ function checkNear() {
   const newKey = onIt ? n.w.key : null;
   if (newKey !== hereKey) { const old = waters.get(hereKey); hereKey = newKey; if (old) draw(old); if (onIt) draw(n.w); }
   if (!n) { btn.hidden = true; return; }
-  const s = n.w.res.status;
+  const s = (n.w.gres && n.w.pk ? n.w.gres[n.w.pk[n.i]] || n.w.res : n.w.res).status;
   btn.className = 'here ' + (onIt ? s : 'away');
   btn.innerHTML = onIt
     ? `<small>You are on</small><b>${esc(n.w.name)}</b><span class="say">${SAY[s]}</span><small>Tap for the rules here</small>`
@@ -1713,6 +1858,8 @@ window.addEventListener('online', () => { netBadge(); toast('Signal is back.', 3
 window.addEventListener('offline', () => { netBadge(); toast('No signal: using waters and rules saved on this phone.', 6000); });
 netBadge();
 $('save').onclick = saveArea;
+loadLowflow(); setInterval(loadLowflow, 30 * 60000);
+window.addEventListener('online', loadLowflow);
 
 // start: open at the last known spot right away (GPS catches up), else all of California
 let startAt = null;
