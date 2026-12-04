@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--sea:#0b4f6c;--ink:#10232c;--mut:#51666f;--line:#dbe5ea;--bg:#fff;--card:#f2f7f9;--open:#1a9850;--closed:#d73027;--varies:#f39c12;--gold:#f2b705}
+:root{--cr:#0f8b8d;--sea:#0b4f6c;--ink:#10232c;--mut:#51666f;--line:#dbe5ea;--bg:#fff;--card:#f2f7f9;--open:#1a9850;--closed:#d73027;--varies:#f39c12;--gold:#f2b705}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{font:16px/1.5 Barlow,system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
@@ -112,6 +112,9 @@ td:nth-child(2),td:nth-child(3){width:28%}
 #fbody .help{margin-top:22px;padding-top:6px;border-top:1px solid #ccc}
 @media(prefers-reduced-motion:reduce){#fishid{transition:none}}
 
+.k.cr{background:var(--cr)}.here.cr{background:var(--cr)}.answer.cr{background:var(--cr)}.badge.cr{background:var(--cr)}
+.sec.cr{border-color:var(--cr)}.sec.cr .dot{background:var(--cr)}
+
 </style>
 </head>
 <body>
@@ -128,7 +131,7 @@ td:nth-child(2),td:nth-child(3){width:28%}
 <div id="mapwrap">
 <div id="map" aria-label="Map of lakes and rivers colored by whether they are open to fishing"></div>
 <div id="legend">
-  <span><i class="k open"></i>Open</span><span><i class="k closed"></i>Closed</span><span><i class="k varies"></i>Open in some stretches</span><span><i class="k outside"></i>Not covered</span>
+  <span><i class="k open"></i>Open</span><span><i class="k cr"></i>Catch &amp; release only</span><span><i class="k closed"></i>Closed</span><span><i class="k varies"></i>Open in some stretches</span><span><i class="k outside"></i>Not covered</span>
 </div>
 <div id="status" role="status" aria-live="polite"></div>
 <button id="near" type="button" hidden></button>
@@ -720,6 +723,16 @@ const SPECIAL = S.map((e, i) => {
   return o;
 });
 
+// open, but no trout may be kept (winter catch-and-release, or a 0-trout water)
+const isCR = r => r && r.status === 'open' && r.plain && typeof r.plain.keep === 'string' && /^No trout\. Catch and release/.test(r.plain.keep);
+// several stretches -> one color: any closed with something open = varies; all catch-and-release = cr; else open
+function combine(list) {
+  const st = new Set(list);
+  if (st.size === 1) return list[0];
+  if (st.has('closed')) return 'varies';
+  if (st.has('varies')) return 'varies';
+  return 'open';
+}
 const isLowFlow = e => /flows are too low|opens and closes with water flow/i.test(e.note || '');
 // combine several list entries for the same water into one sectioned entry
 function merge(list) {
@@ -781,7 +794,7 @@ function assess(name, kind, county, d, opts) {
       });
       if (res.sections.length) {
         const st = new Set(res.sections.map(s => s.status));
-        res.status = st.size === 1 ? [...st][0] : (st.has('closed') ? 'varies' : 'open');
+        res.status = combine([...st]);
         res.headline = { varies: 'Rules differ by section. Some parts are closed right now.', closed: 'Closed to fishing right now', open: 'Open, with special rules by section' }[res.status];
       }
     }
@@ -808,9 +821,13 @@ function assess(name, kind, county, d, opts) {
     if (st === 'closed') msg = 'Closed today: CDFW low-flow closure (flows too low for fish)';
     else if (st !== 'open') msg = 'Shown as closed: today\'s CDFW low-flow status could not be loaded';
     if (msg) { if (res.sections.length) res.sections.forEach(s => shut(s, msg)); else { const r = { status: res.status, summary: res.headline, plain: res.plain }; shut(r, msg); Object.assign(res, { status: r.status, headline: r.summary, plain: r.plain }); } }
-    if (res.sections.length) { const ss = new Set(res.sections.map(x => x.status)); res.status = ss.size === 1 ? [...ss][0] : (ss.has('closed') ? 'varies' : 'open'); if (res.status === 'closed') res.headline = 'Closed to fishing right now'; else if (res.status === 'varies') res.headline = 'Rules differ by section. Some parts are closed right now.'; }
+    if (res.sections.length) { const ss = new Set(res.sections.map(x => x.status)); res.status = combine([...ss]); if (res.status === 'closed') res.headline = 'Closed to fishing right now'; else if (res.status === 'varies') res.headline = 'Rules differ by section. Some parts are closed right now.'; }
     res.notes.unshift(st ? 'CDFW low-flow status for ' + d + ': ' + (st === 'open' ? 'OPEN' : 'CLOSED') + (lf.posted ? ' (posted ' + lf.posted + ')' : '') + '.' : 'This river opens and closes with water flow. Today\'s CDFW status could not be loaded, so it is shown as closed to keep you legal.');
   }
+  for (const x of res.sections) if (isCR(x)) x.status = 'cr';
+  if (res.sections.length) res.status = combine(res.sections.map(x => x.status));
+  else if (isCR(res)) res.status = 'cr';
+  if (res.status === 'cr' && res.sections.length) res.headline = 'Catch and release only right now';
   return res;
 }
 
@@ -831,7 +848,7 @@ function otherSpecies(kind) {
   return rows;
 }
 
-const api = { assess, isLowFlow, districtStream, otherSpecies, evalRule, inSeason, tokenDate, iso, lastSatApril, satBeforeMD, SPECIAL, DISTRICT, findSpecial, norm };
+const api = { assess, combine, isLowFlow, districtStream, otherSpecies, evalRule, inSeason, tokenDate, iso, lastSatApril, satBeforeMD, SPECIAL, DISTRICT, findSpecial, norm };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARegs = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -1135,7 +1152,7 @@ const LAKE_ZOOM = 10, STREAM_ZOOM = 12;
 let RADIUS_MI = 25;
 try { const r = +localStorage.getItem('cafishradius'); if ([10, 25, 50].includes(r)) RADIUS_MI = r; } catch (_) {}
 let RADIUS_M = RADIUS_MI * 1609.34;
-const COLORS = { open: '#1a9850', closed: '#d73027', varies: '#f39c12', check: '#f39c12', outside: '#7d8b91' };
+const COLORS = { open: '#1a9850', cr: '#0f8b8d', closed: '#d73027', varies: '#f39c12', check: '#f39c12', outside: '#7d8b91' };
 // California's borders, simplified: Oregon at 42°N; Nevada along 120°W, then the diagonal to the Colorado River; Arizona; Mexico
 function stateAt(lat, lon) {
   if (lat > 42.0) return lon > -117.0 ? 'Idaho' : 'Oregon';
@@ -1151,7 +1168,7 @@ const OTHER = {
   Idaho: ['Idaho Fish and Game', 'https://idfg.idaho.gov'],
   Mexico: ['Mexico (CONAPESCA)', 'https://www.gob.mx/conapesca']
 };
-const LABEL = { open: 'Open', closed: 'Closed', varies: 'Open in some stretches', check: 'Check first', outside: 'Not covered' };
+const LABEL = { open: 'Open', cr: 'Catch & release only', closed: 'Closed', varies: 'Open in some stretches', check: 'Check first', outside: 'Not covered' };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1512,8 +1529,8 @@ function draw(w) {
   if (pk) { // streams: steelhead can reach some stretches and not others, so judge each stretch
     w.gres = {};
     for (const k of new Set(pk)) w.gres[k] = judge(w, cty, k);
-    const all = Object.values(w.gres), st = new Set(all.map(r => r.status));
-    w.res = st.size === 1 ? w.gres[pk[0]] : Object.assign({}, w.gres[pk[0]], { status: 'varies', mixed: true });
+    const all = Object.values(w.gres), st = R.combine(all.map(r => r.status));
+    w.res = all.every(r => r.status === st) ? w.gres[pk[0]] : Object.assign({}, w.gres[pk[0]], { status: st, mixed: true });
   } else { w.gres = null; w.res = judge(w, cty); }
   const here = hereKey === w.key, out = ringAt && w.center && meters(ringAt, w.center) > RADIUS_M, dim = false;
   const g = L.featureGroup();
@@ -1634,7 +1651,7 @@ async function loadRing(at) {
     for (const w of waters.values()) draw(w); // also greys out anything beyond the circle
     lastNear = null; checkNear(); fixCounties();
     const t = ringCount();
-    if (bad < tiles.length) toast(`Within ${RADIUS_MI} miles: ${t.o} open · ${t.c} closed${t.v ? ' · ' + t.v + ' open in parts' : ''}.${bad ? ' A few areas did not load; move the map to retry.' : ' Zoom in to see creeks.'}`, 7000);
+    if (bad < tiles.length) toast(`Within ${RADIUS_MI} miles: ${t.o} open${t.r ? ' · ' + t.r + ' catch & release' : ''} · ${t.c} closed${t.v ? ' · ' + t.v + ' open in parts' : ''}.${bad ? ' A few areas did not load; move the map to retry.' : ' Zoom in to see creeks.'}`, 7000);
     else { ring = null; toast('The map data service is busy. Showing waters on screen only; tap ◎ later to retry.', 8000); }
   })();
   return ring;
@@ -1650,14 +1667,14 @@ function fixCounties() {
   }
 }
 function ringCount() {
-  let o = 0, c = 0, v = 0;
-  for (const w of waters.values()) if (w.center && meters(ringAt, w.center) <= RADIUS_M) { const s = w.res.status; if (s === 'open') o++; else if (s === 'closed') c++; else if (s !== 'outside') v++; }
-  return { o, c, v };
+  let o = 0, c = 0, v = 0, r = 0;
+  for (const w of waters.values()) if (w.center && meters(ringAt, w.center) <= RADIUS_M) { const s = w.res.status; if (s === 'open') o++; else if (s === 'cr') r++; else if (s === 'closed') c++; else if (s !== 'outside') v++; }
+  return { o, c, v, r };
 }
 function countText() {
-  const b = map.getBounds(); let o = 0, c = 0, v = 0;
-  for (const w of waters.values()) if (w.parts.some(p => p.some(q => b.contains(q)))) { const s = w.res.status; if (s === 'open') o++; else if (s === 'closed') c++; else if (s !== 'outside') v++; }
-  return `${o} open · ${c} closed${v ? ' · ' + v + ' open in parts' : ''}`;
+  const b = map.getBounds(); let o = 0, c = 0, v = 0, r = 0;
+  for (const w of waters.values()) if (w.parts.some(p => p.some(q => b.contains(q)))) { const s = w.res.status; if (s === 'open') o++; else if (s === 'cr') r++; else if (s === 'closed') c++; else if (s !== 'outside') v++; }
+  return `${o} open${r ? ' · ' + r + ' catch & release' : ''} · ${c} closed${v ? ' · ' + v + ' open in parts' : ''}`;
 }
 let tmr; map.on('moveend', () => { clearTimeout(tmr); tmr = setTimeout(load, 400); });
 
@@ -1679,7 +1696,7 @@ async function openPanel(w, at, here) {
   }
 }
 let current = null;
-const ANSWER = { open: 'Yes, you can fish here today.', closed: 'No. Fishing is closed here today.', varies: 'Some stretches are open today and some are closed. Find your stretch below.', check: 'Probably, but check first.', outside: 'This app does not cover this area.' };
+const ANSWER = { open: 'Yes, you can fish here today.', cr: 'Yes, but catch and release only: every trout goes back today.', closed: 'No. Fishing is closed here today.', varies: 'Some stretches are open today and some are closed. Find your stretch below.', check: 'Probably, but check first.', outside: 'This app does not cover this area.' };
 function rows(p) {
   if (!p) return '';
   const v = x => Array.isArray(x) ? (x.length > 1 ? '<ul>' + x.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>' : esc(x[0])) : esc(x);
@@ -1711,7 +1728,7 @@ function renderPanel(w) {
     <div class="answer ${r.status}">${esc(ans)}</div>`;
   if (r.sections.length) {
     h += `<p class="lead">This ${w.kind === 'lake' ? 'lake' : 'river'} has different rules in different places. Find the stretch you are on:</p>` +
-      r.sections.map(s => `<div class="sec ${s.status}"><b><span class="dot"></span>${esc(s.label)}</b><div class="st">${s.status === 'open' ? 'Open now' : s.status === 'closed' ? 'Closed now' : 'Check first'}</div>${rows(s.plain && r.or ? Object.assign({ or: 1 }, s.plain) : s.plain)}${(s.notes || []).map(n => `<div class="note">${esc(n)}</div>`).join('')}</div>`).join('');
+      r.sections.map(s => `<div class="sec ${s.status}"><b><span class="dot"></span>${esc(s.label)}</b><div class="st">${s.status === 'open' ? 'Open now' : s.status === 'cr' ? 'Open now: catch and release only' : s.status === 'closed' ? 'Closed now' : 'Check first'}</div>${rows(s.plain && r.or ? Object.assign({ or: 1 }, s.plain) : s.plain)}${(s.notes || []).map(n => `<div class="note">${esc(n)}</div>`).join('')}</div>`).join('');
   } else {
     h += rows(r.or && r.plain ? Object.assign({ or: 1 }, r.plain) : r.plain);
   }
@@ -1774,7 +1791,7 @@ function nearest(p) {
   }
   return best ? { w: best, d: bd, i: bpi } : null;
 }
-const SAY = { open: 'OPEN for fishing', closed: 'CLOSED to fishing', varies: 'Open in some stretches only', check: 'Check before fishing', outside: 'Not covered by this app' };
+const SAY = { open: 'OPEN for fishing', cr: 'CATCH & RELEASE only', closed: 'CLOSED to fishing', varies: 'Open in some stretches only', check: 'Check before fishing', outside: 'Not covered by this app' };
 let lastNear = null;
 function checkNear() {
   const btn = $('near');
