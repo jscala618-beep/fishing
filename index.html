@@ -1354,6 +1354,10 @@ function anadOfPart(part) {
   for (const q of pts) { const a = anadAt(q); if (a === 'u') unk = true; else if (a !== 'n') return a; }
   return unk ? 'u' : 'n';
 }
+function inLakeAt(q) {
+  for (const l of waters.values()) if (l.area && l.bb && q[0] >= l.bb[0] && q[0] <= l.bb[2] && q[1] >= l.bb[1] && q[1] <= l.bb[3] && l.parts.some(r => r.length > 2 && inPoly(q, r))) return true;
+  return false;
+}
 function partKeys(w) {
   if (w.kind !== 'stream' || !w.center || stateAt(w.center[0], w.center[1])) return null;
   if (!w.pk || w.pk.length !== w.parts.length) w.pk = w.parts.map(anadOfPart);
@@ -1398,8 +1402,9 @@ async function loadLowflow() {
 }
 function redrawAll() { for (const w of waters.values()) draw(w); lastNear = null; checkNear(); if (current && $('panel').classList.contains('open')) renderPanel(current); }
 const LAKES = "GNIS_NAME IS NOT NULL AND FTYPE IN (390,436)";
-const STREAMS = "GNIS_NAME IS NOT NULL AND FTYPE = 460";
-const RIVERS = "GNIS_NAME LIKE '%River%' AND FTYPE = 460";
+// 460 stream/river, 558 artificial path (the center line of wide rivers like the Sacramento, and through lakes), 334 connector
+const STREAMS = "GNIS_NAME IS NOT NULL AND FTYPE IN (460,558,334)";
+const RIVERS = STREAMS; // the small-scale layer already holds only the larger rivers and creeks
 function ingestNHD(feats, kind, big) {
   for (const f of feats) {
     const p = f.properties || {}, name = pick(p, 'gnis_name'), g = f.geometry;
@@ -1417,8 +1422,9 @@ function ingestNHD(feats, kind, big) {
     const flip = ring => ring.map(c => [c[1], c[0]]);
     if (g.type === 'Polygon') w.parts.push(flip(g.coordinates[0]));
     else if (g.type === 'MultiPolygon') for (const poly of g.coordinates) w.parts.push(flip(poly[0]));
-    else if (g.type === 'LineString') w.parts.push(flip(g.coordinates));
-    else if (g.type === 'MultiLineString') for (const l of g.coordinates) w.parts.push(flip(l));
+    const ft = pick(p, 'ftype'), ap = ft == 558 || ft === 'ArtificialPath';
+    if (g.type === 'LineString') { if (ap) (w.ap = w.ap || new Set()).add(w.parts.length); w.parts.push(flip(g.coordinates)); }
+    else if (g.type === 'MultiLineString') for (const l of g.coordinates) { if (ap) (w.ap = w.ap || new Set()).add(w.parts.length); w.parts.push(flip(l)); }
     w.dirty = true;
   }
   for (const w of waters.values()) if (w.dirty) { w.center = centerOf(w); w.bb = bboxOf(w); }
@@ -1535,6 +1541,7 @@ function draw(w) {
   const here = hereKey === w.key, out = ringAt && w.center && meters(ringAt, w.center) > RADIUS_M, dim = false;
   const g = L.featureGroup();
   w.parts.forEach((p, i) => {
+    if (w.ap && w.ap.has(i) && inLakeAt(p[p.length >> 1])) return;
     const c = out ? '#8aa0aa' : COLORS[(w.gres ? w.gres[pk[i]] : w.res).status];
     if (w.area) {
       if (here) L.polygon(p, { color: '#10232c', weight: 7, fill: false, opacity: .9 }).addTo(g);
@@ -1786,6 +1793,7 @@ function nearest(p) {
     for (let pi = 0; pi < w.parts.length; pi++) {
     const part = w.parts[pi];
     if (w.area && part.length > 2 && inPoly(p, part)) return { w, d: 0, i: pi };
+    if (w.ap && w.ap.has(pi) && inLakeAt(part[part.length >> 1])) continue;
     for (let i = 1; i < part.length; i++) { const d = distToSeg(p, part[i - 1], part[i]); if (d < bd) { bd = d; best = w; bpi = pi; } }
     }
   }
