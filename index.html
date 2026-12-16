@@ -2216,78 +2216,140 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // spec: depth (0.2 slim – 0.6 deep), tail ('fork'|'deep'|'square'|'round'|'shark'), back/belly/fin colours,
 // dorsal ('one'|'spiny'|'long'), adipose (true/false/'clipped'), jaw ('short'|'long'), barbels, marks[], points[]
 function fishSVG(f, big) {
-  const W = 360, H = 150, cy = 72, hd = f.depth * H / 2, pd = Math.max(hd * 0.3, 7);
+  const W = 360, H = 150, cy = 74, id = 'f' + f.id + (big ? 'b' : 's');
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const id = 'f' + f.id;
-  const top = y => cy - hd * y, bot = y => cy + hd * y;
-  const body = `M22,${cy} C34,${top(0.95)} 105,${top(1)} 160,${top(1)} C215,${top(1)} 245,${cy - pd - 4} 266,${cy - pd} L266,${cy + pd} C245,${cy + pd + 6} 212,${bot(0.95)} 160,${bot(0.95)} C100,${bot(0.95)} 36,${bot(0.75)} 22,${cy} Z`;
-  let tail;
-  const tx = 266;
-  if (f.tail === 'fork') tail = `M${tx},${cy - pd} L334,${cy - pd - 26} L316,${cy} L334,${cy + pd + 26} L${tx},${cy + pd} Z`;
-  else if (f.tail === 'deep') tail = `M${tx},${cy - pd} L340,${cy - pd - 34} L300,${cy} L340,${cy + pd + 34} L${tx},${cy + pd} Z`;
-  else if (f.tail === 'square') tail = `M${tx},${cy - pd} L328,${cy - pd - 20} L330,${cy + pd + 20} L${tx},${cy + pd} Z`;
-  else if (f.tail === 'round') tail = `M${tx},${cy - pd} C312,${cy - pd - 22} 336,${cy - 8} 334,${cy} C336,${cy + 8} 312,${cy + pd + 22} ${tx},${cy + pd} Z`;
-  else tail = `M${tx},${cy - pd} L346,${cy - pd - 40} L318,${cy - 2} L322,${cy + pd + 10} L${tx},${cy + pd} Z`; // shark-like
-  const fc = f.fin || f.back;
-  let fins = '';
-  // dorsal fin(s)
-  if (f.dorsal === 'spiny') fins += `<path d="M108,${top(0.98)} L118,${top(1) - 26} L132,${top(1) - 22} L146,${top(1) - 20} L158,${top(0.99)} Z M160,${top(0.99)} L172,${top(1) - 24} L196,${top(1) - 20} L208,${top(0.9)} Z" fill="${fc}" opacity=".9"/>`;
-  else if (f.dorsal === 'long') fins += `<path d="M110,${top(0.99)} L124,${top(1) - 24} L210,${top(0.95) - 10} L222,${top(0.82)} Z" fill="${fc}" opacity=".9"/>`;
-  else if (f.dorsal === 'low') fins += `<path d="M186,${top(0.92)} L198,${top(0.9) - 16} L214,${top(0.8)} Z" fill="${fc}"/>`;
-  else fins += `<path d="M132,${top(0.99)} L146,${top(1) - 30} L180,${top(1) - 18} L184,${top(0.98)} Z" fill="${fc}" opacity=".9"/>`;
-  // adipose fin: small fleshy fin on the back near the tail
-  if (f.adipose === true) fins += `<path d="M222,${top(0.62)} Q232,${top(0.62) - 12} 240,${top(0.56)} Z" fill="${fc}"/>`;
-  if (f.adipose === 'clipped') fins += `<path d="M222,${top(0.62)} Q232,${top(0.62) - 12} 240,${top(0.56)}" fill="none" stroke="#555" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M224,${top(0.6)} Q232,${top(0.6) - 3} 240,${top(0.56)}" stroke="#c0392b" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-  // lower fins
-  fins += `<path d="M62,${cy + 6} L96,${cy + hd * 0.55} L80,${cy + 4} Z" fill="${f.lowfin || fc}" opacity=".9"/>`;
-  fins += `<path d="M142,${bot(0.92)} L160,${bot(0.92) + 20} L170,${bot(0.9)} Z" fill="${f.lowfin || fc}"/>`;
-  fins += f.dorsal === 'long' || f.analLong ? `<path d="M196,${bot(0.88)} L208,${bot(0.88) + 20} L246,${cy + pd + 6} L240,${cy + pd} Z" fill="${f.lowfin || fc}"/>`
-                                           : `<path d="M206,${bot(0.82)} L218,${bot(0.82) + 18} L234,${bot(0.7)} Z" fill="${f.lowfin || fc}"/>`;
-  if (f.whiteEdge) fins += `<path d="M142,${bot(0.92)} L160,${bot(0.92) + 20}" stroke="#fff" stroke-width="3"/><path d="M206,${bot(0.82)} L218,${bot(0.82) + 18}" stroke="#fff" stroke-width="3"/><path d="M62,${cy + 6} L96,${cy + hd * 0.55}" stroke="#fff" stroke-width="3"/>`;
-  // markings, clipped to the body (and tail where noted)
-  let mk = '', tailmk = '';
+  const kind = f.barbels && f.jaw === 'under' ? 'sturg' : f.barbels ? 'cat' : f.dorsal === 'spiny' ? 'perch' : f.dorsal === 'long' ? 'deep' : 'trout';
+  const hd = Math.min(f.depth * H / 2 * 1.22, 50), pd = Math.max(hd * (kind === 'sturg' ? 0.22 : 0.3), 6.5);
+  const nx = kind === 'sturg' ? 8 : 16, px = 266, mx = nx + (px - nx) * (kind === 'perch' || kind === 'deep' ? 0.4 : 0.36);
+  const noseY = cy + (kind === 'sturg' ? 7 : kind === 'cat' ? 3 : kind === 'perch' ? 1 : -1);
+  // body outline: smooth profile with a tapered tail stem
+  const topY = x => x >= mx ? cy - (hd - (hd - pd) * Math.pow((x - mx) / (px - mx), 1.35)) : noseY - (noseY - (cy - hd)) * Math.sin(Math.PI / 2 * Math.pow((x - nx) / (mx - nx), 0.7));
+  const botY = x => x >= mx ? cy + (hd * 0.92 - (hd * 0.92 - pd) * Math.pow((x - mx) / (px - mx), 1.2)) : noseY + 3 + (cy + hd * 0.92 - noseY - 3) * Math.sin(Math.PI / 2 * Math.pow((x - nx) / (mx - nx), 0.85));
+  const outline = [];
+  for (let x = nx; x <= px; x += 4) outline.push([x, topY(x)]);
+  for (let x = px; x >= nx; x -= 4) outline.push([x, botY(x)]);
+  const body = 'M' + outline.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('L') + 'Z';
+  const fc = f.fin || f.back, lf = f.lowfin || fc;
+  const rays = (x0, y0, pts, col) => pts.map(q => `<path d="M${x0},${y0} L${q[0].toFixed(1)},${q[1].toFixed(1)}" stroke="${col || 'rgba(0,0,0,.28)'}" stroke-width=".7"/>`).join('');
+  const along = (d, n) => { const o = []; for (let i = 0; i <= n; i++) o.push(d(i / n)); return o; };
+  // tail fin
+  const tx = px - 2, ty0 = cy - pd, ty1 = cy + pd;
+  let tail, tailPts;
+  if (f.tail === 'fork' || f.tail === 'deep') {
+    const L = f.tail === 'deep' ? 66 : 58, S = f.tail === 'deep' ? 36 : 27, N = f.tail === 'deep' ? 30 : 42;
+    tail = `M${tx},${ty0} C${tx + 18},${ty0 - 6} ${tx + L - 22},${ty0 - S + 4} ${tx + L},${ty0 - S} Q${tx + N + 6},${cy - 8} ${tx + N},${cy} Q${tx + N + 6},${cy + 8} ${tx + L},${ty1 + S} C${tx + L - 22},${ty1 + S - 4} ${tx + 18},${ty1 + 6} ${tx},${ty1} Z`;
+    tailPts = along(t => t < .5 ? [tx + L - (L - N) * t * 2, ty0 - S + (S + pd) * t * 2] : [tx + N + (L - N) * (t - .5) * 2, cy + (S + pd) * (t - .5) * 2], 12);
+  } else if (f.tail === 'shark') {
+    tail = `M${tx},${ty0} C${tx + 30},${ty0 - 8} ${tx + 64},${ty0 - 30} ${tx + 86},${ty0 - 40} C${tx + 70},${cy - 6} ${tx + 52},${cy + 4} ${tx + 38},${ty1 + 14} C${tx + 24},${ty1 + 10} ${tx + 10},${ty1 + 3} ${tx},${ty1} Z`;
+    tailPts = along(t => [tx + 86 - 48 * t, ty0 - 40 + (40 + pd + 14) * t], 10);
+  } else if (f.tail === 'round') {
+    tail = `M${tx},${ty0} C${tx + 24},${ty0 - 20} ${tx + 56},${cy - 16} ${tx + 56},${cy} C${tx + 56},${cy + 16} ${tx + 24},${ty1 + 20} ${tx},${ty1} Z`;
+    tailPts = along(t => [tx + 54 * Math.sin(Math.PI * t) + 2, ty0 - 14 + (2 * pd + 28) * t], 12);
+  } else { // square / slightly notched
+    tail = `M${tx},${ty0} C${tx + 16},${ty0 - 8} ${tx + 40},${ty0 - 22} ${tx + 56},${ty0 - 25} Q${tx + 50},${cy} ${tx + 56},${ty1 + 25} C${tx + 40},${ty1 + 22} ${tx + 16},${ty1 + 8} ${tx},${ty1} Z`;
+    tailPts = along(t => [tx + 56 - 6 * Math.sin(Math.PI * t), ty0 - 25 + (2 * pd + 50) * t], 12);
+  }
+  const tailRays = rays(tx - 4, cy, tailPts);
+  // fins behind the body
+  let back = '';
+  const finPath = (x0, x1, h, up, rk, col, op) => {
+    const y0 = up ? topY(x0) + 2 : botY(x0) - 2, y1 = up ? topY(x1) + 2 : botY(x1) - 2, s = up ? -1 : 1;
+    const tip = [x0 + (x1 - x0) * (rk || 0.25), (y0 + y1) / 2 + s * h];
+    const d = `M${x0},${y0} Q${x0 + 2},${tip[1] - s * h * 0.2} ${tip[0]},${tip[1]} Q${x1 - (x1 - x0) * 0.15},${(y0 + y1) / 2 + s * h * 0.45} ${x1},${y1} Z`;
+    const pts = along(t => [tip[0] + (x1 - tip[0]) * t, tip[1] + ((y1 + s * h * 0.15) - tip[1]) * t], 6).concat([[x0 + 3, tip[1] + s * -h * 0.1]]);
+    return `<path d="${d}" fill="url(#fin${id})" style="--fc:${col}" fill-opacity="${op || .88}"/>` + `<g clip-path="none">${rays((x0 + x1) / 2, (y0 + y1) / 2, pts)}</g>`;
+  };
+  const dX = kind === 'perch' ? mx - 30 : mx - 8;
+  if (f.dorsal === 'spiny') {
+    // spiny front part with spine tips, then a soft rear part
+    let d = `M${dX},${topY(dX) + 2}`, n = 9, x1 = mx + 34;
+    for (let i = 0; i <= n; i++) { const x = dX + (x1 - dX) * i / n, h = hd * (0.62 - 0.25 * Math.abs(i / n - 0.35)); d += ` L${x + 2},${topY(x) - h} L${x + 5},${topY(x + 5) - h * 0.55}`; }
+    d += ` L${x1},${topY(x1) + 2} Z`;
+    back += `<path d="${d}" fill="${fc}" fill-opacity=".82" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>`;
+    back += finPath(x1 - 2, x1 + 46, hd * 0.6, true, 0.3, fc);
+  } else if (f.dorsal === 'long') back += finPath(dX - 4, px - 58, hd * 0.55, true, 0.18, fc);
+  else if (f.dorsal === 'low') back += finPath(mx + 50, mx + 86, hd * 0.55, true, 0.3, fc);
+  else back += finPath(dX, dX + 40, hd * 0.75, true, 0.22, fc);
+  if (f.adipose === true) back += `<path d="M${px - 46},${topY(px - 46) + 2} Q${px - 40},${topY(px - 40) - 10} ${px - 30},${topY(px - 30) - 4} Q${px - 28},${topY(px - 28)} ${px - 30},${topY(px - 30) + 2} Z" fill="${fc}" fill-opacity=".9"/>`;
+  if (f.adipose === 'clipped') back += `<path d="M${px - 46},${topY(px - 46) + 2} Q${px - 40},${topY(px - 40) - 10} ${px - 30},${topY(px - 30) - 4}" fill="none" stroke="#666" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M${px - 45},${topY(px - 45)} Q${px - 38},${topY(px - 38) - 2} ${px - 31},${topY(px - 31)}" stroke="#c0392b" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  // anal fin
+  if (f.dorsal === 'long' || f.analLong) back += finPath(mx + 30, px - 40, hd * 0.55, false, 0.2, lf);
+  else back += finPath(px - 76, px - 46, hd * 0.66, false, 0.3, lf);
+  // pelvic fin
+  back += finPath(mx + 4, mx + 28, hd * 0.62, false, 0.35, lf);
+  // markings clipped to body
+  const gillX = nx + (mx - nx) * (kind === 'sturg' ? 0.5 : 0.68);
+  let mk = '', soft = '', tailmk = '';
   for (const m of f.marks || []) {
-    if (m.t === 'band') mk += `<rect x="${m.x0 || 30}" y="${cy + hd * m.y - hd * m.h / 2}" width="${(m.x1 || 266) - (m.x0 || 30)}" height="${hd * m.h}" fill="${m.c}" opacity="${m.o || 0.8}" rx="6"/>`;
-    if (m.t === 'stripes') for (let i = 0; i < m.n; i++) { const y = cy - hd * 0.75 + i * (hd * 1.45 / (m.n - 1)); mk += `<rect x="40" y="${y - 1.6}" width="226" height="3.2" fill="${m.c}" opacity=".85"/>`; }
-    if (m.t === 'bars') for (let i = 0; i < m.n; i++) { const x = (m.x0 || 70) + i * (((m.x1 || 250) - (m.x0 || 70)) / (m.n - 1)); mk += `<rect x="${x - (m.w || 6)}" y="${cy - hd}" width="${(m.w || 6) * 2}" height="${hd * 2}" fill="${m.c}" opacity="${m.o || 0.5}" rx="4"/>`; }
+    if (m.t === 'band') soft += `<rect x="${m.x0 || gillX - 10}" y="${cy + hd * m.y - hd * m.h / 2}" width="${(m.x1 || px) - (m.x0 || gillX - 10)}" height="${hd * m.h}" fill="${m.c}" opacity="${m.o || 0.8}" rx="${hd * m.h / 2}"/>`;
+    if (m.t === 'stripes') for (let i = 0; i < m.n; i++) { const y = cy - hd * 0.72 + i * (hd * 1.42 / (m.n - 1)); mk += `<path d="M${gillX},${y} Q${(gillX + px) / 2},${y + (y - cy) * 0.06} ${px},${cy + (y - cy) * 0.3}" stroke="${m.c}" stroke-width="${1.4 + (i % 2) * 0.6}" fill="none" opacity=".72"/>`; }
+    if (m.t === 'bars') for (let i = 0; i < m.n; i++) { const x = (m.x0 || 70) + i * (((m.x1 || 250) - (m.x0 || 70)) / (m.n - 1)); soft += `<ellipse cx="${x}" cy="${cy - hd * 0.1}" rx="${(m.w || 6) * 1.1}" ry="${hd * 0.95}" fill="${m.c}" opacity="${m.o || 0.5}"/>`; }
     if (m.t === 'spots' || m.t === 'halo') {
       for (let i = 0; i < m.n; i++) {
-        const x = (m.x0 || 40) + rnd() * ((m.x1 || 262) - (m.x0 || 40)), y = cy + hd * ((m.y0 ?? -0.9) + rnd() * ((m.y1 ?? 0.2) - (m.y0 ?? -0.9))), r = (m.r || 2.2) * (0.7 + rnd() * 0.6);
-        if (m.t === 'halo') mk += `<circle cx="${x}" cy="${y}" r="${r + 2.2}" fill="${m.ring || '#f3e3b0'}"/>`;
-        mk += `<circle cx="${x}" cy="${y}" r="${r}" fill="${m.c2 && rnd() < 0.3 ? m.c2 : m.c}"/>`;
+        const x = (m.x0 || 40) + rnd() * ((m.x1 || 262) - (m.x0 || 40)), y = cy + hd * ((m.y0 ?? -0.9) + rnd() * ((m.y1 ?? 0.2) - (m.y0 ?? -0.9))), r = (m.r || 2.2) * (0.55 + rnd() * 0.7);
+        if (m.t === 'halo') mk += `<circle cx="${x}" cy="${y}" r="${r + 2}" fill="${m.ring || '#f3e3b0'}" opacity=".75"/>`;
+        mk += `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * (0.75 + rnd() * 0.3)}" fill="${m.c2 && rnd() < 0.3 ? m.c2 : m.c}" opacity=".92"/>`;
       }
     }
-    if (m.t === 'tailspots') for (let i = 0; i < m.n; i++) { const up = m.upperOnly ? true : rnd() < 0.5; const x = 274 + rnd() * 48, y = up ? cy - pd - rnd() * 22 : cy + pd + rnd() * 22; tailmk += `<circle cx="${x}" cy="${y}" r="${m.r || 2}" fill="${m.c}"/>`; }
-    if (m.t === 'worms') for (let i = 0; i < m.n; i++) { const x = 50 + rnd() * 200, y = cy - hd * (0.3 + rnd() * 0.6); mk += `<path d="M${x},${y} q6,-6 12,0 t12,0" stroke="${m.c}" stroke-width="2.4" fill="none" opacity=".9"/>`; }
-    if (m.t === 'parr') for (let i = 0; i < m.n; i++) { const x = 70 + i * (180 / (m.n - 1)); mk += `<ellipse cx="${x}" cy="${cy + 4}" rx="7" ry="${hd * 0.32}" fill="${m.c}" opacity=".55"/>`; }
-    if (m.t === 'scutes') for (const yy of [-0.8, 0.05, 0.75]) for (let x = 48; x < 258; x += 15) mk += `<path d="M${x},${cy + hd * yy} l5,-4 l5,4 l-5,4 Z" fill="${m.c}"/>`;
-    if (m.t === 'scales') for (let x = 60; x < 258; x += 14) for (let y = cy - hd * 0.8; y < cy + hd * 0.85; y += 12) mk += `<path d="M${x},${y} a7,7 0 0 1 0,12" stroke="${m.c}" stroke-width="1.2" fill="none" opacity=".7"/>`;
-    if (m.t === 'slash') mk += `<path d="M30,${cy + 10} Q44,${cy + 18} 60,${cy + 16}" stroke="${m.c}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-    if (m.t === 'ear') mk += `<ellipse cx="72" cy="${cy - 6}" rx="7" ry="6" fill="${m.c}"/>`;
-    if (m.t === 'shoulder') for (let i = 0; i < m.n; i++) mk += `<circle cx="${74 + i * 16}" cy="${cy - hd * 0.35 + (i % 2) * 6}" r="4" fill="${m.c}"/>`;
-    if (m.t === 'belly') mk += `<rect x="40" y="${cy + hd * 0.35}" width="220" height="${hd * 0.7}" fill="${m.c}" opacity=".75"/>`;
-    if (m.t === 'gill') mk += `<path d="M64,${top(0.75)} Q74,${cy} 64,${bot(0.6)}" stroke="${m.c}" stroke-width="3" fill="none"/>`;
+    if (m.t === 'tailspots') for (let i = 0; i < m.n; i++) { const up = m.upperOnly ? true : rnd() < 0.5; const x = tx + 6 + rnd() * 44, y = up ? cy - 2 - rnd() * (pd + 22) : cy + 2 + rnd() * (pd + 22); tailmk += `<circle cx="${x}" cy="${y}" r="${(m.r || 2) * (0.6 + rnd() * 0.6)}" fill="${m.c}" opacity=".9"/>`; }
+    if (m.t === 'worms') for (let i = 0; i < m.n * 2; i++) { const x = gillX + rnd() * (px - gillX - 10), y = cy - hd * (0.2 + rnd() * 0.75); mk += `<path d="M${x},${y} q3,-${2 + rnd() * 3} 6,0 t6,0 t6,0" stroke="${m.c}" stroke-width="1.15" fill="none" opacity=".7"/>`; }
+    if (m.t === 'parr') for (let i = 0; i < m.n; i++) { const x = gillX + 10 + i * ((px - gillX - 40) / (m.n - 1)); soft += `<ellipse cx="${x}" cy="${cy + 2}" rx="5.5" ry="${hd * 0.3}" fill="${m.c}" opacity=".55"/>`; }
+    if (m.t === 'scutes') for (const yy of [-0.82, 0.02, 0.7]) for (let x = gillX + 6; x < px - 4; x += 13) { const y = yy < -0.5 ? topY(x) + 3 : cy + hd * yy; mk += `<path d="M${x},${y} l5,-3.5 l5,3.5 l-5,3.5 Z" fill="${m.c}" stroke="rgba(0,0,0,.3)" stroke-width=".5"/>`; }
+    if (m.t === 'scales') for (let x = gillX + 4; x < px; x += 10) for (let y = cy - hd; y < cy + hd; y += 8) mk += `<path d="M${x + ((y / 8) % 2) * 5},${y} a6,5 0 0 1 0,9" stroke="${m.c}" stroke-width=".9" fill="none" opacity=".55"/>`;
+    if (m.t === 'slash') mk += `<path d="M${nx + 14},${botY(nx + 14) - 2} Q${nx + 26},${botY(nx + 26) + 1} ${nx + 40},${botY(nx + 40) - 2}" stroke="${m.c}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>`;
+    if (m.t === 'ear') mk += `<ellipse cx="${gillX + 2}" cy="${cy - hd * 0.12}" rx="7" ry="5.5" fill="${m.c}"/>`;
+    if (m.t === 'shoulder') for (let i = 0; i < m.n; i++) mk += `<circle cx="${gillX + 10 + i * 15}" cy="${cy - hd * 0.32 + (i % 2) * 5}" r="${i ? 3 : 4.6}" fill="${m.c}" opacity=".85"/>`;
+    if (m.t === 'belly') soft += `<rect x="${nx + 10}" y="${cy + hd * 0.3}" width="${px - nx - 60}" height="${hd * 0.7}" fill="${m.c}" opacity=".6"/>`;
   }
-  if (f.gillLine !== false) mk += `<path d="M66,${top(0.7)} Q76,${cy} 66,${bot(0.6)}" stroke="rgba(0,0,0,.35)" stroke-width="1.6" fill="none"/>`;
-  // head details
-  const ex = f.eyeX || 48, ey = cy - hd * 0.32;
-  let head = `<circle cx="${ex}" cy="${ey}" r="${f.eyeR || 5.5}" fill="#fff"/><circle cx="${ex + 1}" cy="${ey}" r="${(f.eyeR || 5.5) * 0.55}" fill="${f.eyeC || '#111'}"/>`;
-  const jawEnd = f.jaw === 'long' ? ex + 16 : f.jaw === 'under' ? 34 : ex - 2;
-  head += f.jaw === 'under' ? `<path d="M30,${cy + 10} L46,${cy + 10}" stroke="#333" stroke-width="2.4"/>` : `<path d="M22,${cy + 1} Q${(22 + jawEnd) / 2},${cy + 6} ${jawEnd},${cy + 4}" stroke="#333" stroke-width="2" fill="none"/>`;
-  if (f.barbels) head += f.jaw === 'under' ? `<path d="M26,${cy + 4} l-4,10 M32,${cy + 5} l-2,11 M38,${cy + 5} l0,11 M44,${cy + 4} l2,10" stroke="#444" stroke-width="1.6"/>`
-                                           : `<path d="M24,${cy - 2} q-14,-8 -18,-18 M26,${cy + 3} q-12,10 -18,20 M30,${cy + 6} q-6,10 -8,18" stroke="#444" stroke-width="1.8" fill="none"/>`;
-  if (f.gums) head += `<path d="M26,${cy + 3} l10,2" stroke="${f.gums}" stroke-width="3"/>`;
-  // numbered points that match the "how to tell" list
+  // scale texture and lateral line (not on catfish or sturgeon, which have no scales)
+  const scaled = kind !== 'cat' && kind !== 'sturg';
+  const lat = `M${gillX + 4},${cy - hd * 0.18} Q${mx + 30},${cy - hd * 0.12} ${px},${cy - 1}`;
+  // head: gill cover, eye, mouth
+  const ex = kind === 'sturg' ? nx + 34 : nx + (gillX - nx) * 0.4, ey = kind === 'sturg' ? cy - hd * 0.35 : cy - hd * (kind === 'cat' ? 0.15 : 0.3), er = f.eyeR || (kind === 'sturg' ? 3.5 : kind === 'cat' ? 3.6 : Math.max(4.4, hd * 0.17));
+  let head = `<path d="M${gillX},${topY(gillX) + 5} C${gillX + 9},${cy - hd * 0.3} ${gillX + 9},${cy + hd * 0.3} ${gillX - 3},${botY(gillX) - 4}" stroke="rgba(0,0,0,.4)" stroke-width="1.3" fill="none"/>`;
+  head += `<path d="M${gillX - 10},${topY(gillX - 10) + 9} C${gillX - 3},${cy - hd * 0.1} ${gillX - 3},${cy + hd * 0.25} ${gillX - 12},${botY(gillX - 12) - 6}" stroke="rgba(0,0,0,.18)" stroke-width="1" fill="none"/>`;
+  head += `<circle cx="${ex}" cy="${ey}" r="${er + 1.2}" fill="rgba(0,0,0,.25)"/><circle cx="${ex}" cy="${ey}" r="${er}" fill="${f.eyeC ? f.eyeC : kind === 'perch' ? '#b58b2a' : '#c9b37a'}"/><circle cx="${ex + er * 0.12}" cy="${ey}" r="${er * 0.62}" fill="#0d0d0d"/><circle cx="${ex - er * 0.28}" cy="${ey - er * 0.32}" r="${er * 0.22}" fill="#fff" opacity=".85"/>`;
+  if (kind === 'sturg') head += `<path d="M${nx + 18},${botY(nx + 18) - 1} q6,3 12,0" stroke="#333" stroke-width="1.6" fill="none"/>`;
+  else {
+    const jawEnd = f.jaw === 'long' ? ex + er + 4 : f.jaw === 'short' ? ex - 1 : ex - er * 0.3, jy = noseY + (kind === 'perch' ? 4 : 3);
+    head += `<path d="M${nx + 1},${noseY + 1} Q${(nx + jawEnd) / 2},${jy + 3} ${jawEnd},${jy + 1}" stroke="rgba(30,20,10,.7)" stroke-width="1.5" fill="none"/>`;
+    if (f.jaw === 'long' || kind === 'trout') head += `<path d="M${jawEnd - 14},${jy - 2} Q${jawEnd - 6},${jy - 3} ${jawEnd},${jy + 1}" stroke="rgba(0,0,0,.25)" stroke-width="1" fill="none"/>`;
+  }
+  if (f.barbels) head += kind === 'sturg'
+    ? `<path d="M${nx + 6},${botY(nx + 6)} l-1,8 M${nx + 9},${botY(nx + 9)} l0,8 M${nx + 12},${botY(nx + 12)} l1,8 M${nx + 15},${botY(nx + 15)} l2,8" stroke="#555" stroke-width="1.1" stroke-linecap="round"/>`
+    : `<path d="M${nx + 4},${noseY - 2} q-10,-6 -14,-18 M${nx + 3},${noseY + 3} q-10,8 -15,18 M${nx + 8},${noseY + 6} q-4,9 -5,16 M${nx + 12},${noseY + 6} q-1,8 0,13" stroke="#3a3a3a" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  if (f.gums) head += `<path d="M${nx + 3},${noseY + 2.5} l9,1.5" stroke="${f.gums}" stroke-width="2.5" stroke-linecap="round"/>`;
+  // pectoral fin, over the body
+  const pX = gillX + 4, pY = cy + hd * 0.32;
+  const pect = `<path d="M${pX},${pY - 3} Q${pX + 16},${pY + 2} ${pX + 30},${pY + hd * 0.42} Q${pX + 12},${pY + hd * 0.3} ${pX - 1},${pY + 4} Z" fill="${lf}" fill-opacity=".55" stroke="rgba(0,0,0,.12)" stroke-width=".5"/>` + rays(pX, pY, along(t => [pX + 30 - 18 * t, pY + hd * 0.42 - hd * 0.3 * t], 5), 'rgba(0,0,0,.15)');
+  const white = f.whiteEdge ? `<path d="M${mx + 8},${botY(mx + 8)} l3,${hd * 0.45}" stroke="#fff" stroke-width="2.4"/><path d="M${px - 72},${botY(px - 72)} l4,${hd * 0.5}" stroke="#fff" stroke-width="2.4"/>` : '';
   let pts = '';
-  (f.points || []).forEach((p, i) => { pts += `<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="#0b4f6c" stroke="#fff" stroke-width="2"/><text x="${p[0]}" y="${p[1] + 4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Barlow,sans-serif">${i + 1}</text>`; });
+  if (big) (f.points || []).forEach((q, i) => { pts += `<circle cx="${q[0]}" cy="${q[1]}" r="9" fill="#0b4f6c" stroke="#fff" stroke-width="2"/><text x="${q[0]}" y="${q[1] + 4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Barlow,sans-serif">${i + 1}</text>`; });
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Drawing of a ${esc(f.name)}" ${big ? '' : 'class="mini"'}>
-    <defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f.back}"/><stop offset=".55" stop-color="${f.side || f.back}"/><stop offset="1" stop-color="${f.belly}"/></linearGradient>
-    <clipPath id="c${id}"><path d="${body}"/></clipPath><clipPath id="t${id}"><path d="${tail}"/></clipPath></defs>
-    ${fins}<path d="${tail}" fill="${f.tailC || fc}"/><g clip-path="url(#t${id})">${tailmk}</g>
-    <path d="${body}" fill="url(#g${id})"/><g clip-path="url(#c${id})">${mk}</g>
-    <path d="${body}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>${head}${big ? pts : ''}</svg>`;
+  <defs>
+    <linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f.back}"/><stop offset=".45" stop-color="${f.side || f.back}"/><stop offset=".78" stop-color="${f.belly}"/><stop offset="1" stop-color="${f.belly}"/></linearGradient>
+    <linearGradient id="hi${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".22"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+    <radialGradient id="hd${id}" cx="${(nx + 8) / W}" cy=".5" r=".25"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fin${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${fc}" stop-opacity=".95"/><stop offset="1" stop-color="${fc}" stop-opacity=".7"/></linearGradient>
+    <pattern id="sc${id}" width="7" height="6" patternUnits="userSpaceOnUse"><path d="M0,6 a3.5,3.5 0 0 1 7,0" fill="none" stroke="#000" stroke-opacity=".09" stroke-width=".6"/></pattern>
+    <filter id="bl${id}" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
+    <filter id="sb${id}"><feGaussianBlur stdDeviation=".35"/></filter>
+    <clipPath id="c${id}"><path d="${body}"/></clipPath><clipPath id="t${id}"><path d="${tail}"/></clipPath>
+  </defs>
+  ${back}
+  <path d="${tail}" fill="${f.tailC || fc}" fill-opacity=".9"/><g clip-path="url(#t${id})">${tailRays}<g filter="url(#sb${id})">${tailmk}</g></g>
+  <path d="${body}" fill="url(#g${id})"/>
+  <g clip-path="url(#c${id})">
+    <g filter="url(#bl${id})">${soft}</g>
+    ${scaled ? `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#sc${id})"/>` : ''}
+    <g filter="url(#sb${id})">${mk}</g>
+    <path d="${body}" fill="url(#hi${id})"/>
+    ${scaled ? `<path d="${lat}" stroke="rgba(0,0,0,.25)" stroke-width=".8" fill="none" stroke-dasharray="${kind === 'trout' ? '2 1.5' : '0'}"/>` : ''}
+    ${head}
+  </g>
+  <path d="${body}" fill="none" stroke="rgba(0,0,0,.4)" stroke-width=".9"/>
+  ${pect}${white}${pts}</svg>`;
 }
-
 // ---------- species ----------
 const KEEP_TROUT = 'Counts as trout. How many you can keep depends on the water and the season: tap the water on the map to see.';
 const F = [
