@@ -1401,13 +1401,15 @@ async function loadLowflow() {
   }
 }
 function redrawAll() { for (const w of waters.values()) draw(w); lastNear = null; checkNear(); if (current && $('panel').classList.contains('open')) renderPanel(current); }
-const LAKES = "GNIS_NAME IS NOT NULL AND FTYPE IN (390,436)";
-// 460 stream/river, 558 artificial path (the center line of wide rivers like the Sacramento, and through lakes), 334 connector
-const STREAMS = "GNIS_NAME IS NOT NULL AND FTYPE IN (460,558,334)";
-const RIVERS = STREAMS; // the small-scale layer already holds only the larger rivers and creeks
+// FCODE works on every USGS layer (the zoomed-out layers store FTYPE as text, the detailed ones as numbers).
+// lakes 390xx, reservoirs 436xx; streams 460xx, artificial path 55800 (center line of wide rivers like the Sacramento), connector 33400
+const NAMED = "GNIS_NAME IS NOT NULL AND GNIS_NAME <> ' '";
+const LAKES = NAMED + " AND ((FCODE >= 39000 AND FCODE < 40000) OR (FCODE >= 43600 AND FCODE < 43700))";
+const STREAMS = NAMED + " AND ((FCODE >= 46000 AND FCODE < 46100) OR FCODE = 55800 OR FCODE = 33400)";
+const RIVERS = STREAMS; // the zoomed-out layer already holds only the larger rivers and creeks
 function ingestNHD(feats, kind, big) {
   for (const f of feats) {
-    const p = f.properties || {}, name = pick(p, 'gnis_name'), g = f.geometry;
+    const p = f.properties || {}, name = (pick(p, 'gnis_name') || '').trim(), g = f.geometry;
     if (!name || !g) continue;
     if (kind === 'lake' && GONE.test(name.trim())) continue; // removed with the Klamath dams
     const key = kind + ':' + name.toLowerCase() + ':' + (pick(p, 'gnis_id') || '');
@@ -1422,7 +1424,7 @@ function ingestNHD(feats, kind, big) {
     const flip = ring => ring.map(c => [c[1], c[0]]);
     if (g.type === 'Polygon') w.parts.push(flip(g.coordinates[0]));
     else if (g.type === 'MultiPolygon') for (const poly of g.coordinates) w.parts.push(flip(poly[0]));
-    const ft = pick(p, 'ftype'), ap = ft == 558 || ft === 'ArtificialPath';
+    const ft = pick(p, 'ftype'), ap = ft == 558 || ft === 'ArtificialPath' || pick(p, 'fcode') == 55800;
     if (g.type === 'LineString') { if (ap) (w.ap = w.ap || new Set()).add(w.parts.length); w.parts.push(flip(g.coordinates)); }
     else if (g.type === 'MultiLineString') for (const l of g.coordinates) { if (ap) (w.ap = w.ap || new Set()).add(w.parts.length); w.parts.push(flip(l)); }
     w.dirty = true;

@@ -5,13 +5,15 @@ in the last 120 days and stops on its own before GitHub's 6-hour limit."""
 import json, os, sys, time, urllib.parse, urllib.request, concurrent.futures as cf, datetime
 
 NHD = 'https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer'
-LAKES = "GNIS_NAME IS NOT NULL AND FTYPE IN (390,436)"
-STREAMS = "GNIS_NAME IS NOT NULL AND FTYPE IN (460,558,334)"
+# FCODE is a number on every USGS layer (FTYPE is text on these zoomed-out layers)
+NAMED = "GNIS_NAME IS NOT NULL AND GNIS_NAME <> ' '"
+LAKES = NAMED + " AND ((FCODE >= 39000 AND FCODE < 40000) OR (FCODE >= 43600 AND FCODE < 43700))"
+STREAMS = NAMED + " AND ((FCODE >= 46000 AND FCODE < 46100) OR FCODE = 55800 OR FCODE = 33400)"
 T, OFF = 0.25, 0.0005           # same squares and detail as the app
 OUT = 'water/s'
 MAX_AGE = 120 * 86400
 BUDGET = 5 * 3600               # stop starting new squares after 5 hours
-KEEP = ('gnis_name', 'gnis_id', 'ftype', 'permanent_identifier', 'objectid', 'comid')
+KEEP = ('gnis_name', 'gnis_id', 'ftype', 'fcode', 'permanent_identifier', 'objectid', 'comid')
 
 def state_at(lat, lon):          # same rough border as the app: None = California
     if lat > 42.0: return 'OR'
@@ -71,6 +73,7 @@ def fresh(xy):
     except Exception: return False
 
 def main():
+    sys.stdout.reconfigure(line_buffering=True)  # show progress live in the GitHub log
     os.makedirs(OUT, exist_ok=True)
     start = time.time()
     todo = [t for t in tiles() if not fresh(t)]
@@ -89,7 +92,9 @@ def main():
             f = next(cf.as_completed(list(futs)))
             t = futs.pop(f)
             try: path, a, b = f.result(); done += 1; print(path, a, 'lakes', b, 'streams')
-            except Exception as e: bad += 1; print('failed', t, e)
+            except Exception as e:
+                bad += 1; print('failed', t, e)
+                if bad >= 20 and done == 0: print('stopping: the first 20 squares all failed'); futs.clear(); break
             submit()
     names = sorted(n[:-5] for n in os.listdir(OUT) if n.endswith('.json') and n != 'index.json')
     with open(OUT + '/index.json', 'w') as fh:
