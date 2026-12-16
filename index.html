@@ -115,6 +115,9 @@ td:nth-child(2),td:nth-child(3){width:28%}
 .k.cr{background:var(--cr)}.here.cr{background:var(--cr)}.answer.cr{background:var(--cr)}.badge.cr{background:var(--cr)}
 .sec.cr{border-color:var(--cr)}.sec.cr .dot{background:var(--cr)}
 
+.stretch{margin:8px 0;padding:10px 12px;background:#eef4f6;border-left:4px solid #0b4f6c;border-radius:6px;font-size:17px}
+details.others{margin-top:14px}details.others summary{font-weight:700;cursor:pointer;padding:8px 0;font-size:17px}
+
 </style>
 </head>
 <body>
@@ -854,6 +857,193 @@ if (typeof module !== 'undefined' && module.exports) module.exports = api; else 
 
 </script>
 <script>
+/* River stretches: where each rule section of a river starts and ends, so the map can color the exact stretch.
+   Boundary points come from the National Bridge Inventory (bridgelookup.com), USGS GNIS stream mouths (topoquest),
+   CDFW response-plan site sheets and Bureau of Reclamation dam records. "Soft" points (lake inlets, mouths) are only
+   used to guess when a boundary is outside the loaded map. unc = how close (m) to a boundary we call it "too close to tell". */
+(function (root) {
+'use strict';
+const P = (lat, lon, unc, soft) => ({ p: [lat, lon], unc: unc || 150, soft: !!soft });
+const B = {
+  // Sacramento River (upper)
+  boxCanyon: P(41.27911, -122.32885, 250), scarlett: P(41.23029, -122.27916), sweetbriar: P(41.129944, -122.319658),
+  shastaDam: P(40.71861, -122.41889, 400),
+  // Sacramento River (lower)
+  keswick: P(40.61200, -122.44540, 80), keswick650: { from: 'keswick', m: 198 + 200, unc: 80 } /* 650 ft, plus 200 m because dam positions are only known to a few hundred feet: errs on the closed side */, hwy44: P(40.58586, -122.36954),
+  deschutes: P(40.46190, -122.24389), woodson: P(39.90917, -122.09222), hwy113: P(38.80250, -121.72000), sacMouth: P(38.06325, -121.85274, 3000, true),
+  // McCloud River
+  mccloudDam: P(41.13099, -122.07056, 250), ladybug: P(41.09377, -122.11417, 200), mccloudLake: P(40.93, -122.23, 4000, true),
+  // Pit River
+  pit3Dam: P(41.02167, -121.67583, 300), pit3Ph: P(40.9974, -121.7481, 300), pitLake: P(40.83, -122.02, 6000, true),
+  // Trinity River
+  tangleBlue: P(41.22626, -122.64502, 200), trinityDam: P(40.80098, -122.76336, 400),
+  lewistonDam: P(40.72500, -122.79611, 60), lewiston250: { from: 'lewistonDam', m: 76 + 250, unc: 60 } /* 250 ft, plus 250 m to stay on the closed side */, oldLewiston: P(40.70778, -122.80778),
+  cedarFlat: P(40.7890, -123.4530, 900), // Hwy 299 bridge at Cedar Flat: position known only to ~1 km
+  denny: P(40.86829, -123.51868), sfTrinity: P(40.88986, -123.60227, 250), weitchpec: P(41.18472, -123.70861, 400),
+  // Klamath River
+  orLine: P(41.997, -122.20, 3000, true), copcoRd: P(41.96380, -122.26151), lakeviewRd: P(41.93102, -122.44125),
+  i5Klamath: P(41.85597, -122.57157), hwy96Weitchpec: P(41.18652, -123.70477), klamathMouth: P(41.546, -124.08, 3000, true)
+};
+// [label exactly as in the rules, upstream boundary, downstream boundary, fixed status for map-only pieces]
+const S = {
+  'sacramento river': [
+    ['Box Canyon Dam to Scarlett Way bridge', 'boxCanyon', 'scarlett'],
+    ['Scarlett Way bridge to Sweetbriar bridge', 'scarlett', 'sweetbriar'],
+    ['Sweetbriar bridge to Shasta Lake', 'sweetbriar', 'shastaDam'],
+    ['Keswick Dam to 650 ft below', 'keswick', 'keswick650'],
+    ['650 ft below Keswick to Hwy 44 bridge (Redding)', 'keswick650', 'hwy44'],
+    ['Hwy 44 bridge to Deschutes Road bridge', 'hwy44', 'deschutes'],
+    ['Deschutes Road bridge to Woodson Bridge', 'deschutes', 'woodson'],
+    ['Woodson Bridge to Hwy 113 bridge (Knights Landing)', 'woodson', 'hwy113'],
+    ['Hwy 113 bridge to Carquinez Bridge', 'hwy113', 'sacMouth']
+  ],
+  'mccloud river': [
+    ['McCloud Dam to Ladybug Creek', 'mccloudDam', 'ladybug'],
+    ['Ladybug Creek to Shasta Lake', 'ladybug', 'mccloudLake']
+  ],
+  'pit river': [
+    ['Pit No. 3 (Britton Dam) to the powerhouse outlet', 'pit3Dam', 'pit3Ph'],
+    ['Pit No. 3 Powerhouse to Shasta Lake', 'pit3Ph', 'pitLake']
+  ],
+  'trinity river': [
+    ['Above Trinity Lake (Tangle Blue Creek to the lake)', 'tangleBlue', 'trinityDam'],
+    ['Lewiston Dam to 250 ft below', 'lewistonDam', 'lewiston250', 'closed'],
+    ['250 ft below Lewiston Dam to Old Lewiston Bridge', 'lewiston250', 'oldLewiston'],
+    ['Old Lewiston Bridge to Hwy 299 bridge at Cedar Flat', 'oldLewiston', 'cedarFlat'],
+    ['Cedar Flat to Denny Road bridge (Hawkins Bar)', 'cedarFlat', 'denny'],
+    ['Denny Road bridge to the South Fork Trinity', 'denny', 'sfTrinity'],
+    ['South Fork Trinity to the Klamath River', 'sfTrinity', 'weitchpec']
+  ],
+  'klamath river': [
+    ['Oregon line to Copco Road bridge', 'orLine', 'copcoRd'],
+    ['Copco Road bridge to Lakeview Road bridge', 'copcoRd', 'lakeviewRd'],
+    ['Lakeview Road bridge to I-5 bridge', 'lakeviewRd', 'i5Klamath'],
+    ['I-5 bridge to Hwy 96 bridge at Weitchpec (adult salmon quota status: call 800-564-6479)', 'i5Klamath', 'hwy96Weitchpec'],
+    ['Hwy 96 bridge at Weitchpec to the mouth', 'hwy96Weitchpec', 'klamathMouth']
+  ]
+};
+
+const R = 6371000, rad = Math.PI / 180;
+function dist(a, b) {
+  const x = (b[1] - a[1]) * rad * Math.cos((a[0] + b[0]) / 2 * rad), y = (b[0] - a[0]) * rad;
+  return Math.sqrt(x * x + y * y) * R;
+}
+const keyOf = q => q[0].toFixed(5) + ',' + q[1].toFixed(5);
+
+// parts: arrays of [lat,lon] digitized upstream -> downstream (USGS NHD). Returns per part an array of per-vertex keys:
+//  number = section index, -1 = not in any listed stretch, 'a:i,j' = too close to a boundary to tell (sections i and j)
+function classify(name, parts, opts) {
+  const secs = S[name.toLowerCase()];
+  if (!secs) return null;
+  opts = opts || {};
+  // ---- graph of the river: nodes are vertex positions, edges point downstream
+  const id = new Map(), pos = [], down = [], up = [];
+  const node = q => { const k = keyOf(q); let i = id.get(k); if (i === undefined) { i = pos.length; id.set(k, i); pos.push(q); down.push([]); up.push([]); } return i; };
+  const pv = parts.map(p => p.map(node));
+  for (const ids of pv) for (let i = 1; i < ids.length; i++) if (ids[i] !== ids[i - 1]) { down[ids[i - 1]].push(ids[i]); up[ids[i]].push(ids[i - 1]); }
+  // connected pieces (a gap in loaded map data splits the river into pieces)
+  const comp = new Array(pos.length).fill(-1); let nc = 0;
+  for (let s = 0; s < pos.length; s++) if (comp[s] < 0) {
+    const st = [s]; comp[s] = nc;
+    while (st.length) { const v = st.pop(); for (const w of down[v].concat(up[v])) if (comp[w] < 0) { comp[w] = nc; st.push(w); } }
+    nc++;
+  }
+  const bfs = (start, adj) => { const seen = new Set([start]), st = [start]; while (st.length) { const v = st.pop(); for (const w of adj[v]) if (!seen.has(w)) { seen.add(w); st.push(w); } } return seen; };
+  // ---- resolve each boundary in each connected piece
+  const res = {}; // name -> { pt, unc, byComp: Map(comp -> {node, down:Set, up:Set}) }
+  function resolve(bn) {
+    if (res[bn]) return res[bn];
+    const b = B[bn], out = { byComp: new Map(), unc: b.unc || 150 };
+    if (b.from) { // a point a set distance downstream of another boundary
+      const base = resolve(b.from); out.pt = base.pt;
+      for (const [c, r] of base.byComp) {
+        let v = r.node, left = b.m;
+        while (left > 0 && down[v].length) { const w = down[v][0]; left -= dist(pos[v], pos[w]); v = w; }
+        out.byComp.set(c, { node: v, down: bfs(v, down), up: bfs(v, up) });
+        out.pt = pos[v];
+      }
+    } else {
+      out.pt = b.p;
+      if (!b.soft) {
+        const tol = Math.max(400, b.unc * 1.5), best = new Map();
+        for (let i = 0; i < pos.length; i++) { const d = dist(pos[i], b.p); if (d <= tol && (!best.has(comp[i]) || d < best.get(comp[i])[1])) best.set(comp[i], [i, d]); }
+        for (const [c, [i]] of best) out.byComp.set(c, { node: i, down: bfs(i, down), up: bfs(i, up) });
+      }
+    }
+    return (res[bn] = out);
+  }
+  const SEC = secs.map(([label, a, b, fixed]) => ({ label, a: resolve(a), b: resolve(b), fixed }));
+  // listed stretches, plus the unlisted gaps between them (for example a reservoir and the river between two dams)
+  const CAND = SEC.map((s, i) => ({ a: s.a, b: s.b, i }));
+  for (let i = 0; i + 1 < SEC.length; i++) if (SEC[i].b !== SEC[i + 1].a) CAND.push({ a: SEC[i].b, b: SEC[i + 1].a, i: -1 });
+  const outside = opts.outside || (() => false);
+  // ---- section for one vertex
+  function sectionOf(v) {
+    const q = pos[v], c = comp[v];
+    const o = outside(q); if (o) return 'x:' + o;
+    // too close to a boundary to tell which side
+    for (let i = 0; i < SEC.length; i++) {
+      for (const [end, other] of [['a', i - 1], ['b', i + 1]]) {
+        const e = SEC[i][end];
+        if (!B[secs[i][end === 'a' ? 1 : 2]].soft && dist(q, e.pt) < e.unc) {
+          const j = other >= 0 && other < SEC.length && (end === 'a' ? SEC[other].b === e : SEC[other].a === e) ? other : -1;
+          return 'a:' + [i, j].join(',');
+        }
+      }
+    }
+    const sure = [], maybe = [];
+    CAND.forEach(s => {
+      const A = s.a.byComp.get(c), Bb = s.b.byComp.get(c);
+      const okA = A ? A.down.has(v) : null, okB = Bb ? Bb.up.has(v) : null;
+      if (okA === false || okB === false) return;
+      if (okA && okB) sure.push(s.i); else maybe.push(s);
+    });
+    if (sure.length) return sure[0];
+    if (!maybe.length) return -1;
+    // a boundary is outside the loaded map: pick the stretch (or unlisted gap) whose two ends this point sits between
+    let bi = -1, bs = Infinity;
+    for (const s of maybe) {
+      const a = s.a.pt, b = s.b.pt, L = dist(a, b), sc = (dist(a, q) + dist(q, b) - L) / Math.max(L, 1);
+      if (sc < bs) { bs = sc; bi = s.i; }
+    }
+    return bs < 0.6 ? bi : -1;
+  }
+  function nearKey(q) {
+    for (let i = 0; i < SEC.length; i++) for (const [end, other] of [['a', i - 1], ['b', i + 1]]) {
+      const e = SEC[i][end];
+      if (!B[secs[i][end === 'a' ? 1 : 2]].soft && dist(q, e.pt) < e.unc) {
+        const j = other >= 0 && other < SEC.length && (end === 'a' ? SEC[other].b === e : SEC[other].a === e) ? other : -1;
+        return 'a:' + [i, j].join(',');
+      }
+    }
+    return null;
+  }
+  return { labels: SEC.map(s => s.label), fixed: SEC.map(s => s.fixed || null), keys: pv.map(ids => ids.map(sectionOf)), nearKey };
+}
+// add points every ~40 m on river lines close to a rule boundary, so the color changes right at the bridge or dam
+function densify(name, parts) {
+  const secs = S[name.toLowerCase()]; if (!secs) return parts;
+  const pts = [];
+  for (const [, a, b] of secs) for (const n of [a, b]) { const x = B[n]; if (x && x.p && !x.soft) pts.push(x.p); }
+  return parts.map(p => {
+    const out = [p[0]];
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1], b = p[i], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], L = dist(a, b);
+      if (L > 40 && pts.some(q => dist(q, m) < 1500 + L / 2)) {
+        const n = Math.ceil(L / 40);
+        for (let k = 1; k < n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+      }
+      out.push(b);
+    }
+    return out;
+  });
+}
+const api = { classify, densify, has: name => !!S[String(name).toLowerCase()], _B: B, _S: S };
+if (typeof module !== 'undefined') module.exports = api; else root.Stretch = api;
+})(this);
+
+</script>
+<script>
 /* Oregon rules: Southwest and Southeast zones.
    Source: 2026 Oregon Sport Fishing Regulations (ODFW, eRegulations zone pages) and
    ODFW in-season regulation updates dated Nov 3, 2026. https://myodfw.com/articles/regulation-updates
@@ -1328,7 +1518,7 @@ function rangeTile(x, y) {
       }
       const v = { t: Date.now(), polys }; rangeTiles.set(k, v); cput(key, v);
     } catch (e) { if (hit) rangeTiles.set(k, hit); else rangeTiles.set(k, 'fail'); }
-    for (const w of waters.values()) if (w.kind === 'stream') { w.pk = null; w.dirty = true; }
+    for (const w of waters.values()) if (w.kind === 'stream') { w.pk = null; w.runs = null; w.dirty = true; }
   })();
   rangeTiles.set(k, p);
   return p;
@@ -1531,20 +1721,85 @@ function judge(w, cty, key) {
   if (!res.special && !res.trib) for (const a of w.alt) { const r2 = R.assess(a, w.kind, cty, date, opts); if (r2.special || r2.trib) { res = r2; res.name = w.name; break; } }
   return res;
 }
+// split a water into runs: same steelhead-range key and same river stretch
+function runsOf(w) {
+  const pk = partKeys(w);
+  const stKey = w.kind === 'stream' && window.Stretch && Stretch.has(w.name) ? w.parts.length : null;
+  const sig = w.parts.length + '|' + (pk ? pk.join() : '');
+  if (w.runs && w.runSig === sig) { // lakes may have loaded since: re-check which river lines run through a lake
+    if (w.ap) { const memo = {}; for (const r of w.runs) r.hide = r.part in memo ? memo[r.part] : (memo[r.part] = w.ap.has(r.part) && inLakeAt(w.parts[r.part][w.parts[r.part].length >> 1])); }
+    return w.runs;
+  }
+  let st = null;
+  let parts = w.parts;
+  if (stKey !== null) { parts = Stretch.densify(w.name, w.parts); st = Stretch.classify(w.name, parts, { outside: q => stateAt(q[0], q[1]) }); }
+  const runs = [];
+  parts.forEach((p, i) => {
+    const hide = !!(w.ap && w.ap.has(i) && inLakeAt(p[p.length >> 1]));
+    const a = pk ? pk[i] : '';
+    if (!st) { runs.push({ pts: p, k: (pk ? '|' + a : ''), hide, part: i }); return; }
+    const ks = st.keys[i];
+    let cur = [p[0]], ck = ks[0];
+    for (let j = 1; j < p.length; j++) {
+      if (ks[j] !== ck) { cur.push(p[j]); runs.push({ pts: cur, k: 's' + ck + '|' + a, hide, part: i }); cur = [p[j]]; ck = ks[j]; }
+      else cur.push(p[j]);
+    }
+    if (cur.length > 1) runs.push({ pts: cur, k: 's' + ck + '|' + a, hide, part: i });
+  });
+  w.st = st; w.runs = runs; w.runSig = sig;
+  return runs;
+}
+const GEN_LABEL = /^(Other parts|Rest of|Above McCloud)/;
+function pseudo(base, sec, extra) {
+  return Object.assign({}, base, { status: sec.status, headline: sec.summary, plain: sec.plain, lines: sec.lines || [], all: sec.all,
+    sections: [], stretch: sec.label, allSecs: base.sections, notes: (sec.notes || []).concat(extra ? [extra] : [], base.notes || []) });
+}
+function keyRes(w, cty, k, base) {
+  if (!k) return judge(w, cty);
+  const bar = k.indexOf('|'), sk = k.slice(0, bar), ak = k.slice(bar + 1);
+  const b = base[ak] || (base[ak] = ak === '' ? judge(w, cty) : judge(w, cty, ak));
+  if (!sk) return b;
+  const v = sk.slice(1);
+  if (v.startsWith('x:')) return { status: 'outside', state: v.slice(2), notes: [], sections: [] };
+  const unlisted = () => {
+    const gen = (b.sections || []).find(s => GEN_LABEL.test(s.label));
+    if (gen) return pseudo(b, gen);
+    const r = judge(Object.assign({}, w, { name: '~' }), cty, ak === '' ? undefined : ak);
+    return Object.assign(r, { stretch: 'A part of the ' + w.name + ' with no special rules', allSecs: b.sections,
+      notes: ['This part of the ' + w.name + ' is not inside any of its specially listed stretches, so the general rules apply.'].concat(r.notes || []) });
+  };
+  const one = i => {
+    if (i < 0) return unlisted();
+    const label = w.st.labels[i];
+    if (w.st.fixed[i] === 'closed') return Object.assign({}, b, { status: 'closed', headline: 'Closed to all fishing', sections: [], stretch: label, allSecs: b.sections,
+      plain: { keep: 'Nothing. No fishing is allowed right below the dam.', how: '', when: 'Closed all year.' }, notes: ['The map shows a little more than the closed distance as closed, because the exact dam position is only known to a few hundred feet.'].concat(b.notes || []) });
+    const sec = (b.sections || []).find(s => s.label === label);
+    return sec ? pseudo(b, sec) : b;
+  };
+  if (v.startsWith('a:')) { // right at a boundary: show both neighbors
+    const [i, j] = v.slice(2).split(',').map(Number), A = one(i), C = one(j);
+    const st = A.status === C.status ? A.status : R.combine([A.status, C.status]);
+    if (A.status === C.status) return Object.assign({}, A, { near: [A.stretch, C.stretch] });
+    return Object.assign({}, b, { status: st, headline: 'You are right at the line between two stretches with different rules', sections: [],
+      nearPair: [A, C], stretch: null, allSecs: b.sections });
+  }
+  return one(Number(v));
+}
 function draw(w) {
   if (w.layer) layer.removeLayer(w.layer);
-  const cty = w.county !== undefined ? w.county : viewCounty, pk = partKeys(w);
-  if (pk) { // streams: steelhead can reach some stretches and not others, so judge each stretch
-    w.gres = {};
-    for (const k of new Set(pk)) w.gres[k] = judge(w, cty, k);
-    const all = Object.values(w.gres), st = R.combine(all.map(r => r.status));
-    w.res = all.every(r => r.status === st) ? w.gres[pk[0]] : Object.assign({}, w.gres[pk[0]], { status: st, mixed: true });
-  } else { w.gres = null; w.res = judge(w, cty); }
+  const cty = w.county !== undefined ? w.county : viewCounty;
+  const runs = runsOf(w); // pieces of the water that share one set of rules
+  w.gres = {}; const base = {};
+  for (const r of runs) if (!(r.k in w.gres)) w.gres[r.k] = keyRes(w, cty, r.k, base);
+  const shown = runs.filter(r => !r.hide).map(r => w.gres[r.k]).filter(r => r.status !== 'outside');
+  const all = shown.length ? shown : Object.values(w.gres), st = R.combine(all.map(r => r.status));
+  w.res = all.every(r => r.status === st) ? all[0] : Object.assign({}, all[0], { status: st, mixed: true, stretch: null });
   const here = hereKey === w.key, out = ringAt && w.center && meters(ringAt, w.center) > RADIUS_M, dim = false;
   const g = L.featureGroup();
-  w.parts.forEach((p, i) => {
-    if (w.ap && w.ap.has(i) && inLakeAt(p[p.length >> 1])) return;
-    const c = out ? '#8aa0aa' : COLORS[(w.gres ? w.gres[pk[i]] : w.res).status];
+  runs.forEach(run => {
+    if (run.hide) return;
+    const p = run.pts;
+    const c = out ? '#8aa0aa' : COLORS[w.gres[run.k].status];
     if (w.area) {
       if (here) L.polygon(p, { color: '#10232c', weight: 7, fill: false, opacity: .9 }).addTo(g);
       L.polygon(p, { color: c, weight: here ? 4 : 2, fillColor: c, fillOpacity: here ? .55 : (dim ? .15 : .3), opacity: dim ? .5 : 1 }).addTo(g);
@@ -1720,15 +1975,23 @@ function countText() {
 let tmr; map.on('moveend', () => { clearTimeout(tmr); tmr = setTimeout(load, 400); });
 
 // ---------- panel ----------
-function partNear(w, p) {
+function runNear(w, p) {
   let bi = 0, bd = Infinity;
-  w.parts.forEach((part, i) => { for (let j = 1; j < part.length; j++) { const d = distToSeg(p, part[j - 1], part[j]); if (d < bd) { bd = d; bi = i; } } });
+  (w.runs || []).forEach((run, i) => { if (run.hide) return; const part = run.pts; for (let j = 1; j < part.length; j++) { const d = distToSeg(p, part[j - 1], part[j]); if (d < bd) { bd = d; bi = i; } } });
   return bi;
+}
+// right at a bridge or dam where rules change, say so instead of guessing a side
+function exactKey(w, q, k) {
+  if (!w.st || !k || k[0] !== 's') return k;
+  const nk = w.st.nearKey(q); if (!nk) return k;
+  const key = 's' + nk + k.slice(k.indexOf('|'));
+  if (!(key in w.gres)) w.gres[key] = keyRes(w, w.county !== undefined ? w.county : viewCounty, key, {});
+  return key;
 }
 const resFor = w => (w.gres && w.selKey != null && w.gres[w.selKey]) || w.res;
 async function openPanel(w, at, here) {
   w.hereTap = !!here || hereKey === w.key;
-  w.selKey = at && w.pk ? w.pk[partNear(w, [at.lat, at.lng])] : null;
+  w.selKey = at && w.runs && w.runs.length ? exactKey(w, [at.lat, at.lng], w.runs[runNear(w, [at.lat, at.lng])].k) : null;
   renderPanel(w);
   const p = at || L.latLng(centerOf(w));
   if (w.county === undefined) {
@@ -1737,6 +2000,7 @@ async function openPanel(w, at, here) {
   }
 }
 let current = null;
+const SECSAY = { open: 'Open now', cr: 'Open now: catch and release only', closed: 'Closed now', varies: 'Varies', check: 'Check first' };
 const ANSWER = { open: 'Yes, you can fish here today.', cr: 'Yes, but catch and release only: every trout goes back today.', closed: 'No. Fishing is closed here today.', varies: 'Some stretches are open today and some are closed. Find your stretch below.', check: 'Probably, but check first.', outside: 'This app does not cover this area.' };
 function rows(p) {
   if (!p) return '';
@@ -1745,8 +2009,8 @@ function rows(p) {
                       : [['What you can keep', p.keep], ['Salmon', p.salmon], ['How you can fish', p.how], ['When it is open', p.when]];
   return `<dl class="plain">${labels.filter(x => x[1] && (!Array.isArray(x[1]) || x[1].length)).map(x => `<dt>${x[0]}</dt><dd>${v(x[1])}</dd>`).join('')}</dl>`;
 }
-function renderOutside(w) {
-  const r = w.res, o = OTHER[r.state];
+function renderOutside(w, rr) {
+  const r = rr || w.res, o = OTHER[r.state];
   let links = '';
   if (o) for (let i = 0; i < o.length; i += 2) links += `<li><a href="${o[i + 1]}" target="_blank" rel="noopener">${esc(o[i])}</a></li>`;
   $('pbody').innerHTML = `${w.hereTap ? '<div class="youhere">● You are here</div>' : ''}
@@ -1760,19 +2024,24 @@ function renderOutside(w) {
 }
 function renderPanel(w) {
   current = w;
-  if (w.res.status === 'outside') return renderOutside(w);
   const r = resFor(w), isToday = date === today;
+  if (r.status === 'outside') return renderOutside(w, r);
   const ans = isToday ? ANSWER[r.status] : ANSWER[r.status].replace('today', 'on ' + date);
   let h = `${w.hereTap ? '<div class="youhere">● You are here</div>' : ''}
     <h2>${esc(w.name)}</h2>
     <div class="meta">${w.kind === 'lake' ? 'Lake or reservoir' : 'River or stream'}${r.or ? (r.countyGuess ? ' · Oregon (finding county…)' : ' · ' + esc(r.county) + ' County, Oregon') + ' · ' + esc(r.district) : (r.county ? ' · ' + esc(r.county) + ' County' : (w.county === undefined ? ' · finding county…' : ''))}</div>
     <div class="answer ${r.status}">${esc(ans)}</div>`;
+  if (r.stretch) h += `<div class="stretch">${w.hereTap ? 'Your stretch' : 'This stretch'}: <b>${esc(r.stretch)}</b>${r.near ? ' (you are near where it meets: ' + esc(r.near[1] || '') + '; same rules)' : ''}</div>`;
+  if (r.nearPair) h += `<p class="lead">You are within a short distance of where the rules change. Check which side of the boundary you are on:</p>` +
+    r.nearPair.map(x => `<div class="sec ${x.status}"><b><span class="dot"></span>${esc(x.stretch || '')}</b><div class="st">${SECSAY[x.status] || ''}</div>${rows(x.plain)}</div>`).join('');
   if (r.sections.length) {
     h += `<p class="lead">This ${w.kind === 'lake' ? 'lake' : 'river'} has different rules in different places. Find the stretch you are on:</p>` +
       r.sections.map(s => `<div class="sec ${s.status}"><b><span class="dot"></span>${esc(s.label)}</b><div class="st">${s.status === 'open' ? 'Open now' : s.status === 'cr' ? 'Open now: catch and release only' : s.status === 'closed' ? 'Closed now' : 'Check first'}</div>${rows(s.plain && r.or ? Object.assign({ or: 1 }, s.plain) : s.plain)}${(s.notes || []).map(n => `<div class="note">${esc(n)}</div>`).join('')}</div>`).join('');
   } else {
-    h += rows(r.or && r.plain ? Object.assign({ or: 1 }, r.plain) : r.plain);
+    if (!r.nearPair) h += rows(r.or && r.plain ? Object.assign({ or: 1 }, r.plain) : r.plain);
   }
+  if (r.allSecs && r.allSecs.length > 1) h += `<details class="others"><summary>Rules on the other stretches of the ${esc(w.name)}</summary>` +
+    r.allSecs.filter(s => s.label !== r.stretch).map(s => `<div class="sec ${s.status}"><b><span class="dot"></span>${esc(s.label)}</b><div class="st">${SECSAY[s.status] || ''}</div>${rows(s.plain)}</div>`).join('') + '</details>';
   if (r.trib) h += `<div class="sec ${r.trib.rule.status}"><b><span class="dot"></span>Creeks flowing into this lake have their own rules</b>${rows(r.trib.rule.plain)}</div>`;
   if (w.res.mixed) h = h.replace('</h2>', '</h2><div class="note">Different stretches of this stream have different rules. This shows the stretch you tapped.</div>');
   for (const n of r.notes) h += `<div class="note">${esc(n)}</div>`;
@@ -1824,10 +2093,11 @@ function nearest(p) {
   const pad = 0.02; // ~2 km
   for (const w of waters.values()) {
     if (w.bb && bd < 2000 && (p[0] < w.bb[0] - pad || p[0] > w.bb[2] + pad || p[1] < w.bb[1] - pad || p[1] > w.bb[3] + pad)) continue;
-    for (let pi = 0; pi < w.parts.length; pi++) {
-    const part = w.parts[pi];
+    const runs = w.runs || w.parts.map(pts => ({ pts }));
+    for (let pi = 0; pi < runs.length; pi++) {
+    const part = runs[pi].pts;
     if (w.area && part.length > 2 && inPoly(p, part)) return { w, d: 0, i: pi };
-    if (w.ap && w.ap.has(pi) && inLakeAt(part[part.length >> 1])) continue;
+    if (runs[pi].hide) continue;
     for (let i = 1; i < part.length; i++) { const d = distToSeg(p, part[i - 1], part[i]); if (d < bd) { bd = d; best = w; bpi = pi; } }
     }
   }
@@ -1845,11 +2115,12 @@ function checkNear() {
   const newKey = onIt ? n.w.key : null;
   if (newKey !== hereKey) { const old = waters.get(hereKey); hereKey = newKey; if (old) draw(old); if (onIt) draw(n.w); }
   if (!n) { btn.hidden = true; return; }
-  const s = (n.w.gres && n.w.pk ? n.w.gres[n.w.pk[n.i]] || n.w.res : n.w.res).status;
+  const nk = n.w.runs && n.w.runs[n.i] ? exactKey(n.w, youAt, n.w.runs[n.i].k) : null;
+  const nr = (n.w.gres && nk && n.w.gres[nk]) || n.w.res, s = nr.status, say = nr.nearPair ? 'RULES CHANGE RIGHT HERE' : SAY[s];
   btn.className = 'here ' + (onIt ? s : 'away');
   btn.innerHTML = onIt
-    ? `<small>You are on</small><b>${esc(n.w.name)}</b><span class="say">${SAY[s]}</span><small>Tap for the rules here</small>`
-    : `<small>You're not on a mapped lake or river</small><b>Nearest: ${esc(n.w.name)}</b><span class="say">${fmtDist(n.d)} away · ${SAY[s]}</span><small>Tap for its rules</small>`;
+    ? `<small>You are on</small><b>${esc(n.w.name)}</b><span class="say">${say}</span><small>Tap for the rules here</small>`
+    : `<small>You're not on a mapped lake or river</small><b>Nearest: ${esc(n.w.name)}</b><span class="say">${fmtDist(n.d)} away · ${say}</span><small>Tap for its rules</small>`;
   btn.onclick = () => { if (!onIt) map.panTo(L.latLng(...centerOf(n.w))); openPanel(n.w, L.latLng(youAt[0], youAt[1]), onIt); };
   btn.hidden = false;
 }
