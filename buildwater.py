@@ -11,7 +11,7 @@ T, OFF = 0.25, 0.0005           # same squares and detail as the app
 OUT = 'water/s'
 MAX_AGE = 120 * 86400
 BUDGET = 5 * 3600               # stop starting new squares after 5 hours
-KEEP = ('gnis_name', 'gnis_id', 'ftype', 'permanent_identifier')
+KEEP = ('gnis_name', 'gnis_id', 'ftype', 'permanent_identifier', 'objectid', 'comid')
 
 def state_at(lat, lon):          # same rough border as the app: None = California
     if lat > 42.0: return 'OR'
@@ -40,7 +40,7 @@ def query(layer, where, bb):
     out = []
     for page in range(6):
         q = urllib.parse.urlencode({'where': where, 'geometry': ','.join('%.5f' % v for v in bb), 'geometryType': 'esriGeometryEnvelope',
-            'inSR': '4326', 'spatialRel': 'esriSpatialRelIntersects', 'outFields': ','.join(k.upper() for k in KEEP), 'returnGeometry': 'true',
+            'inSR': '4326', 'spatialRel': 'esriSpatialRelIntersects', 'outFields': '*', 'returnGeometry': 'true',  # all fields: names differ between layers; only a few are kept
             'outSR': '4326', 'f': 'geojson', 'maxAllowableOffset': str(OFF), 'geometryPrecision': '5',
             'resultOffset': str(page * 2000), 'resultRecordCount': '2000'})
         j = get('%s/%d/query?%s' % (NHD, layer, q))
