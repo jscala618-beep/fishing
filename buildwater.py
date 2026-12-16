@@ -1,0 +1,100 @@
+"""Builds the zoomed-out water map for Open Waters (lakes, rivers and larger creeks of California)
+from the USGS National Hydrography Dataset, saved as small files in water/s/ so the app loads fast.
+Runs on GitHub (see .github/workflows/buildwater.yml). Safe to re-run: it skips squares built
+in the last 120 days and stops on its own before GitHub's 6-hour limit."""
+import json, os, sys, time, urllib.parse, urllib.request, concurrent.futures as cf, datetime
+
+NHD = 'https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer'
+LAKES = "GNIS_NAME IS NOT NULL AND FTYPE IN (390,436)"
+STREAMS = "GNIS_NAME IS NOT NULL AND FTYPE IN (460,558,334)"
+T, OFF = 0.25, 0.0005           # same squares and detail as the app
+OUT = 'water/s'
+MAX_AGE = 120 * 86400
+BUDGET = 5 * 3600               # stop starting new squares after 5 hours
+KEEP = ('gnis_name', 'gnis_id', 'ftype', 'permanent_identifier')
+
+def state_at(lat, lon):          # same rough border as the app: None = California
+    if lat > 42.0: return 'OR'
+    if lat < 32.53: return 'MX'
+    if lat >= 39.0: return 'NV' if lon > -120.0 else None
+    if lat >= 35.0: return 'NV' if lon > -120.0 + (39.0 - lat) * (5.37 / 4.0) else None
+    return 'AZ' if lon > -114.6 else None
+
+def tiles():
+    for x in range(int(-124.6 // T), int(-114.0 // T) + 1):
+        for y in range(int(32.4 // T), int(42.0 // T) + 1):
+            pts = [(y * T + i * T / 4, x * T + j * T / 4) for i in range(5) for j in range(5)]
+            if any(state_at(a, b) is None and a <= 42.0 for a, b in pts):
+                yield x, y
+
+def get(url, tries=4):
+    for a in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'OpenWaters-builder'})
+            return json.load(urllib.request.urlopen(req, timeout=90))
+        except Exception as e:
+            if a == tries - 1: raise
+            time.sleep(3 * (a + 1))
+
+def query(layer, where, bb):
+    out = []
+    for page in range(6):
+        q = urllib.parse.urlencode({'where': where, 'geometry': ','.join('%.5f' % v for v in bb), 'geometryType': 'esriGeometryEnvelope',
+            'inSR': '4326', 'spatialRel': 'esriSpatialRelIntersects', 'outFields': ','.join(k.upper() for k in KEEP), 'returnGeometry': 'true',
+            'outSR': '4326', 'f': 'geojson', 'maxAllowableOffset': str(OFF), 'geometryPrecision': '5',
+            'resultOffset': str(page * 2000), 'resultRecordCount': '2000'})
+        j = get('%s/%d/query?%s' % (NHD, layer, q))
+        if 'error' in j: raise RuntimeError(j['error'])
+        f = j.get('features') or []
+        for x in f:
+            p = {k.lower(): v for k, v in (x.get('properties') or {}).items()}
+            x['properties'] = {k: p.get(k) for k in KEEP if p.get(k) is not None}
+            x.pop('id', None)
+        out += f
+        more = j.get('exceededTransferLimit') or (j.get('properties') or {}).get('exceededTransferLimit')
+        if not more or not f: break
+    return out
+
+def build(xy):
+    x, y = xy
+    path = '%s/%d_%d.json' % (OUT, x, y)
+    bb = (x * T, y * T, (x + 1) * T, (y + 1) * T)
+    lk = query(10, LAKES, bb)
+    st = query(4, STREAMS, bb)
+    with open(path, 'w') as fh:
+        json.dump({'t': int(time.time()), 'lk': lk, 'st': st}, fh, separators=(',', ':'))
+    return path, len(lk), len(st)
+
+def fresh(xy):
+    try:
+        with open('%s/%d_%d.json' % (OUT, xy[0], xy[1])) as fh: return time.time() - json.load(fh)['t'] < MAX_AGE
+    except Exception: return False
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    start = time.time()
+    todo = [t for t in tiles() if not fresh(t)]
+    print(len(todo), 'squares to build')
+    done = bad = 0
+    with cf.ThreadPoolExecutor(3) as ex:          # 3 at a time, to be polite to the USGS server
+        futs = {}
+        it = iter(todo)
+        def submit():
+            if time.time() - start > BUDGET: return False
+            t = next(it, None)
+            if t is None: return False
+            futs[ex.submit(build, t)] = t; return True
+        for _ in range(3): submit()
+        while futs:
+            f = next(cf.as_completed(list(futs)))
+            t = futs.pop(f)
+            try: path, a, b = f.result(); done += 1; print(path, a, 'lakes', b, 'streams')
+            except Exception as e: bad += 1; print('failed', t, e)
+            submit()
+    names = sorted(n[:-5] for n in os.listdir(OUT) if n.endswith('.json') and n != 'index.json')
+    with open(OUT + '/index.json', 'w') as fh:
+        json.dump({'built': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), 'tiles': names}, fh, separators=(',', ':'))
+    print('built', done, 'failed', bad, 'total saved', len(names))
+
+if __name__ == '__main__':
+    main()

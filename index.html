@@ -1557,12 +1557,44 @@ function draw(w) {
 }
 const tilesDone = new Set(), tilesBusy = new Set();
 // one square of map: lakes plus streams (detailed) or lakes plus rivers (overview)
+// ---------- prebuilt water map: zoomed-out squares saved in this site by the "Build water map" GitHub job ----------
+let preIndex = null; // Promise -> { base, tiles:Set } or null
+function siteBases(dir) {
+  const u = [dir], h = location.hostname, seg = location.pathname.split('/').filter(Boolean);
+  if (/\.github\.io$/.test(h)) {
+    const user = h.split('.')[0], repo = seg.length && !/\.html?$/.test(seg[0]) ? seg[0] : h;
+    for (const br of ['main', 'master']) u.push(`https://raw.githubusercontent.com/${user}/${repo}/${br}/${dir}`);
+  }
+  return u;
+}
+function prebuiltIndex() {
+  return preIndex || (preIndex = (async () => {
+    const hit = await cget('preidx');
+    if (hit && Date.now() - hit.t < 864e5) return { base: hit.base, tiles: new Set(hit.tiles) };
+    for (const base of siteBases('water/s/')) {
+      try { const j = await getJSON(base + 'index.json?t=' + Math.floor(Date.now() / 36e5), 10000); if (j && j.tiles && j.tiles.length) { cput('preidx', { t: Date.now(), base, tiles: j.tiles, built: j.built }); return { base, tiles: new Set(j.tiles) }; } } catch (_) {}
+    }
+    return hit ? { base: hit.base, tiles: new Set(hit.tiles) } : null;
+  })());
+}
+async function prebuilt(k) {
+  const id = k.slice(1).replace(',', '_'), key = 'pre|' + id, hit = await cget(key);
+  if (hit && Date.now() - hit.t < 30 * 864e5) return hit.v;
+  const idx = await prebuiltIndex();
+  if (!idx || !idx.tiles.has(id)) return hit ? hit.v : null;
+  try { const j = await getJSON(idx.base + id + '.json', 20000); if (j && j.lk && j.st) { cput(key, { t: Date.now(), v: j }); return j; } } catch (_) {}
+  return hit ? hit.v : null;
+}
 async function loadTile(k, bb, big, pri) {
   if (tilesDone.has(k) || tilesBusy.has(k)) return;
   tilesBusy.add(k);
   const off = big ? 0.0001 : 0.0005;
   try {
-    try {
+    const pre = big ? null : await prebuilt(k);
+    if (pre) {
+      await ensureRange(bb);
+      ingestNHD(pre.lk, 'lake', false); ingestNHD(pre.st, 'stream', false);
+    } else try {
       const [lk, st] = await Promise.all([
         cachedNHD(big ? 12 : 10, LAKES, bb, off, 3, 30000, pri),
         cachedNHD(big ? 6 : 4, big ? STREAMS : RIVERS, bb, off, 4, 30000, pri),
