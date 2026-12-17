@@ -976,7 +976,20 @@ const B = {
   mantonRdPaynes: P(40.31431, -122.07110), paynesMouth: P(40.2775, -122.1890, 3000, true),
   colemanWeir: P(40.3990, -122.1450, 300) /* Coleman National Fish Hatchery barrier weir: approximate */,
   coleman1250: { from: 'colemanWeir', m: 381 + 300, unc: 300 } /* 1,250 ft below the weir, plus 300 m on the closed side */,
-  battleMouth: P(40.3554, -122.1835, 3000, true)
+  battleMouth: P(40.3554, -122.1835, 3000, true),
+  // Hat Creek and Burney Creek (Lake Britton)
+  hat2Dam: P(40.94988, -121.54609, 200) /* Hat Creek No. 2 diversion dam at the foot of Baum Lake */, hatMouth: P(41.0030, -121.6005, 2500, true),
+  burneyFalls: P(41.01072, -121.65276, 100), burneyMouth: P(41.0245, -121.6545, 1000, true),
+  // Truckee and Little Truckee rivers
+  tahoeDam: P(39.16721, -120.14393, 60), tahoe1000: { from: 'tahoeDam', m: 305 + 100, unc: 80 } /* 1,000 ft, plus 100 m on the closed side */,
+  troutTruckee: P(39.33222, -120.16500, 150), prosserMouth: P(39.37046, -120.11686, 200), truckeeNV: P(39.4990, -120.0030, 2000, true),
+  stampedeDam: P(39.47478, -120.10247, 250), bocaInlet: P(39.4250, -120.0850, 2500, true),
+  // San Joaquin Valley rivers
+  goodwinDam: P(37.86270, -120.63020, 200), hwy120Stan: P(37.77796, -120.85375), stanMouth: P(37.6950, -121.1770, 3000, true),
+  laGrangeDam: P(37.67200, -120.44433, 150), hickman: P(37.63488, -120.75781), tuolMouth: P(37.6045, -121.1750, 3000, true),
+  crockerDam: P(37.51520, -120.36970, 150), shaffer: P(37.45418, -120.60805), mercedMouth: P(37.34917, -120.97556, 3000, true),
+  camancheDam: P(38.22408, -121.02328, 500), elliottRd: P(38.17745, -121.16506), woodbridgeDam: P(38.1573, -121.2950, 250) /* approximate */,
+  lowerSacRd: P(38.15707, -121.29824, 80), mokeMouth: P(38.09611, -121.57000, 3000, true)
 };
 // [label exactly as in the rules, upstream boundary, downstream boundary, fixed status for map-only pieces,
 //  label of the stretch on both sides when this one sits inside another (a closed zone around a dam)]
@@ -1072,6 +1085,39 @@ const S = {
   'battle creek': [
     ['Coleman Fish Hatchery weir to 1,250 ft below it|Mouth to Coleman Fish Hatchery weir', 'colemanWeir', 'coleman1250'],
     ['1,250 ft below the hatchery weir to the mouth|Mouth to Coleman Fish Hatchery weir', 'coleman1250', 'battleMouth']
+  ],
+  'hat creek': [
+    ['Lake Britton to Baum Lake (not Hat No. 2 intake canal)', 'hat2Dam', 'hatMouth']
+  ],
+  'burney creek': [
+    ['Burney Falls to Lake Britton', 'burneyFalls', 'burneyMouth']
+  ],
+  'truckee river': [
+    ['1,000 ft below the Lake Tahoe outlet dam', 'tahoeDam', 'tahoe1000'],
+    ['Tahoe City to Trout Creek', 'tahoe1000', 'troutTruckee'],
+    ['Trout Creek to Prosser Creek mouth', 'troutTruckee', 'prosserMouth'],
+    ['Prosser Creek to the Nevada line', 'prosserMouth', 'truckeeNV']
+  ],
+  'little truckee river': [
+    ['Stampede Dam to Boca Reservoir', 'stampedeDam', 'bocaInlet']
+  ],
+  'stanislaus river': [
+    ['Goodwin Dam to Hwy 120 bridge (Oakdale)', 'goodwinDam', 'hwy120Stan'],
+    ['Hwy 120 bridge to the mouth', 'hwy120Stan', 'stanMouth']
+  ],
+  'tuolumne river': [
+    ['La Grange Dam to Hickman Bridge', 'laGrangeDam', 'hickman'],
+    ['Hickman Bridge to the mouth', 'hickman', 'tuolMouth']
+  ],
+  'merced river': [
+    ['Crocker-Huffman Dam to Shaffer Bridge (Oakdale Road)', 'crockerDam', 'shaffer'],
+    ['Shaffer Bridge to the mouth', 'shaffer', 'mercedMouth']
+  ],
+  'mokelumne river': [
+    ['Camanche Dam to Elliott Road', 'camancheDam', 'elliottRd'],
+    ['Elliott Road to Woodbridge Dam (incl. Lodi Lake)', 'elliottRd', 'woodbridgeDam'],
+    ['Woodbridge Dam to Lower Sacramento Road bridge', 'woodbridgeDam', 'lowerSacRd'],
+    ['Lower Sacramento Road bridge to the mouth', 'lowerSacRd', 'mokeMouth']
   ],
   'owens river': [
     ['Benton Bridge road crossing to Big Springs', 'bigSprings', 'benton'],
