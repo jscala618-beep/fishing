@@ -882,9 +882,38 @@ const B = {
   denny: P(40.86829, -123.51868), sfTrinity: P(40.88986, -123.60227, 250), weitchpec: P(41.18472, -123.70861, 400),
   // Klamath River
   orLine: P(41.997, -122.20, 3000, true), copcoRd: P(41.96380, -122.26151), lakeviewRd: P(41.93102, -122.44125),
-  i5Klamath: P(41.85597, -122.57157), hwy96Weitchpec: P(41.18652, -123.70477), klamathMouth: P(41.546, -124.08, 3000, true)
+  i5Klamath: P(41.85597, -122.57157), hwy96Weitchpec: P(41.18652, -123.70477), klamathMouth: P(41.546, -124.08, 3000, true),
+  // Scott and Shasta rivers
+  fjGreenview: P(41.59519, -122.85188), scottMouth: P(41.776, -123.026, 3000, true),
+  i5Shasta: P(41.76664, -122.58606, 200), shastaMouth: P(41.830, -122.594, 3000, true),
+  // Feather River
+  fishBarrier: P(39.52043, -121.54746, 100), tableMtn: P(39.51680, -121.55020, 100),
+  tableMtnPlus: { from: 'tableMtn', m: 60, unc: 80 } /* the old Table Mountain bike bridge; 60 m extra keeps the edge on the closed side */,
+  hwy70Feather: P(39.51114, -121.57252), thermalitoRamp: P(39.45644, -121.63273, 250),
+  liveOakRamp: P(39.27337, -121.63166, 120), liveOak200: { from: 'liveOakRamp', m: -183, unc: 150 } /* 200 yd above the ramp */,
+  hwy99Feather: P(38.89951, -121.58459), featherMouth: P(38.78556, -121.62139, 3000, true),
+  // American River
+  nimbusDam: P(38.63610, -121.21981, 150), nimbusWeir: P(38.63558, -121.22592, 80),
+  usgsCable: { from: 'nimbusWeir', m: 275 + 150, unc: 120 } /* ~300 yd below the hatchery rack, plus 150 m on the closed side */,
+  smudLine: P(38.6066, -121.3240, 700) /* SMUD power line at the SW edge of Ancil Hoffman Park: position known to ~0.5 km */,
+  jibboom: P(38.59971, -121.50620, 100), americanMouth: P(38.5985, -121.5075, 1500, true),
+  // Yuba River
+  yubaMouth: P(39.12750, -121.59667, 2000, true), hwy20Yuba: P(39.22191, -121.33816), englebright: P(39.24001, -121.26929, 200),
+  // Russian River
+  russianHead: P(39.38333, -123.23833, 4000, true), eastBranch: P(39.18990, -123.20060, 300),
+  healdsDam: P(38.60392, -122.85933, 120), healdsUp: { from: 'healdsDam', m: -(76 + 150), unc: 100 }, healdsDn: { from: 'healdsDam', m: 76 + 150, unc: 100 } /* 250 ft, plus 150 m each way */,
+  hwy1Russian: P(38.43395, -123.10104, 150), russianMouth: P(38.45056, -123.12944, 1500, true),
+  // Eel River
+  eelHead: P(39.6142, -122.9700, 5000, true), pillsbury: P(39.4045, -122.9590, 3000, true),
+  capeHorn: P(39.38572, -123.11723, 200), sfEel: P(40.35583, -123.91944, 300),
+  fulmor: P(40.6175, -124.2330, 2000) /* where Fulmor Road meets the south bank near Port Kenyon, below Fernbridge: approximate to ~2 km */,
+  eelMouth: P(40.64139, -124.31222, 3000, true),
+  // Owens River
+  bigSprings: P(37.75028, -118.93889, 300), benton: P(37.69748, -118.76297), crowley: P(37.640, -118.770, 3000, true),
+  pvDam: P(37.41410, -118.52500, 150), pvFootbridge: P(37.40650, -118.50230, 200), fiveBridges: P(37.41143, -118.39542)
 };
-// [label exactly as in the rules, upstream boundary, downstream boundary, fixed status for map-only pieces]
+// [label exactly as in the rules, upstream boundary, downstream boundary, fixed status for map-only pieces,
+//  label of the stretch on both sides when this one sits inside another (a closed zone around a dam)]
 const S = {
   'sacramento river': [
     ['Box Canyon Dam to Scarlett Way bridge', 'boxCanyon', 'scarlett'],
@@ -920,6 +949,49 @@ const S = {
     ['Lakeview Road bridge to I-5 bridge', 'lakeviewRd', 'i5Klamath'],
     ['I-5 bridge to Hwy 96 bridge at Weitchpec (adult salmon quota status: call 800-564-6479)', 'i5Klamath', 'hwy96Weitchpec'],
     ['Hwy 96 bridge at Weitchpec to the mouth', 'hwy96Weitchpec', 'klamathMouth']
+  ],
+  'scott river': [
+    ['Fort Jones–Greenview bridge to the Klamath River', 'fjGreenview', 'scottMouth']
+  ],
+  'shasta river': [
+    ['I-5 bridge north of Yreka to the Klamath River', 'i5Shasta', 'shastaMouth']
+  ],
+  'feather river': [
+    ['Fish Barrier Dam to Table Mountain bicycle bridge', 'fishBarrier', 'tableMtnPlus'],
+    ['Table Mountain bridge to Hwy 70 bridge', 'tableMtnPlus', 'hwy70Feather'],
+    ['Hwy 70 bridge to the ramp above the Thermalito Afterbay outfall', 'hwy70Feather', 'thermalitoRamp'],
+    ['That ramp to 200 yd above Live Oak boat ramp', 'thermalitoRamp', 'liveOak200'],
+    ['200 yd above Live Oak ramp to Hwy 99 bridge', 'liveOak200', 'hwy99Feather'],
+    ['Hwy 99 bridge to the mouth', 'hwy99Feather', 'featherMouth']
+  ],
+  'american river': [
+    ['Nimbus Dam to the USGS cable ~300 yd below the hatchery rack', 'nimbusDam', 'usgsCable'],
+    ['USGS cable to the SMUD power line (Ancil Hoffman Park)', 'usgsCable', 'smudLine'],
+    ['SMUD line to Jibboom Street bridge', 'smudLine', 'jibboom'],
+    ['Jibboom Street bridge to the mouth', 'jibboom', 'americanMouth']
+  ],
+  'yuba river': [
+    ['Hwy 20 bridge to Englebright Dam', 'englebright', 'hwy20Yuba'],
+    ['Mouth to Hwy 20 bridge', 'hwy20Yuba', 'yubaMouth']
+  ],
+  'russian river': [
+    ['Within 250 ft of Healdsburg Memorial Dam', 'healdsUp', 'healdsDn', null, 'Main stem below the East Branch'],
+    ['Main stem above the East Branch, and all tributaries', 'russianHead', 'eastBranch'],
+    ['Main stem below the East Branch', 'eastBranch', 'hwy1Russian'],
+    ['Russian River mouth (State Marine Recreational Management Area)', 'hwy1Russian', 'russianMouth']
+  ],
+  'eel river': [
+    ['Above Lake Pillsbury, and tributaries', 'eelHead', 'pillsbury'],
+    ['All other Eel River waters below Lake Pillsbury', 'pillsbury', 'capeHorn'],
+    ['South Fork Eel to Cape Horn Dam', 'capeHorn', 'sfEel'],
+    ['Fulmor Road to the South Fork Eel', 'sfEel', 'fulmor'],
+    ['Mouth to Fulmor Road', 'fulmor', 'eelMouth']
+  ],
+  'owens river': [
+    ['Benton Bridge road crossing to Big Springs', 'bigSprings', 'benton'],
+    ['Benton Bridge to Crowley Lake', 'benton', 'crowley'],
+    ['Pleasant Valley Dam to the footbridge', 'pvDam', 'pvFootbridge'],
+    ['Footbridge to Five Bridges Road', 'pvFootbridge', 'fiveBridges']
   ]
 };
 
@@ -954,11 +1026,11 @@ function classify(name, parts, opts) {
   function resolve(bn) {
     if (res[bn]) return res[bn];
     const b = B[bn], out = { byComp: new Map(), unc: b.unc || 150 };
-    if (b.from) { // a point a set distance downstream of another boundary
+    if (b.from) { // a point a set distance downstream (m > 0) or upstream (m < 0) of another boundary
       const base = resolve(b.from); out.pt = base.pt;
       for (const [c, r] of base.byComp) {
-        let v = r.node, left = b.m;
-        while (left > 0 && down[v].length) { const w = down[v][0]; left -= dist(pos[v], pos[w]); v = w; }
+        let v = r.node, left = Math.abs(b.m); const adj = b.m < 0 ? up : down;
+        while (left > 0 && adj[v].length) { const w = adj[v][0]; left -= dist(pos[v], pos[w]); v = w; }
         out.byComp.set(c, { node: v, down: bfs(v, down), up: bfs(v, up) });
         out.pt = pos[v];
       }
@@ -972,7 +1044,14 @@ function classify(name, parts, opts) {
     }
     return (res[bn] = out);
   }
-  const SEC = secs.map(([label, a, b, fixed]) => ({ label, a: resolve(a), b: resolve(b), fixed }));
+  const SEC = secs.map(([label, a, b, fixed, inside]) => ({ label, a: resolve(a), b: resolve(b), fixed, inside }));
+  // the stretch on the other side of section i's end ('a' = upstream end, 'b' = downstream end); -1 = no listed stretch
+  const nb = (i, end) => {
+    const e = SEC[i][end];
+    if (SEC[i].inside) return SEC.findIndex(s => s.label === SEC[i].inside);
+    const k = SEC.findIndex((s, k) => k !== i && (end === 'a' ? s.b === e : s.a === e));
+    return k;
+  };
   // listed stretches, plus the unlisted gaps between them (for example a reservoir and the river between two dams)
   const CAND = SEC.map((s, i) => ({ a: s.a, b: s.b, i }));
   for (let i = 0; i + 1 < SEC.length; i++) if (SEC[i].b !== SEC[i + 1].a) CAND.push({ a: SEC[i].b, b: SEC[i + 1].a, i: -1 });
@@ -983,12 +1062,9 @@ function classify(name, parts, opts) {
     const o = outside(q); if (o) return 'x:' + o;
     // too close to a boundary to tell which side
     for (let i = 0; i < SEC.length; i++) {
-      for (const [end, other] of [['a', i - 1], ['b', i + 1]]) {
+      for (const end of ['a', 'b']) {
         const e = SEC[i][end];
-        if (!B[secs[i][end === 'a' ? 1 : 2]].soft && dist(q, e.pt) < e.unc) {
-          const j = other >= 0 && other < SEC.length && (end === 'a' ? SEC[other].b === e : SEC[other].a === e) ? other : -1;
-          return 'a:' + [i, j].join(',');
-        }
+        if (!B[secs[i][end === 'a' ? 1 : 2]].soft && dist(q, e.pt) < e.unc) return 'a:' + [i, nb(i, end)].join(',');
       }
     }
     const sure = [], maybe = [];
@@ -1009,12 +1085,9 @@ function classify(name, parts, opts) {
     return bs < 0.6 ? bi : -1;
   }
   function nearKey(q) {
-    for (let i = 0; i < SEC.length; i++) for (const [end, other] of [['a', i - 1], ['b', i + 1]]) {
+    for (let i = 0; i < SEC.length; i++) for (const end of ['a', 'b']) {
       const e = SEC[i][end];
-      if (!B[secs[i][end === 'a' ? 1 : 2]].soft && dist(q, e.pt) < e.unc) {
-        const j = other >= 0 && other < SEC.length && (end === 'a' ? SEC[other].b === e : SEC[other].a === e) ? other : -1;
-        return 'a:' + [i, j].join(',');
-      }
+      if (!B[secs[i][end === 'a' ? 1 : 2]].soft && dist(q, e.pt) < e.unc) return 'a:' + [i, nb(i, end)].join(',');
     }
     return null;
   }
@@ -1749,7 +1822,7 @@ function runsOf(w) {
   w.st = st; w.runs = runs; w.runSig = sig;
   return runs;
 }
-const GEN_LABEL = /^(Other parts|Rest of|Above McCloud)/;
+const GEN_LABEL = /^(Other parts|All other parts|Rest of|Above McCloud)/;
 function pseudo(base, sec, extra) {
   return Object.assign({}, base, { status: sec.status, headline: sec.summary, plain: sec.plain, lines: sec.lines || [], all: sec.all,
     sections: [], stretch: sec.label, allSecs: base.sections, notes: (sec.notes || []).concat(extra ? [extra] : [], base.notes || []) });
@@ -1774,7 +1847,7 @@ function keyRes(w, cty, k, base) {
     if (w.st.fixed[i] === 'closed') return Object.assign({}, b, { status: 'closed', headline: 'Closed to all fishing', sections: [], stretch: label, allSecs: b.sections,
       plain: { keep: 'Nothing. No fishing is allowed right below the dam.', how: '', when: 'Closed all year.' }, notes: ['The map shows a little more than the closed distance as closed, because the exact dam position is only known to a few hundred feet.'].concat(b.notes || []) });
     const sec = (b.sections || []).find(s => s.label === label);
-    return sec ? pseudo(b, sec) : b;
+    return sec ? pseudo(b, sec) : unlisted();
   };
   if (v.startsWith('a:')) { // right at a boundary: show both neighbors
     const [i, j] = v.slice(2).split(',').map(Number), A = one(i), C = one(j);
