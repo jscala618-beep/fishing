@@ -295,6 +295,7 @@ function districtStream(district, county, anad) {
   }
   if (district === 'South Central') return { closed: true, text: how + ' Unlisted steelhead streams in the South Central District are closed all year (§7.00(e)). Only the stretch downstream of a Highway 1 bridge can open, Dec 1 to Mar 7 on Sat, Sun, Wed and holidays; this app shows the stream as closed because it cannot tell where that bridge is.' };
   if (district === 'Southern') return { closed: true, text: how + ' Every unlisted steelhead water in the Southern District is closed to all fishing all year (§7.00(f)).' };
+  if (TBL === T27) return { rule: 'LA-06-15;AL;BH;H;2 + 06-16-09-30;BH;H;2 + 10-01-N15;AL;BH;H;2', text: how + ' In Shasta and Tehama counties, unlisted steelhead and salmon streams are open only from the last Saturday in April to Nov 15, 2 hatchery trout or steelhead a day, barbless hooks, no salmon. Bait is allowed June 16 to Sept 30; the rest of the season, lures or flies only (§7.00(b)(2), from Jan 1, 2027).' };
   return { rule: 'LA-N15;AL;BH;H;2', text: how + ' In Shasta and Tehama counties, unlisted steelhead and salmon streams are open only from the last Saturday in April to Nov 15: lures or flies with barbless hooks, 2 hatchery trout or steelhead a day, no salmon (§7.00(b)).' };
 }
 // apply a district decision to a result object {status, summary/headline, plain, lines}
@@ -718,13 +719,68 @@ const S = [
 ];
 
 const norm = s => (s || '').toLowerCase().replace(/['’`.]/g, '').replace(/\bcr\b/g, 'creek').replace(/\br\b/g, 'river').replace(/\s+/g, ' ').trim();
-const INDEX = {};
-const SPECIAL = S.map((e, i) => {
-  const o = { id: i, names: e[0].split('|'), counties: e[1].split(','), kind: e[2], note: e[4] || '' };
-  if (Array.isArray(e[3])) o.sections = e[3]; else o.rule = e[3];
-  for (const n of o.names) (INDEX[norm(n)] = INDEX[norm(n)] || []).push(o);
-  return o;
-});
+function table(list) {
+  const index = {};
+  const special = list.map((e, i) => {
+    const o = { id: i, names: e[0].split('|'), counties: e[1].split(','), kind: e[2], note: e[4] || '' };
+    if (Array.isArray(e[3])) o.sections = e[3]; else o.rule = e[3];
+    if (e[5] && e[5].bb) o.bb = e[5].bb; // listed only for the creek of this name inside this box [south, west, north, east]
+    for (const n of o.names) (index[norm(n)] = index[norm(n)] || []).push(o);
+    return o;
+  });
+  return { special, index };
+}
+
+// ---------- rule changes that take effect on a set date ----------
+// "Sport Fishing 2026 (Inland and Marine)", approved by the Office of Administrative Law, effective Jan 1, 2027
+// (Fish and Game Commission, Final Statement of Reasons and Approved Regulatory Language). The app shows the
+// rules in force on the date picked, so these switch on by themselves on Jan 1, 2027.
+const NEXT_FROM = '2027-01-01';
+const SH = 'LA-N15;AL;BH;H;2;poss4';      // last Sat. in April to Nov 15, lures or flies, barbless, 2 hatchery trout/steelhead
+const SUMMER = '06-16-09-30;BH;H;2;poss4'; // June 16 to Sept 30, barbless hooks (bait allowed), 2 hatchery trout/steelhead
+function nextList(list) {
+  const L = list.map(e => JSON.parse(JSON.stringify(e)));
+  const get = (name, first) => {
+    const e = L.find(x => x[0].split('|')[0] === name && (!first || (Array.isArray(x[3]) && x[3][0][0] === first)));
+    if (!e) throw new Error('2027 rules: no entry for ' + name);
+    return e;
+  };
+  const sec = (e, label) => { const x = e[3].find(y => y[0] === label); if (!x) throw new Error('2027 rules: no section ' + label); return x; };
+  // §7.40(b)(50) Klamath: catch and release from the Copco Road bridge to the Lakeview Road bridge
+  sec(get('Klamath River'), 'Copco Road bridge to Lakeview Road bridge')[1] = '4MS-08-31;AL;BH;0';
+  // §7.40(b)(11) Battle Creek: lower creek reopens June 30 to Dec 31
+  get('Battle Creek')[3] = [
+    ['Coleman Fish Hatchery weir to 1,250 ft below it', 'CLOSED'],
+    ['1,250 ft below the hatchery weir to the mouth', '06-30-12-31;AL;BH;H;2;poss4'],
+    ['250 ft above the hatchery to Angel Falls (S. Fork) and Ponderosa Way bridge (N. Fork)', SH]];
+  // §7.40(b)(5) Antelope Creek: the upper boundary now runs up both forks to the Ponderosa Way crossing
+  get('Antelope Creek')[3][0][0] = 'North and South Forks below the Ponderosa Way crossing, and the main stem to the USGS cable at the canyon mouth';
+  // §7.50(b)(6) Arroyo Seco above the waterfall: 5 Brown Trout, no Rainbow Trout, lures or flies with barbless hooks
+  const as = get('Arroyo Seco', 'Above the waterfall about 3.5 mi above the USFS ranger station');
+  as[3][0][1] = 'MS-S30;AL;BH;5'; as[4] = 'Keep Brown Trout only (up to 5). Every Rainbow Trout must be released.';
+  // §8.00: these waters no longer have low-flow closures
+  get('Arroyo Seco', 'Below the waterfall (main stem and tributaries)')[4] = '';
+  for (const n of ['Corralitos Creek', 'Llagas Creek', 'Pajaro River', 'Salinas River', 'Uvas Creek']) get(n)[4] = '';
+  // §7.50(b)(150) Susan River: back to the last Saturday in April through Nov 15
+  get('Susan River')[3] = 'LA-N15;5';
+  // new §7.40(b) waters in Shasta and Tehama counties
+  L.push(['Clear Creek', 'Shasta', 'stream', [['Whiskeytown Dam to 650 ft below the dam', 'CLOSED'], ['650 ft below Whiskeytown Dam to the Sacramento River', SH]],
+    'Lower Clear Creek below Whiskeytown Lake (§7.40(b)(28)). No salmon may be kept.']);
+  L.push(['Cottonwood Creek', 'Shasta,Tehama', 'stream', [['Above the South Fork, and tributaries', SH], ['South Fork to the Sacramento River', SUMMER]],
+    'Cottonwood Creek, the Sacramento River tributary at Cottonwood (§7.40(b)(35)). No salmon may be kept.']);
+  L.push(['Cow Creek', 'Shasta', 'stream', [['Above the Hwy 44 bridge, and tributaries', SH], ['Hwy 44 bridge to the Sacramento River', SUMMER]],
+    'Cow Creek, the Sacramento River tributary near Palo Cedro (§7.40(b)(37)). No salmon may be kept.']);
+  L.push(['Paynes Creek', 'Tehama', 'stream', [['Above the Manton Road bridge, and tributaries', SH], ['Manton Road bridge to the Sacramento River', '06-16-09-30;AL;BH;H;2;poss4']],
+    'Paynes Creek (§7.40(b)(74)). No salmon may be kept.']);
+  // §7.50(b)(90)(G): Trout Creek, the McCloud River tributary
+  L.push(['Trout Creek', 'Siskiyou,Shasta', 'stream', 'MS-FEB;AL;BH;0',
+    'Trout Creek in the upper McCloud River basin, home of the McCloud River Redband Trout, and its tributaries (§7.50(b)(90)(G)).', { bb: [41.25, -122.05, 41.50, -121.80] }]);
+  return L;
+}
+const T26 = table(S), T27 = table(nextList(S));
+let TBL = T26, INDEX = T26.index, SPECIAL = T26.special;
+// pick the rules in force on date d ('YYYY-MM-DD')
+function use(d) { const t = d && d >= NEXT_FROM ? T27 : T26; if (t !== TBL) { TBL = t; INDEX = t.index; SPECIAL = t.special; } return t === T27; }
 
 // open, but no trout may be kept (winter catch-and-release, or a 0-trout water)
 const isCR = r => r && r.status === 'open' && r.plain && typeof r.plain.keep === 'string' && /^No trout\. Catch and release/.test(r.plain.keep);
@@ -747,8 +803,8 @@ function merge(list) {
   const notes = list.map(e => e.sections || !(e.note && e.note.length < 80) ? e.note : '').filter(Boolean);
   return { id: list.map(e => e.id).join('+'), names: list[0].names, counties: list[0].counties, kind: list[0].kind, sections, note: [...new Set(notes)].join(' '), merged: true };
 }
-function findSpecial(name, county, kind) {
-  const hits = INDEX[norm(name)] || [];
+function findSpecial(name, county, kind, at) {
+  const hits = (INDEX[norm(name)] || []).filter(h => !h.bb || (at && at[0] >= h.bb[0] && at[0] <= h.bb[2] && at[1] >= h.bb[1] && at[1] <= h.bb[3]));
   const want = kind === 'lake' ? ['lake', 'trib'] : ['stream'];
   const byKind = hits.filter(h => want.includes(h.kind));
   if (!county) return byKind.length === 1 ? { entry: byKind[0], sure: false } : (byKind.length ? { entry: byKind[0], sure: false, many: byKind } : null);
@@ -759,9 +815,9 @@ function findSpecial(name, county, kind) {
 // ---------- assessing a water ----------
 // kind: 'lake' | 'stream'; county may be null; d = 'YYYY-MM-DD'
 function assess(name, kind, county, d, opts) {
-  opts = opts || {};
+  opts = opts || {}; use(d);
   const district = county ? (DISTRICT[county] || null) : null;
-  const sp = findSpecial(name, county, kind);
+  const sp = findSpecial(name, county, kind, opts.at);
   const res = { name, kind, county, district, special: null, sure: sp ? sp.sure : false, status: 'open', headline: '', sections: [], lines: [], notes: [], trib: null };
   const e = sp && sp.entry;
   if (e && e.kind === 'trib') { // the lake itself is general; its tributaries have special rules
@@ -835,9 +891,10 @@ function assess(name, kind, county, d, opts) {
 }
 
 // statewide rules for other fish, plain language
-function otherSpecies(kind) {
+function otherSpecies(kind, county, d) {
+  const noSize = d && d >= NEXT_FROM && (county === 'Modoc' || county === 'Lassen'); // §5.00(b) from Jan 1, 2027 (Mountain Meadows Reservoir keeps 12")
   const rows = [
-    ['Black bass (largemouth, smallmouth, spotted)', '5 a day', kind === 'lake' ? '12" minimum' : 'No size limit'],
+    ['Black bass (largemouth, smallmouth, spotted)', '5 a day', kind === 'lake' && !noSize ? '12" minimum' : 'No size limit'],
     ['Striped bass', '2 a day', '18" minimum'],
     ['Sunfish & crappie (incl. bluegill)', '25 a day combined', 'No size limit'],
     ['Catfish & bullheads', 'No limit', 'No size limit'],
@@ -851,7 +908,7 @@ function otherSpecies(kind) {
   return rows;
 }
 
-const api = { assess, combine, isLowFlow, districtStream, otherSpecies, evalRule, inSeason, tokenDate, iso, lastSatApril, satBeforeMD, SPECIAL, DISTRICT, findSpecial, norm };
+const api = { assess, combine, isLowFlow, districtStream, otherSpecies, evalRule, inSeason, tokenDate, iso, lastSatApril, satBeforeMD, get SPECIAL() { return SPECIAL; }, DISTRICT, findSpecial, norm, use, NEXT_FROM };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARegs = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -906,11 +963,20 @@ const B = {
   // Eel River
   eelHead: P(39.6142, -122.9700, 5000, true), pillsbury: P(39.4045, -122.9590, 3000, true),
   capeHorn: P(39.38572, -123.11723, 200), sfEel: P(40.35583, -123.91944, 300),
-  fulmor: P(40.6175, -124.2330, 2000) /* where Fulmor Road meets the south bank near Port Kenyon, below Fernbridge: approximate to ~2 km */,
+  fulmor: P(40.6330, -124.2740, 900) /* Fulmor Road at the Cock Robin Island bridge (40.6354, -124.2815). From Jan 1, 2027 the line is at the bridge; before that ~0.5 mi upstream. The zone covers both. */,
   eelMouth: P(40.64139, -124.31222, 3000, true),
   // Owens River
   bigSprings: P(37.75028, -118.93889, 300), benton: P(37.69748, -118.76297), crowley: P(37.640, -118.770, 3000, true),
-  pvDam: P(37.41410, -118.52500, 150), pvFootbridge: P(37.40650, -118.50230, 200), fiveBridges: P(37.41143, -118.39542)
+  pvDam: P(37.41410, -118.52500, 150), pvFootbridge: P(37.40650, -118.50230, 200), fiveBridges: P(37.41143, -118.39542),
+  // Sacramento River tributaries listed from Jan 1, 2027 (Clear, Cottonwood, Cow, Paynes creeks; lower Battle Creek)
+  whiskeytownDam: P(40.59883, -122.53953, 200), whiskeytown650: { from: 'whiskeytownDam', m: 198 + 150, unc: 120 } /* 650 ft, plus 150 m on the closed side */,
+  clearMouth: P(40.50556, -122.36778, 2000, true),
+  sfCottonwood: P(40.37265, -122.32973, 400), cottonwoodMouth: P(40.3885, -122.2000, 3000, true),
+  hwy44Cow: P(40.55508, -122.23171), cowMouth: P(40.4870, -122.2450, 3000, true),
+  mantonRdPaynes: P(40.31431, -122.07110), paynesMouth: P(40.2775, -122.1890, 3000, true),
+  colemanWeir: P(40.3990, -122.1450, 300) /* Coleman National Fish Hatchery barrier weir: approximate */,
+  coleman1250: { from: 'colemanWeir', m: 381 + 300, unc: 300 } /* 1,250 ft below the weir, plus 300 m on the closed side */,
+  battleMouth: P(40.3554, -122.1835, 3000, true)
 };
 // [label exactly as in the rules, upstream boundary, downstream boundary, fixed status for map-only pieces,
 //  label of the stretch on both sides when this one sits inside another (a closed zone around a dam)]
@@ -987,6 +1053,26 @@ const S = {
     ['Fulmor Road to the South Fork Eel', 'sfEel', 'fulmor'],
     ['Mouth to Fulmor Road', 'fulmor', 'eelMouth']
   ],
+  'clear creek': [
+    ['Whiskeytown Dam to 650 ft below the dam', 'whiskeytownDam', 'whiskeytown650'],
+    ['650 ft below Whiskeytown Dam to the Sacramento River', 'whiskeytown650', 'clearMouth']
+  ],
+  'cottonwood creek': [
+    ['Above the South Fork, and tributaries', null, 'sfCottonwood'],
+    ['South Fork to the Sacramento River', 'sfCottonwood', 'cottonwoodMouth']
+  ],
+  'cow creek': [
+    ['Above the Hwy 44 bridge, and tributaries', null, 'hwy44Cow'],
+    ['Hwy 44 bridge to the Sacramento River', 'hwy44Cow', 'cowMouth']
+  ],
+  'paynes creek': [
+    ['Above the Manton Road bridge, and tributaries', null, 'mantonRdPaynes'],
+    ['Manton Road bridge to the Sacramento River', 'mantonRdPaynes', 'paynesMouth']
+  ],
+  'battle creek': [
+    ['Coleman Fish Hatchery weir to 1,250 ft below it|Mouth to Coleman Fish Hatchery weir', 'colemanWeir', 'coleman1250'],
+    ['1,250 ft below the hatchery weir to the mouth|Mouth to Coleman Fish Hatchery weir', 'coleman1250', 'battleMouth']
+  ],
   'owens river': [
     ['Benton Bridge road crossing to Big Springs', 'bigSprings', 'benton'],
     ['Benton Bridge to Crowley Lake', 'benton', 'crowley'],
@@ -1024,6 +1110,7 @@ function classify(name, parts, opts) {
   // ---- resolve each boundary in each connected piece
   const res = {}; // name -> { pt, unc, byComp: Map(comp -> {node, down:Set, up:Set}) }
   function resolve(bn) {
+    if (bn == null) return { open: true, byComp: new Map(), pt: null }; // no upstream limit: the whole river above the other end
     if (res[bn]) return res[bn];
     const b = B[bn], out = { byComp: new Map(), unc: b.unc || 150 };
     if (b.from) { // a point a set distance downstream (m > 0) or upstream (m < 0) of another boundary
@@ -1063,14 +1150,14 @@ function classify(name, parts, opts) {
     // too close to a boundary to tell which side
     for (let i = 0; i < SEC.length; i++) {
       for (const end of ['a', 'b']) {
-        const e = SEC[i][end];
-        if (!B[secs[i][end === 'a' ? 1 : 2]].soft && dist(q, e.pt) < e.unc) return 'a:' + [i, nb(i, end)].join(',');
+        const e = SEC[i][end], bn = secs[i][end === 'a' ? 1 : 2];
+        if (bn != null && !B[bn].soft && dist(q, e.pt) < e.unc) return 'a:' + [i, nb(i, end)].join(',');
       }
     }
     const sure = [], maybe = [];
     CAND.forEach(s => {
       const A = s.a.byComp.get(c), Bb = s.b.byComp.get(c);
-      const okA = A ? A.down.has(v) : null, okB = Bb ? Bb.up.has(v) : null;
+      const okA = s.a.open ? true : A ? A.down.has(v) : null, okB = s.b.open ? true : Bb ? Bb.up.has(v) : null;
       if (okA === false || okB === false) return;
       if (okA && okB) sure.push(s.i); else maybe.push(s);
     });
@@ -1079,6 +1166,7 @@ function classify(name, parts, opts) {
     // a boundary is outside the loaded map: pick the stretch (or unlisted gap) whose two ends this point sits between
     let bi = -1, bs = Infinity;
     for (const s of maybe) {
+      if (s.a.open || s.b.open) continue;
       const a = s.a.pt, b = s.b.pt, L = dist(a, b), sc = (dist(a, q) + dist(q, b) - L) / Math.max(L, 1);
       if (sc < bs) { bs = sc; bi = s.i; }
     }
@@ -1086,8 +1174,8 @@ function classify(name, parts, opts) {
   }
   function nearKey(q) {
     for (let i = 0; i < SEC.length; i++) for (const end of ['a', 'b']) {
-      const e = SEC[i][end];
-      if (!B[secs[i][end === 'a' ? 1 : 2]].soft && dist(q, e.pt) < e.unc) return 'a:' + [i, nb(i, end)].join(',');
+      const e = SEC[i][end], bn = secs[i][end === 'a' ? 1 : 2];
+      if (bn != null && !B[bn].soft && dist(q, e.pt) < e.unc) return 'a:' + [i, nb(i, end)].join(',');
     }
     return null;
   }
@@ -1111,7 +1199,20 @@ function densify(name, parts) {
     return out;
   });
 }
-const api = { classify, densify, has: name => !!S[String(name).toLowerCase()], _B: B, _S: S };
+// only for the river these boundaries belong to: another creek with the same name elsewhere is left alone
+function has(name, bb) {
+  const secs = S[String(name).toLowerCase()];
+  if (!secs) return false;
+  if (!bb) return true;
+  const pad = 0.15; // about 10 miles
+  for (const sec of secs) for (const k of [sec[1], sec[2]]) {
+    if (!k) continue;
+    let b = B[k]; while (b && b.from) b = B[b.from];
+    if (b && !b.soft && b.p[0] > bb[0] - pad && b.p[0] < bb[2] + pad && b.p[1] > bb[1] - pad && b.p[1] < bb[3] + pad) return true;
+  }
+  return false;
+}
+const api = { classify, densify, has, _B: B, _S: S };
 if (typeof module !== 'undefined') module.exports = api; else root.Stretch = api;
 })(this);
 
@@ -1438,6 +1539,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const today = R.iso(new Date());
 let date = today;
 $('date').value = date;
+R.use(date);
 
 // ---------- map ----------
 const map = L.map('map', { zoomControl: true, preferCanvas: true }).setView([38.9, -120.0], 7);
@@ -1834,7 +1936,7 @@ function judge(w, cty, key) {
   if (st || (!w.center && cty === '__OUT__')) return { status: 'outside', state: st || 'another state', name: w.name, kind: w.kind, sections: [], lines: [], notes: [], headline: 'Outside California' };
   if (cty === '__OUT__' || (typeof cty === 'string' && cty.startsWith('OR:'))) cty = null; // map centre is across the line, but this water is in California
   // a creek ending at a lake whose tributaries have special rules (Clear Lake, Almanor, Berryessa…)
-  const opts = w.kind === 'stream' ? { tribOf: tribLake(w), anad: key == null ? undefined : key === 'n' ? false : key, lowflow: lowflowStatus } : { lowflow: lowflowStatus };
+  const opts = w.kind === 'stream' ? { tribOf: tribLake(w), anad: key == null ? undefined : key === 'n' ? false : key, lowflow: lowflowStatus, at: w.center } : { lowflow: lowflowStatus, at: w.center };
   // try the main name, then alternates, for a special-regulations match
   let res = R.assess(w.name, w.kind, cty, date, opts);
   if (!res.special && !res.trib) for (const a of w.alt) { const r2 = R.assess(a, w.kind, cty, date, opts); if (r2.special || r2.trib) { res = r2; res.name = w.name; break; } }
@@ -1843,7 +1945,7 @@ function judge(w, cty, key) {
 // split a water into runs: same steelhead-range key and same river stretch
 function runsOf(w) {
   const pk = partKeys(w);
-  const stKey = w.kind === 'stream' && window.Stretch && Stretch.has(w.name) ? w.parts.length : null;
+  const stKey = w.kind === 'stream' && window.Stretch && Stretch.has(w.name, w.bb) ? w.parts.length : null;
   const sig = w.parts.length + '|' + (pk ? pk.join() : '');
   if (w.runs && w.runSig === sig) { // lakes may have loaded since: re-check which river lines run through a lake
     if (w.ap) { const memo = {}; for (const r of w.runs) r.hide = r.part in memo ? memo[r.part] : (memo[r.part] = w.ap.has(r.part) && inLakeAt(w.parts[r.part][w.parts[r.part].length >> 1])); }
@@ -1888,11 +1990,13 @@ function keyRes(w, cty, k, base) {
       notes: ['This part of the ' + w.name + ' is not inside any of its specially listed stretches, so the general rules apply.'].concat(r.notes || []) });
   };
   const one = i => {
+    if (!b.sections || !b.sections.length) return b; // no stretches listed under the rules for this date
     if (i < 0) return unlisted();
     const label = w.st.labels[i];
     if (w.st.fixed[i] === 'closed') return Object.assign({}, b, { status: 'closed', headline: 'Closed to all fishing', sections: [], stretch: label, allSecs: b.sections,
       plain: { keep: 'Nothing. No fishing is allowed right below the dam.', how: '', when: 'Closed all year.' }, notes: ['The map shows a little more than the closed distance as closed, because the exact dam position is only known to a few hundred feet.'].concat(b.notes || []) });
-    const sec = (b.sections || []).find(s => s.label === label);
+    const names = label.split('|'); // a stretch can carry its name under older rules too
+    const sec = (b.sections || []).find(s => names.includes(s.label));
     return sec ? pseudo(b, sec) : unlisted();
   };
   if (v.startsWith('a:')) { // right at a boundary: show both neighbors
@@ -2176,7 +2280,7 @@ function renderPanel(w) {
     $('panel').scrollTop = 0;
     return;
   }
-  if (r.status !== 'closed') h += `<details><summary>Other fish (bass, crappie, catfish…)</summary><table>${R.otherSpecies(w.kind).map(x => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</table></details>`;
+  if (r.status !== 'closed') h += `<details><summary>Other fish (bass, crappie, catfish…)</summary><table>${R.otherSpecies(w.kind, r.county, date).map(x => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</table></details>`;
   h += `<details><summary>Before you go</summary><ul>
     <li>Anyone 16 or older needs a California fishing license.</li>
     <li>One rod only, unless you have a Second Rod Validation.</li>
@@ -2273,7 +2377,7 @@ $('locate').onclick = locate;
 
 // ---------- date & search ----------
 $('date').onchange = e => {
-  if (!e.target.value) return; date = e.target.value;
+  if (!e.target.value) return; date = e.target.value; R.use(date);
   for (const w of waters.values()) draw(w);
   lastNear = null; toast(countText()); checkNear();
   if ($('panel').classList.contains('open') && current) renderPanel(current);
