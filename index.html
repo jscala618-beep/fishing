@@ -117,6 +117,7 @@ td:nth-child(2),td:nth-child(3){width:28%}
 
 .stretch{margin:8px 0;padding:10px 12px;background:#eef4f6;border-left:4px solid #0b4f6c;border-radius:6px;font-size:17px}
 details.others{margin-top:14px}details.others summary{font-weight:700;cursor:pointer;padding:8px 0;font-size:17px}
+.leaflet-control-attribution{font-size:10px!important;line-height:1.25!important;max-width:calc(100vw - 16px);white-space:normal}
 
 </style>
 </head>
@@ -1652,6 +1653,12 @@ function setBase(name) {
 let baseName = 'outdoor';
 try { baseName = localStorage.getItem('cafishbase') || 'outdoor'; } catch (_) {}
 setBase(baseName);
+// keep the color key above the map credit line, whatever its height
+function placeLegend() {
+  const a = document.querySelector('.leaflet-control-attribution'), lg = $('legend');
+  if (a && lg) lg.style.bottom = (a.offsetHeight + 8) + 'px';
+}
+map.on('layeradd', () => setTimeout(placeLegend, 0)); window.addEventListener('resize', placeLegend); setTimeout(placeLegend, 0);
 if ($('basemap')) { $('basemap').value = BASES[baseName] ? baseName : 'outdoor'; $('basemap').onchange = e => setBase(e.target.value); }
 const layer = L.layerGroup().addTo(map);
 
