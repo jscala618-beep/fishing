@@ -57,6 +57,47 @@ def query(layer, where, bb):
         if not more or not f: break
     return out
 
+# ---------- county lines (Census TIGERweb), so the app knows the county with no outside lookup ----------
+TIGER = 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/1/query'
+COUNTY_OFF = 0.001  # about 100 m of detail along county lines
+
+def counties():
+    out = {}
+    for code, st in (('06', 'CA'), ('41', 'OR')):
+        lst = []
+        for page in range(20):
+            q = urllib.parse.urlencode({'where': "STATE='%s'" % code, 'outFields': 'NAME', 'returnGeometry': 'true', 'outSR': '4326',
+                'f': 'geojson', 'maxAllowableOffset': str(COUNTY_OFF), 'geometryPrecision': '4', 'orderByFields': 'NAME',
+                'resultOffset': str(page * 10), 'resultRecordCount': '10'})
+            j = get(TIGER + '?' + q)
+            if 'error' in j: raise RuntimeError(j['error'])
+            f = j.get('features') or []
+            for x in f:
+                name = ((x.get('properties') or {}).get('NAME') or '').replace(' County', '').strip()
+                g = x.get('geometry') or {}
+                polys = g.get('coordinates') or []
+                if g.get('type') == 'Polygon': polys = [polys]
+                rings, s_, w_, n_, e_ = [], 90, 180, -90, -180
+                for poly in polys:
+                    for ring in poly:                     # outer edges and holes: the app counts crossings, so holes work
+                        flat, px, py = [], 0, 0
+                        for lon, lat in ring:
+                            ix, iy = round(lat * 1e4), round(lon * 1e4)
+                            flat += [ix - px, iy - py]; px, py = ix, iy   # each point stored as the step from the last one
+                            s_, n_, w_, e_ = min(s_, lat), max(n_, lat), min(w_, lon), max(e_, lon)
+                        rings.append(flat)
+                if name and rings:
+                    lst.append({'n': name, 'bb': [round(s_, 4), round(w_, 4), round(n_, 4), round(e_, 4)], 'r': rings})
+            if len(f) < 10: break
+        print(st, len(lst), 'counties')
+        out[st] = lst
+    if len(out.get('CA', [])) != 58 or len(out.get('OR', [])) != 36:
+        raise RuntimeError('county count looks wrong: CA %d, OR %d' % (len(out.get('CA', [])), len(out.get('OR', []))))
+    os.makedirs('water', exist_ok=True)
+    with open('water/counties.json', 'w') as fh:
+        json.dump({'built': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), 'states': out}, fh, separators=(',', ':'))
+    print('county lines saved:', os.path.getsize('water/counties.json') // 1024, 'KB')
+
 def build(xy):
     x, y = xy
     path = '%s/%d_%d.json' % (OUT, x, y)
@@ -76,6 +117,8 @@ def main():
     sys.stdout.reconfigure(line_buffering=True)  # show progress live in the GitHub log
     os.makedirs(OUT, exist_ok=True)
     start = time.time()
+    try: counties()
+    except Exception as e: print('county lines failed (the app keeps using the online lookup):', e)
     todo = [t for t in tiles() if not fresh(t)]
     print(len(todo), 'squares to build')
     done = bad = 0

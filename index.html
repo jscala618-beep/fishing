@@ -1451,10 +1451,56 @@ function toast(msg, ms) {
   clearTimeout(toast.t); if (ms !== 0) toast.t = setTimeout(() => s.classList.remove('show'), ms || 3500);
 }
 
-// ---------- county lookup (cached, throttled to 1/sec per Nominatim policy) ----------
+// ---------- county lookup ----------
 const countyCache = new Map();
 let nomQueue = Promise.resolve();
-function county(lat, lon) {
+// County lines are built into the app (water/counties.json, made from Census county boundaries by the
+// "Build water map" job): the county is known at once and with no signal. The online lookup is only a fallback.
+let CTY = null; // {CA: [{n, bb:[s,w,n,e], r:[Float64Array lat,lon,...]}], OR: [...]}
+function decodeCty(states) {
+  const out = {};
+  for (const st in states) out[st] = states[st].map(c => ({ n: c.n, bb: c.bb, r: c.r.map(flat => {
+    const a = new Float64Array(flat.length); let x = 0, y = 0;
+    for (let i = 0; i < flat.length; i += 2) { x += flat[i]; y += flat[i + 1]; a[i] = x / 1e4; a[i + 1] = y / 1e4; }
+    return a;
+  }) }));
+  return out;
+}
+let ctyReady = null;
+const loadCty = () => ctyReady || (ctyReady = (async () => {
+  const hit = await cget('counties');
+  if (hit && hit.states) { try { CTY = decodeCty(hit.states); } catch (_) {} }
+  if (hit && hit.states && Date.now() - hit.t < 7 * 864e5) return CTY;
+  for (const base of siteBases('water/')) {
+    try {
+      const j = await getJSON(base + 'counties.json?t=' + Math.floor(Date.now() / 864e5), 20000);
+      if (j && j.states && j.states.CA && j.states.CA.length) { CTY = decodeCty(j.states); cput('counties', { t: Date.now(), states: j.states }); break; }
+    } catch (_) {}
+  }
+  return CTY;
+})());
+function inCounty(c, lat, lon) {
+  if (lat < c.bb[0] || lat > c.bb[2] || lon < c.bb[1] || lon > c.bb[3]) return false;
+  let inside = false;
+  for (const a of c.r) for (let i = 2, j = 0; i < a.length; j = i, i += 2) {
+    const y1 = a[j], x1 = a[j + 1], y2 = a[i], x2 = a[i + 1];
+    if ((y1 > lat) !== (y2 > lat) && lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) inside = !inside;
+  }
+  return inside;
+}
+// 'Shasta' (California), 'OR:Klamath' (Oregon), '__OUT__' (another state), or undefined = not known here
+function countyLocal(lat, lon) {
+  if (!CTY) return undefined;
+  for (const c of CTY.CA || []) if (inCounty(c, lat, lon)) return c.n;
+  for (const c of CTY.OR || []) if (inCounty(c, lat, lon)) return 'OR:' + c.n;
+  return stateAt(lat, lon) ? '__OUT__' : undefined; // just offshore or on a line: ask online
+}
+async function county(lat, lon) {
+  if (!CTY) await Promise.race([loadCty(), new Promise(r => setTimeout(r, 4000))]);
+  const v = countyLocal(lat, lon);
+  return v !== undefined ? v : countyOnline(lat, lon);
+}
+function countyOnline(lat, lon) {
   const key = lat.toFixed(2) + ',' + lon.toFixed(2);
   if (countyCache.has(key)) return countyCache.get(key);
   try { const v = localStorage.getItem('cty2:' + key); if (v !== null) { const p0 = Promise.resolve(v || null); countyCache.set(key, p0); return p0; } } catch (_) {}
@@ -2261,7 +2307,7 @@ window.addEventListener('online', () => { netBadge(); toast('Signal is back.', 3
 window.addEventListener('offline', () => { netBadge(); toast('No signal: using waters and rules saved on this phone.', 6000); });
 netBadge();
 $('save').onclick = saveArea;
-loadLowflow(); setInterval(loadLowflow, 30 * 60000);
+loadCty(); loadLowflow(); setInterval(loadLowflow, 30 * 60000);
 window.addEventListener('online', loadLowflow);
 
 // start: open at the last known spot right away (GPS catches up), else all of California
