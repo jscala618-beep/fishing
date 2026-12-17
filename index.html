@@ -126,6 +126,7 @@ details.others{margin-top:14px}details.others summary{font-weight:700;cursor:poi
   <form id="find" role="search"><input id="q" type="search" placeholder="Search a lake, river or town" aria-label="Search a place"></form>
   <label class="dt">Date <input type="date" id="date"></label>
   <label class="dt">Area <select id="radius" aria-label="Area around you to color"><option value="10">10 mi</option><option value="25">25 mi</option><option value="50">50 mi</option></select></label>
+  <label class="dt">Map <select id="basemap" aria-label="Background map style"><option value="outdoor">Outdoor</option><option value="streets">Streets</option><option value="satellite">Satellite</option></select></label>
   <button id="fishbtn" type="button" class="ghost">Fish ID</button>
   <button id="save" type="button" class="ghost">Save area</button>
   <span id="offline" class="pill" hidden>No signal</span>
@@ -1622,9 +1623,36 @@ R.use(date);
 
 // ---------- map ----------
 const map = L.map('map', { zoomControl: true, preferCanvas: true }).setView([38.9, -120.0], 7);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-}).addTo(map);
+// Background map: Esri (licensed for commercial use). The key only works on the app's own web address.
+const ESRI_KEY = 'AAPTa2i7JC0KvmUbIhef3PZFwwA..e_ncR_x9Qx-vIEMIlLxx8UedZyVvWkt6QKEshwv_a2JB5JGxBBBOEbRLh8ml0-Elv6QTHr5DT5x5lTPXFLQIG2GVOwq_mi3B-JCFOWhWgjcRbmJa4d-oVPRSGj8AOnKLxJpgOqcRRhSQUh-_mGLiZ3_DVgDptNhc-wYnMLKVMyChHsz8yVuOn-xcd7Waqevmo4wIHPDHJYt_raaTwv4cp95gMgmJEuAoEJvZfMErpi7-KuDFLpXQeQ..AT1_tA2UbF7c';
+const ESRI_URL = st => 'https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/' + st + '/static/tile/{z}/{y}/{x}?token=' + ESRI_KEY;
+const ESRI_ATTR = 'Powered by <a href="https://www.esri.com">Esri</a> | Esri, TomTom, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors, and the GIS User Community';
+const BASES = { outdoor: ['arcgis/outdoor'], streets: ['arcgis/streets'], satellite: ['arcgis/imagery', 'arcgis/imagery/labels'] };
+let baseLayers = [], baseFailed = false;
+function esriLayer(st) { return L.tileLayer(ESRI_URL(st), { tileSize: 512, zoomOffset: -1, maxZoom: 18, minZoom: 1, attribution: ESRI_ATTR }); }
+function osmFallback() {
+  if (baseFailed) return; baseFailed = true;
+  baseLayers.forEach(l => map.removeLayer(l));
+  baseLayers = [L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map)];
+  baseLayers[0].bringToBack();
+}
+function setBase(name) {
+  if (!BASES[name]) name = 'outdoor';
+  try { localStorage.setItem('cafishbase', name); } catch (_) {}
+  if (baseFailed) return;
+  baseLayers.forEach(l => map.removeLayer(l));
+  baseLayers = BASES[name].map(st => esriLayer(st).addTo(map));
+  const main = baseLayers[0]; let ok = 0, bad = 0;
+  main.on('tileload', () => { ok++; });
+  main.on('tileerror', () => { if (++bad >= 4 && !ok) osmFallback(); });
+  main.bringToBack();
+}
+let baseName = 'outdoor';
+try { baseName = localStorage.getItem('cafishbase') || 'outdoor'; } catch (_) {}
+setBase(baseName);
+if ($('basemap')) { $('basemap').value = BASES[baseName] ? baseName : 'outdoor'; $('basemap').onchange = e => setBase(e.target.value); }
 const layer = L.layerGroup().addTo(map);
 
 function toast(msg, ms) {
