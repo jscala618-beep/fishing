@@ -989,7 +989,18 @@ const B = {
   laGrangeDam: P(37.67200, -120.44433, 150), hickman: P(37.63488, -120.75781), tuolMouth: P(37.6045, -121.1750, 3000, true),
   crockerDam: P(37.51520, -120.36970, 150), shaffer: P(37.45418, -120.60805), mercedMouth: P(37.34917, -120.97556, 3000, true),
   camancheDam: P(38.22408, -121.02328, 500), elliottRd: P(38.17745, -121.16506), woodbridgeDam: P(38.1573, -121.2950, 250) /* approximate */,
-  lowerSacRd: P(38.15707, -121.29824, 80), mokeMouth: P(38.09611, -121.57000, 3000, true)
+  lowerSacRd: P(38.15707, -121.29824, 80), mokeMouth: P(38.09611, -121.57000, 3000, true),
+  // Kern River
+  johnsondale: P(35.96804, -118.48618), isabellaInlet: P(35.7250, -118.4300, 3000, true), isabellaDam: P(35.64600, -118.48220, 300),
+  // San Joaquin River
+  friantDam: P(37.00056, -119.70528, 600), hwy140SJ: P(37.30965, -120.93078), mossdaleI5: P(37.78563, -121.30548),
+  // North Fork Feather River
+  beldenBridge: P(40.00652, -121.24943), crestaPH: P(39.82590, -121.40970, 300),
+  // Middle Fork Smith River
+  patrickCreek: P(41.87430, -123.84343, 150), mfSmithMouth: P(41.84789, -123.96896, 1000, true),
+  // Redwood Creek (Humboldt)
+  rcMouth: P(41.29222, -124.09194, 150), rc200: { from: 'rcMouth', m: -183, unc: 100 } /* 200 yd above the mouth */,
+  prairieRC: P(41.29972, -124.05056, 200), bondRC: P(41.23374, -124.02146, 200)
 };
 // [label exactly as in the rules, upstream boundary, downstream boundary, fixed status for map-only pieces,
 //  label of the stretch on both sides when this one sits inside another (a closed zone around a dam)]
@@ -1118,6 +1129,28 @@ const S = {
     ['Elliott Road to Woodbridge Dam (incl. Lodi Lake)', 'elliottRd', 'woodbridgeDam'],
     ['Woodbridge Dam to Lower Sacramento Road bridge', 'woodbridgeDam', 'lowerSacRd'],
     ['Lower Sacramento Road bridge to the mouth', 'lowerSacRd', 'mokeMouth']
+  ],
+  'kern river': [
+    ['Johnsondale bridge to Sequoia National Park boundary', null, 'johnsondale'],
+    ['Lake Isabella to Johnsondale bridge', 'johnsondale', 'isabellaInlet'],
+    ['Below Lake Isabella', 'isabellaDam', null]
+  ],
+  'san joaquin river': [
+    ['Friant Dam to Hwy 140 bridge', 'friantDam', 'hwy140SJ'],
+    ['Hwy 140 bridge to I-5 bridge at Mossdale', 'hwy140SJ', 'mossdaleI5']
+  ],
+  'north fork feather river': [
+    ['Belden Bridge to Cresta Powerhouse (not the reservoirs)', 'beldenBridge', 'crestaPH']
+  ],
+  'middle fork smith river': [
+    ['Above Patrick Creek', null, 'patrickCreek'],
+    ['Mouth to Patrick Creek', 'patrickCreek', 'mfSmithMouth']
+  ],
+  'redwood creek': [
+    ['Above Bond Creek, and tributaries', null, 'bondRC'],
+    ['Prairie Creek to Bond Creek', 'bondRC', 'prairieRC'],
+    ['200 yd above the mouth to Prairie Creek', 'prairieRC', 'rc200'],
+    ['Within 200 yd of the mouth', 'rc200', 'rcMouth']
   ],
   'owens river': [
     ['Benton Bridge road crossing to Big Springs', 'bigSprings', 'benton'],
