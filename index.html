@@ -739,6 +739,8 @@ const S = [
  // §7.40(b)(7), (8), (33)
  ['Arroyo Grande Creek', 'San Luis Obispo', 'stream', [['Mouth to Lopez Dam', 'CLOSED'], ['Above Lopez Dam', 'GEN']]],
  ['Arroyo Leon', 'San Mateo', 'stream', 'CLOSED'],
+ // §7.50(b)(44): Pine Creek, the Eagle Lake tributary: closed below Hwy 44, tributary season above it
+ ['Pine Creek', 'Lassen', 'stream', [['Below Hwy 44 (to Eagle Lake)', 'CLOSED'], ['Above Hwy 44', 'MS-FEB;5']], 'Eagle Lake tributary (§7.50(b)(44)).', { bb: [40.45, -121.30, 40.90, -120.55] }],
  ['Cottoneva Creek', 'Mendocino', 'stream', [['Main stem below the South Fork', N2], ['Above the South Fork', 'GEN']], LF],
  // §7.50(b)(129)(A): Cogswell Reservoir is part of the West Fork San Gabriel above Cogswell Dam
  ['Cogswell Reservoir', 'Los Angeles', 'lake', 'AY;AL;2', 'Part of the West Fork San Gabriel River above Cogswell Dam (§7.50(b)(129)(A)).'],
@@ -850,6 +852,12 @@ function assess(name, kind, county, d, opts) {
   const e = sp && sp.entry;
   if (e && e.kind === 'trib') { // the lake itself is general; its tributaries have special rules
     res.trib = { rule: evalRule(e.rule, 'stream', d), text: e.note };
+  }
+  if (!e && kind === 'stream' && opts.area) { // inside a CDFW-mapped "and tributaries" area, with no listing of its own
+    const A = opts.area, r = evalRule(A.rule, 'stream', d);
+    Object.assign(res, { special: { names: [A.of], counties: [], kind: 'area', note: '' }, area: A, sure: true, status: r.status, headline: r.summary, lines: r.lines, all: r.all, plain: r.plain });
+    res.notes.push('This water is not listed by name, but it lies in the area CDFW maps for ' + A.of + ' and its tributaries (§' + A.code + '), so that rule applies here.');
+    return res;
   }
   if (!e && kind === 'stream' && opts.tribOf) { // a creek that flows into a lake whose tributaries have special rules
     const t = findSpecial(opts.tribOf, county, 'lake');
@@ -1937,6 +1945,34 @@ const loadCty = () => ctyReady || (ctyReady = (async () => {
   }
   return CTY;
 })());
+// CDFW "and tributaries" areas (water/tribareas.json, from CDFW's regulation map data, each linked to its rule)
+let TRIB = null, tribVer = 0;
+function decodeTrib(list) {
+  return list.map(t => Object.assign({}, t, { r: t.r.map(flat => {
+    const a = new Float64Array(flat.length); let x = 0, y = 0;
+    for (let i = 0; i < flat.length; i += 2) { x += flat[i]; y += flat[i + 1]; a[i] = x / 1e4; a[i + 1] = y / 1e4; }
+    return a;
+  }) }));
+}
+let tribReady = null;
+const loadTrib = () => tribReady || (tribReady = (async () => {
+  const set = list => { try { TRIB = decodeTrib(list); tribVer++; for (const w of waters.values()) if (w.kind === 'stream') w.dirty = true; if (typeof drawDirty === 'function') drawDirty(); } catch (_) {} };
+  const hit = await cget('tribareas');
+  if (hit && hit.areas) set(hit.areas);
+  if (hit && hit.areas && Date.now() - hit.t < 7 * 864e5) return TRIB;
+  for (const base of siteBases('water/')) {
+    try {
+      const j = await getJSON(base + 'tribareas.json?t=' + Math.floor(Date.now() / 864e5), 30000);
+      if (j && j.areas && j.areas.length) { set(j.areas); cput('tribareas', { t: Date.now(), areas: j.areas }); break; }
+    } catch (_) {}
+  }
+  return TRIB;
+})());
+// the smallest CDFW tributary area holding this point (-1 = none)
+function tribAt(q, cand) {
+  for (const i of cand) { const t = TRIB[i]; if (inCounty(t, q[0], q[1])) return i; }
+  return -1;
+}
 function inCounty(c, lat, lon) {
   if (lat < c.bb[0] || lat > c.bb[2] || lon < c.bb[1] || lon > c.bb[3]) return false;
   let inside = false;
@@ -2275,7 +2311,8 @@ function tribLake(w) {
   }
   return null;
 }
-function judge(w, cty, key) {
+const tribExcept = (t, w) => (t.ex || []).some(x => x[0] === '~' ? (w.name || '').includes(x.slice(1)) : R.norm(w.name) === R.norm(x));
+function judge(w, cty, key, area) {
   const st = w.center ? stateAt(w.center[0], w.center[1]) : null;
   if (st === 'Oregon') {
     // Oregon: Southwest and Southeast zones are covered; pick the zone from the county
@@ -2296,6 +2333,7 @@ function judge(w, cty, key) {
   // try the main name, then alternates, for a special-regulations match
   let res = R.assess(w.name, w.kind, cty, date, opts);
   if (!res.special && !res.trib) for (const a of w.alt) { const r2 = R.assess(a, w.kind, cty, date, opts); if (r2.special || r2.trib) { res = r2; res.name = w.name; break; } }
+  if (area && !res.special) { res = R.assess(w.name, w.kind, cty, date, Object.assign({}, opts, { area, tribOf: null })); }
   return res;
 }
 // split a water into runs: same steelhead-range key and same river stretch
@@ -2354,7 +2392,8 @@ function runsOf(w) {
   if (lz) return lakeRuns(w, lz);
   const pk = partKeys(w);
   const stKey = w.kind === 'stream' && window.Stretch && Stretch.has(w.name, w.bb) ? w.parts.length : null;
-  const sig = w.parts.length + '|' + (pk ? pk.join() : '');
+  const cand = w.kind === 'stream' && TRIB && w.bb ? TRIB.map((t, i) => i).filter(i => { const b = TRIB[i].bb; return !(w.bb[2] < b[0] || w.bb[0] > b[2] || w.bb[3] < b[1] || w.bb[1] > b[3]); }) : [];
+  const sig = w.parts.length + '|' + (pk ? pk.join() : '') + '|t' + (cand.length ? tribVer : 0);
   if (w.runs && w.runSig === sig) { // lakes may have loaded since: re-check which river lines run through a lake
     if (w.ap) { const memo = {}; for (const r of w.runs) r.hide = r.part in memo ? memo[r.part] : (memo[r.part] = w.ap.has(r.part) && inLakeAt(w.parts[r.part][w.parts[r.part].length >> 1])); }
     return w.runs;
@@ -2375,6 +2414,19 @@ function runsOf(w) {
     }
     if (cur.length > 1) runs.push({ pts: cur, k: 's' + ck + '|' + a, hide, part: i });
   });
+  if (cand.length) { // split again where the creek enters or leaves a CDFW tributary area
+    const out = [];
+    for (const r of runs) {
+      const tk = r.pts.map(q => tribAt(q, cand));
+      let cur = [r.pts[0]], ck = tk[0];
+      for (let j = 1; j < r.pts.length; j++) {
+        if (tk[j] !== ck) { cur.push(r.pts[j]); out.push(Object.assign({}, r, { pts: cur, k: r.k + (ck >= 0 ? '#' + ck : '') })); cur = [r.pts[j]]; ck = tk[j]; }
+        else cur.push(r.pts[j]);
+      }
+      if (cur.length > 1 || !out.length) out.push(Object.assign({}, r, { pts: cur, k: r.k + (ck >= 0 ? '#' + ck : '') }));
+    }
+    runs.length = 0; runs.push(...out);
+  }
   w.st = st; w.runs = runs; w.runSig = sig;
   return runs;
 }
@@ -2384,6 +2436,14 @@ function pseudo(base, sec, extra) {
     sections: [], stretch: sec.label, allSecs: base.sections, notes: (sec.notes || []).concat(extra ? [extra] : [], base.notes || []) });
 }
 function keyRes(w, cty, k, base) {
+  const hash = k ? k.indexOf('#') : -1;
+  if (hash >= 0) { // a piece inside a CDFW tributary area: its own listing wins, otherwise the area's rule
+    const k0 = k.slice(0, hash), t = TRIB && TRIB[Number(k.slice(hash + 1))];
+    const r = keyRes(w, cty, k0, base);
+    if (!t || r.special || r.status === 'outside' || tribExcept(t, w)) return r;
+    const ak = k0.indexOf('|') >= 0 ? k0.slice(k0.indexOf('|') + 1) : '', ck = 'T' + k.slice(hash + 1) + '|' + ak;
+    return base[ck] || (base[ck] = judge(w, cty, ak === '' ? undefined : ak, { code: t.code, of: t.of, rule: t.rule }));
+  }
   if (!k) return judge(w, cty);
   const bar = k.indexOf('|'), sk = k.slice(0, bar), ak = k.slice(bar + 1);
   const b = base[ak] || (base[ak] = ak === '' ? judge(w, cty) : judge(w, cty, ak));
@@ -2833,7 +2893,7 @@ window.addEventListener('online', () => { netBadge(); toast('Signal is back.', 3
 window.addEventListener('offline', () => { netBadge(); toast('No signal: using waters and rules saved on this phone.', 6000); });
 netBadge();
 $('save').onclick = saveArea;
-loadCty(); loadLowflow(); setInterval(loadLowflow, 30 * 60000);
+loadCty(); loadTrib(); loadLowflow(); setInterval(loadLowflow, 30 * 60000);
 window.addEventListener('online', loadLowflow);
 
 // start: open at the last known spot right away (GPS catches up), else all of California
