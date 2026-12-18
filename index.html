@@ -1002,7 +1002,20 @@ const B = {
   patrickCreek: P(41.87430, -123.84343, 150), mfSmithMouth: P(41.84789, -123.96896, 1000, true),
   // Redwood Creek (Humboldt)
   rcMouth: P(41.29222, -124.09194, 150), rc200: { from: 'rcMouth', m: -183, unc: 100 } /* 200 yd above the mouth */,
-  prairieRC: P(41.29972, -124.05056, 200), bondRC: P(41.23374, -124.02146, 200)
+  prairieRC: P(41.29972, -124.05056, 200), bondRC: P(41.23374, -124.02146, 200),
+  // Mad River (Deer Creek = the GNIS "tributary of Mad River", 40.6215,-123.7050)
+  madMouth: P(40.94194, -124.13500, 300), mad200: { from: 'madMouth', m: -183, unc: 150 } /* 200 yd above the mouth */,
+  cowanMad: P(40.65403, -123.82116, 200), deerMad: P(40.62153, -123.70504, 250), ruthDam: P(40.36903, -123.43225, 300),
+  // South Fork Smith River
+  sfSmithMouth: P(41.79539, -124.05702, 300), tryonBridge: P(41.79711, -124.05438, 100),
+  craigsSF: P(41.78956, -124.02508, 200), jonesSF: P(41.68373, -123.89341, 200),
+  // North Fork Smith River
+  nfSmithMouth: P(41.84789, -123.96896, 300), stonyNF: P(41.86150, -123.96452, 200),
+  // Kings River (Pine Flat Dam 36.8323,-119.3261; Alta/Cobbles Weir and the Thorburn channel are both about 5 river miles below the dam)
+  kirchFlat: P(36.87922, -119.14894, 500) /* Kirch Flat campground, where the river meets the lake */, garnetDike: { from: 'kirchFlat', m: -14800, unc: 1500 } /* about 9.2 river miles upstream */,
+  pineFlatDam: P(36.83233, -119.32605, 300), usaceBridge: { from: 'pineFlatDam', m: 500, unc: 500 },
+  thorburnUp: { from: 'pineFlatDam', m: 7600, unc: 900 }, thorburnDn: { from: 'pineFlatDam', m: 8900, unc: 900 },
+  hwy180Kings: P(36.73151, -119.47222, 150)
 };
 // [label exactly as in the rules, upstream boundary, downstream boundary, fixed status for map-only pieces,
 //  label of the stretch on both sides when this one sits inside another (a closed zone around a dam)]
@@ -1153,6 +1166,31 @@ const S = {
     ['Prairie Creek to Bond Creek', 'bondRC', 'prairieRC'],
     ['200 yd above the mouth to Prairie Creek', 'prairieRC', 'rc200'],
     ['Within 200 yd of the mouth', 'rc200', 'rcMouth']
+  ],
+  'mad river': [
+    ['Deer Creek to Ruth Dam', 'ruthDam', 'deerMad'],
+    ['Cowan Creek to Deer Creek', 'deerMad', 'cowanMad'],
+    ['200 yd above the mouth to Cowan Creek', 'cowanMad', 'mad200'],
+    ['Mouth to 200 yd upstream', 'mad200', 'madMouth']
+  ],
+  'south fork smith river': [
+    ['Above Jones Creek', null, 'jonesSF'],
+    ['Mouth to George Tryon bridge, and Craigs Creek to Jones Creek', 'jonesSF', 'craigsSF'],
+    ['George Tryon bridge to Craigs Creek', 'craigsSF', 'tryonBridge'],
+    ['Mouth to George Tryon bridge, and Craigs Creek to Jones Creek', 'tryonBridge', 'sfSmithMouth']
+  ],
+  'north fork smith river': [
+    ['Above Stony Creek', null, 'stonyNF'],
+    ['Mouth to Stony Creek', 'stonyNF', 'nfSmithMouth']
+  ],
+  'kings river': [
+    ['Segments down to Garnet Dike Campground', null, 'garnetDike'],
+    ['Garnet Dike Campground to Pine Flat Lake', 'garnetDike', 'kirchFlat'],
+    ['Pine Flat Dam to the USACE bridge', 'pineFlatDam', 'usaceBridge'],
+    ['USACE bridge to Cobbles (Alta) Weir', 'usaceBridge', 'thorburnUp'],
+    ['Thorburn Spawning Channel and 200 ft around it', 'thorburnUp', 'thorburnDn'],
+    ['Cobbles Weir to Hwy 180', 'thorburnDn', 'hwy180Kings'],
+    ['Hwy 180 crossing downstream', 'hwy180Kings', null]
   ],
   'owens river': [
     ['Benton Bridge road crossing to Big Springs', 'bigSprings', 'benton'],
