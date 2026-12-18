@@ -1,0 +1,675 @@
+lakes	2.25(b)(2)	Big Bear Lake
+lakes	2.25(b)(3)	Isabella Lake
+lakes	3.00(b)(1)(B)	Heenan Lake
+lakes	3.00(b)(1)(D)	Tahoe Lake
+lakes	4.20(f)	Merced, Letts, Keller, Plaskett, Whale Lakes
+lakes	5.00(b)(10)	Hodges Lake
+lakes	5.00(b)(11)	Letts Lake
+lakes	5.00(b)(12)	Lake Hodges
+lakes	5.00(b)(12)	Plaskett Meadows lakes, upper and lower. - 5.00(b)(16)
+lakes	5.00(b)(13)	Shaver Lake
+lakes	5.00(b)(14)	Upper Otay Reservoi
+lakes	5.00(b)(2)	Big Pine Canal
+lakes	5.00(b)(2)	Fish Springs Canal
+lakes	5.00(b)(2)	Millpond
+lakes	5.00(b)(4)	Big Sage Reservoir
+lakes	5.00(b)(4)	Dorris Reservoir
+lakes	5.00(b)(5)	Barrett Lake
+lakes	5.00(b)(6)	Lake Casitas
+lakes	5.00(b)(7)	Lake Britton
+lakes	5.00(b)(7)	Lake Shasta
+lakes	5.00(b)(7)	Castaic Lake
+lakes	5.00(b)(8)	Lake Cuyamaca
+lakes	5.25	Salton Sea
+lakes	5.25(a)	Salton Sea
+lakes	5.25(b)	Salton Sea
+lakes	5.25(c)	Salton Sea
+lakes	5.25(d)	Salton Sea
+lakes	5.26	Salton Sea
+lakes	5.26(a)	Salton Sea
+lakes	5.26(b)	Salton Sea
+lakes	5.26(c)	Salton Sea
+lakes	5.26(d)	Salton Sea
+lakes	5.41	Select Lakes
+lakes	5.41(d)	Bucks Lake, New Bullards Bar Reservoir, Pardee Lake, Upper Scotts Flat Reservoir, and Trinity Lake
+lakes	5.75(d)(1)	New Hogan Lake
+lakes	5.75(d)(1)	Santa Margarita Lake
+lakes	5.75(d)(1)	San Antonio Lake
+lakes	5.75(d)(1)	San Antonio Reservoir
+lakes	5.75(d)(2)	Lake Elsinor
+lakes	5.80(j)	Yolo Bypass
+lakes	5.82(b)(1)	Barret and Upper Otay
+lakes	5.82(c)	Hodges and El Capitan
+lakes	5.84(d)(1)(A)	Red Lake
+lakes	7.40(b)(110)	Stone Lagoon
+lakes	7.40(b)(15)	Big Lagoon
+lakes	7.40(b)(39)	Lake Earl
+lakes	7.40(b)(59)	Los Padres Reservoir
+lakes	7.50(b)(101)(A)	Nelson Corral Reservoir
+lakes	7.50(b)(119)	Rock Creek Lake
+lakes	7.50(b)(122)	Roosevelt Lake
+lakes	7.50(b)(124)	Sabrina Lake
+lakes	7.50(b)(128)(A)	San Gabriel River Regulations - Cogswell Reservoir
+lakes	7.50(b)(137)	Silver Lake
+lakes	7.50(b)(139)	Solano Lake
+lakes	7.50(b)(141)	Sonoma Lake
+lakes	7.50(b)(144)	South Lake
+lakes	7.50(b)(146)(A)	Stanislaus River, Middle Fork - Beardsley Afterbay
+lakes	7.50(b)(151)	Tahoe Lake
+lakes	7.50(b)(151)(B)	Tahoe Lake
+lakes	7.50(b)(157)	Twin Lakes (Mammoth)
+lakes	7.50(b)(158)	Twin Lakes, Upper and Lower (Bridgeport)
+lakes	7.50(b)(159)	Upper Otay Lake
+lakes	7.50(b)(161)	Virginia Lakes
+lakes	7.50(b)(166)	Wolf Creek Lake
+lakes	7.50(b)(2)(C)	San Antonio and Calaveras Reservoirs
+lakes	7.50(b)(21)	Butt Valley Reservoir
+lakes	7.50(b)(3)	Lake Almanor
+lakes	7.50(b)(30)	Convict Lake
+lakes	7.50(b)(33)(A)	Cottonwood Creek drainage lakes 1, 2, 3 and 4
+lakes	7.50(b)(33)(B)	Cottonwood Creek drainage lakes
+lakes	7.50(b)(38)(A)	Crowley Lake
+lakes	7.50(b)(38)(B)	Crowley Lake
+lakes	7.50(b)(40)	Lake Davis
+lakes	7.50(b)(44)(A)	Eagle Lake
+lakes	7.50(b)(44)(B)	Eagle Lake
+lakes	7.50(b)(46)	El Estero Lake
+lakes	7.50(b)(47)(E)	Horr Pond
+lakes	7.50(b)(47)(G)	Big Lake
+lakes	7.50(b)(47)(J)	Ahjumawi Lava Springs
+lakes	7.50(b)(47)(K)	Eastman Lake
+lakes	7.50(b)(47)(M)	Fall River Lake
+lakes	7.50(b)(50)	George Lake
+lakes	7.50(b)(52)	Goose Lake
+lakes	7.50(b)(53)	Grant Lake
+lakes	7.50(b)(54)	Gull Lake
+lakes	7.50(b)(56)(A)	Heenan Lake
+lakes	7.50(b)(60)	Horseshoe Lake
+lakes	7.50(b)(63)(B)	Independence Lake
+lakes	7.50(b)(64)	Indian Tom Lake
+lakes	7.50(b)(65)	Isabelle Lake
+lakes	7.50(b)(66)	Junction Lake tributaries
+lakes	7.50(b)(67)	June Lake
+lakes	7.50(b)(71)	Kirman (Carmen) Lake
+lakes	7.50(b)(74)	Klopp Lake
+lakes	7.50(b)(75)	Lagunitas Lake
+lakes	7.50(b)(76)	Lane Lake
+lakes	7.50(b)(77)	Laurel Lakes
+lakes	7.50(b)(82)	Lundy Lake
+lakes	7.50(b)(85)	Mamie Lake
+lakes	7.50(b)(86)	Mamoth Pool
+lakes	7.50(b)(89)	Mary Lake
+lakes	7.50(b)(92)	McLeod Lake
+lakes	7.50(b)(93)	Meiss Lake
+lakes	7.50(b)(97)	Milton Lake
+streams	1.45(a)(1)(A)	The main stem of the American and Feather rivers.
+streams	1.45(a)(1)(B)	The main stem of the Sacramento River between the Deschutes Road Bridge and Tower Bridge.
+streams	2.06	Sacramento River main stem below Deschutes Road Bridge
+streams	2.25(a)(4)	The East Fork of the Walker River between Bridgeport Dam and the Nevada State line
+streams	2.30(b)(10)	Tuolumne River upstream of the Geer Road (J14) Bridge (Stanislaus Co.).
+streams	2.30(b)(11)	Merced River upstream of N. Santa Fe Drive (J7) Bridge (Merced Co.).
+streams	2.30(b)(4)	Feather River below Oroville dam (Butte Co.).
+streams	2.30(b)(5)	Yuba River upstream of Simpson Lane Bridge (Yuba Co.).
+streams	2.30(b)(5)	Yuba River upstream of Simpson Lane Bridge (Yuba Co.).
+streams	2.30(b)(6)	American River upstream of Howe Ave. Bridge (Sacramento Co.)
+streams	2.30(b)(7)	Mokelumne River upstream of Elliot Road Bridge (San Joaquin Co.).
+streams	2.30(b)(8)	San Joaquin River upstream of State Route 99 Bridge (Madera and Fresno Co.).
+streams	2.30(b)(9)	Stanislaus River upstream of S. Santa Fe Road (J7) Bridge (Stanislaus Co.).
+streams	2.30(c)	The Kern River from the Kern-Tulare County line upstream to the Johnsondale Bridge
+streams	3.00(b)(1)(A)	American River between Business 80 and Nimbus Dam (Sacramento Co.)
+streams	4.00(d)	Hat Creek.
+streams	5.00(b)(9)	Fish Slough h (Mono Co.)
+streams	5.15(c)	Colorado River and its backwaters
+streams	5.35(d)	Rock Creek (in the Hat Creek Drainage in Shasta County), Fall River upstream of Spring Creek Bridge, Lava Creek, Tule River and all connected waters upstream of Little Tule River
+streams	5.80(a)(1)	From the west Carquinez Bridge east to downstream of the confluence of the Feather River on the Sacramento River and downstream of the I-5 bridge on the San Joaquin River.
+streams	5.80(a)(1)	Sacramento and San Joaquin Rivers
+streams	5.80(a)(2)	Upstream of the confluence of the Feather River to the Highway 162 Bridge on the Sacramento River and upstream of the I-5 bridge on the San Joaquin River.
+streams	5.80(k)(1)	Sacramento River from Keswick Dam to the Highway 162 Bridge.
+streams	7.40(b)(1)(A)1	Arroyo Del Valle between Bernal Ave. and the Thiessen St. intersection with Vineyard Ave.
+streams	7.40(b)(10)	Auburn Ravine Creek and tributaries (Placer Co.) east of Nelson Lane.
+streams	7.40(b)(100)	Scott Creek (Santa Cruz Co.) from mouth to confluence with Big Creek. Also see Subsection 8.00(c)(3) Low-Flow Restrictions.
+streams	7.40(b)(102)	See Canyon Creek.
+streams	7.40(b)(104)	Sisquoc River and tributaries (Santa Barbara Co.).
+streams	7.40(b)(105)(A)	Smith River. Main stem from the mouth to confluence of Middle and South forks.
+streams	7.40(b)(105)(B)1	Middle Fork Smith River. From mouth to Patrick Creek.
+streams	7.40(b)(105)(B)2	Middle Fork Smith River. Above the mouth of Patrick Creek.
+streams	7.40(b)(105)(C)1	South Fork Smith River. From the mouth upstream approximately 1,000 feet to the County Road (George Tryon) bridge and Craigs Creek to Jones Creek.
+streams	7.40(b)(105)(C)2	South Fork Smith River. From the George Tryon bridge upstream to the mouth of Craigs Creek.
+streams	7.40(b)(105)(C)3	South Fork Smith River. Above the mouth of Jones Creek.
+streams	7.40(b)(105)(D)1	North Fork Smith River. From the mouth to Stony Creek.
+streams	7.40(b)(105)(D)2	North Fork Smith River. Above the mouth of Stony Creek.
+streams	7.40(b)(106)	Sonoma Creek between the Sonoma Creek seasonal waterfall in Sugarloaf Ridge State Park (located 0.2 miles upstream of the west end of the Canyon Trail) and the Highway 121 bridge.
+streams	7.40(b)(107)	Soquel Creek. (Santa Cruz Co.) from mouth to confluence of East and West branch.
+streams	7.40(b)(108)(A)	Stanislaus River. From Goodwin Dam down-stream to the Highway 120 bridge in Oakdale
+streams	7.40(b)(108)(B)	Stanislaus River. From the Highway 120 bridge in Oakdale to the mouth.
+streams	7.40(b)(109)	Stevens Creek. (Santa Clara Co.) downstream of Stevens Reservoir.
+streams	7.40(b)(11)(A)	Battle Creek  (Shasta and Tehama cos.).  From mouth to Coleman Fish Hatchery weir.
+streams	7.40(b)(11)(B)	Battle Creek  (Shasta and Tehama cos.). From 250 feet upstream from the Coleman Fish Hatchery upstream to Angel Falls (near Mineral) on the South Fork and to Ponderosa Way Bridge on the North Fork.
+streams	7.40(b)(111)	Ten Mile River. (Mendocino Co.). main stem below the confluence with the Ten Mile River North Fork, and the Ten Mile River North Fork below the confluence with Bald Hill Creek.
+streams	7.40(b)(112)	Topanga Canyon Creek and tributaries (Los Angeles Co.).
+streams	7.40(b)(113)	Trabuco Creek (a.k.a. Arroyo Trabuco Creek) (Orange Co.). Downstream of the Interstate Highway 5 bridge to the confluence with San Juan Creek
+streams	7.40(b)(115)(A)	Tuolumne River. (Stanislaus and Tuolumne cos.). From La Grange Dam downstream to Hickman Bridge.
+streams	7.40(b)(115)(B)	Tuolumne River. (Stanislaus and Tuolumne cos.). From Hickman Bridge to the mouth.
+streams	7.40(b)(116)	Usal Creek and tributaries (Mendocino Co.).
+streams	7.40(b)(117)(A)	Uvas or Carnadero Creek. (Santa Clara Co.) From Highway 152 bridge to Uvas Dam.
+streams	7.40(b)(117)(B)	Uvas or Carnadero Creek. (Santa Clara Co.) From mouth to Highway 152 bridge.
+streams	7.40(b)(119)	Waddell Creek. (Santa Cruz Co.) from mouth to Highway 1 bridge.
+streams	7.40(b)(12)	Bear River (Humboldt Co.) downstream from County Road Bridge at Capetown, excluding tributaries.
+streams	7.40(b)(120)(A)	Walker Creek and tributaries (Marin Co.) Walker Creek main stem below Highway 1.
+streams	7.40(b)(120)(B)	Walker Creek and tributaries (Marin Co.) Walker Creek main stem above Highway 1 and all Walker Creek tributaries
+streams	7.40(b)(121)(A)	Walnut Creek (Contra Costa Co.) Upstream of the confluence with Grayson Creek.
+streams	7.40(b)(121)(B)	Walnut Creek (Contra Costa Co.) Downstream of the confluence with Grayson Creek.
+streams	7.40(b)(122)	Wildcat Creek and tributaries (Contra Costa Co.).
+streams	7.40(b)(123)(A)	Yuba River (Yuba and Nevada cos.) from mouth to Englebright Dam. From mouth to the Highway 20 bridge.
+streams	7.40(b)(123)(B)	Yuba River (Yuba and Nevada cos.) from mouth to Englebright Dam. From Highway 20 bridge to Englebright Dam.
+streams	7.40(b)(13)	Bear River and tributaries (Placer Co.) from Highway 65 to the South Sutter Irrigation District Diversion Dam.
+streams	7.40(b)(14)(A)	Big Chico Creek (Butte Co.). From mouth to Bear Hole, located approximately one mile downstream from the upper end of Bidwell Park.
+streams	7.40(b)(14)(B)	Big Chico Creek (Butte Co.). From Bear Hole to the upper boundary of the Big Chico Creek Ecological Reserve.
+streams	7.40(b)(14)(C)	Big Chico Creek (Butte Co.). From the upper boundary of the Big Chico Creek Ecological Reserve to Higgins Hole Falls, located about ½ mile upstream from Ponderosa Way
+streams	7.40(b)(16)	Big River (Mendocino Co.) main stem below the confluence of Two Log Creek.
+streams	7.40(b)(17)	Big Sur River (Monterey Co.). Big Sur River within Pfeiffer Big Sur State Park, east of the Highway 1 bridge, to its boundary within the Ventana Wilderness Area.
+streams	7.40(b)(18)	Black Butte River and tributaries (Glenn Co.) except Cold Creek.
+streams	7.40(b)(19)	Bodfish Creek and tributaries (Santa Clara Co.)
+streams	7.40(b)(2)	Albion River (Mendocino Co.) Main stem below the confluence of South Fork Albion.
+streams	7.40(b)(21)	Brush Creek  (Mendocino Co.). Main stem below the Lawson bridge.
+streams	7.40(b)(22)	Butano Creek (San Mateo Co.). From mouth to county bridge on Pescadero-Bean Hollow Road.
+streams	7.40(b)(23)(A)	Butte Creek (Butte and Sutter cos.). From Oro-Chico Road bridge crossing south of Chico to the Centerville Head Dam, located 300 yards downstream from the DeSabla Powerhouse below DeSabla Reservoir.
+streams	7.40(b)(23)(B)	Butte Creek (Butte and Sutter cos.). From the Oro-Chico Road bridge crossing south of Chico to the point that Butte Creek enters the Sacramento River both via Butte Slough outfall gates at Moon’s Bend and through Butte Slough, thence both the East
+streams	7.40(b)(24)	Calaveras River downstream from New Hogan Dam and the diverting canal (Mormon Slough) from Bellota Weir downstream to Interstate Highway 5 (Calaveras and San Joaquin cos.).
+streams	7.40(b)(25)	Carmel River and tributaries above Los Padres Dam (Monterey Co.).
+streams	7.40(b)(26)(A)	Carmel River below Los Padres Dam.(Monterey Co.). Carmel River tributaries below Los Padres Dam and main stem from Los Padres Dam to the bridge at Robles Del Rio/Esquiline Roads (Rosie’s Bridge).
+streams	7.40(b)(26)(B)	Carmel River below Los Padres Dam. (Monterey Co.). Carmel River main stem below the bridge at Robles Del Rio/ Esquiline Roads (Rosie’s Bridge). Also see subsection 8.00 (c) Low-Flow Restrictions.
+streams	7.40(b)(27)	Chorro Creek (San Luis Obispo Co.) from the mean high tide line upstream to the South Bay Boulevard Bridge.
+streams	7.40(b)(28)	Codornices Creek (Alameda Co.).
+streams	7.40(b)(29)	Coon Creek and tributaries and tributaries (Placer Co.)east of Highway 65.
+streams	7.40(b)(3)	Alder Creek (Mendocino Co.). Also see subsection 8.00(b) Low-Flow Restrictions. Main stem below Tramway Gulch
+streams	7.40(b)(30)	Coon Creek (San Luis Obispo Co.)
+streams	7.40(b)(31)	Corralitos Creek (Santa Cruz Co.) from mouth to Browns Valley Road. Also see subsection 8.00(c), Low-Flow Restrictions.
+streams	7.40(b)(32)	Cosumnes River (Sacramento Co.) from Highway 99 bridge upstream to the Latrobe vehicle bridge.
+streams	7.40(b)(33)	Cottoneva Creek (Mendocino Co.). Main stem below the confluence of South Fork Cottoneva Creek. Also see subsection 8.00(b), Low-Flow Restrictions.
+streams	7.40(b)(34)	Coyote Creek (Santa Clara Co.)
+streams	7.40(b)(35)(A)	Deer Creek (Tehama Co.) From 250 feet below Upper Deer Creek Falls and fishway (located 1.5 miles upstream from Potato Patch Campground) downstream 31 miles to U.S. Geological Survey gauging station cable crossing at mouth of Deer Creek Canyon
+streams	7.40(b)(35)(B)	Deer Creek (Tehama Co.) From U.S. Geological Survey gauging station cable crossing at mouth of Deer Creek Canyon downstream to mouth of Deer Creek.
+streams	7.40(b)(36)	Deer Creek (Yuba and Nevada cos.) from mouth to Smartville-Englebright Dam road crossing
+streams	7.40(b)(37)	Dry Creek and tributaries (Placer Co.) east of the Atkinson Street Bridge in Roseville.
+streams	7.40(b)(38)	Dry Creek  (Yuba and Nevada cos.) from mouth to Sid Smith Dam about one mile above junction of Scott Forbes and Peoria Roads
+streams	7.40(b)(4)(A)	American River (Sacramento Co.) From Nimbus Dam to the U.S. Geological Survey gauging station cable crossing about 300 yards downstream from the Nimbus Hatchery fish rack site.
+streams	7.40(b)(4)(B)	American River (Sacramento Co.) From the U.S. Geological Survey gauging station cable crossing about 300 yards downstream from the Nimbus Hatchery fish rack site to the SMUD power line crossing at the southwest boundary of Ancil Hoffman Park.
+streams	7.40(b)(4)(C)	American River (Sacramento Co.) From the SMUD power line crossing at the southwest boundary of Ancil Hoffman Park downstream to the Jibboom Street bridge
+streams	7.40(b)(4)(D)	American River (Sacramento Co.)  From the Jibboom Street bridge to the mouth
+streams	7.40(b)(40)	Eel and Van Duzen  (Humboldt, Lake, Mendocino and Trinity cos.)
+streams	7.40(b)(40)(A)1	Eel River From the mouth to Fulmor Road, at its paved junction with the south bank of Eel River.
+streams	7.40(b)(40)(A)2	Eel River From Fulmor Road, at its paved junction with the south bank of the Eel River, to South Fork Eel River
+streams	7.40(b)(40)(A)3	Eel River From South Fork Eel River to Cape Horn Dam.
+streams	7.40(b)(40)(B)(1)	Van Duzen River Main stem from its junction with the Eel River to the end of Golden Gate Drive near Bridgeville (approximately 4,000 feet upstream from the Little Golden Gate Bridge).
+streams	7.40(b)(40)(B)1	Eel River
+streams	7.40(b)(40)(C)	South Fork Eel River from mouth to Rattlesnake Creek.
+streams	7.40(b)(40)(D)1	Middle Fork Eel River main stem from mouth to Bar Creek.
+streams	7.40(b)(41)	Elk Creek (Mendocino Co.)
+streams	7.40(b)(42)	Elk River  (Humboldt Co.) downstream from Highway 101 bridge, excluding tributaries.
+streams	7.40(b)(43)(A)	Feather River below Fish Barrier Dam (Butte, Sutter and Yuba cos.). From Fish Barrier Dam to Table Mountain bicycle bridge in Oroville.
+streams	7.40(b)(43)(B)	Feather River below Fish Barrier Dam (Butte, Sutter and Yuba cos.). From Table Mountain bicycle bridge toHighway 70 bridge
+streams	7.40(b)(43)(C)	Feather River below Fish Barrier Dam (Butte, Sutter and Yuba cos.). From Highway 70 bridge to the unimproved boat ramp above the Thermalito Afterbay Outfall
+streams	7.40(b)(43)(D)	Feather River below Fish Barrier Dam (Butte, Sutter and Yuba cos.).  From the unimproved boat ramp above the Thermalito Afterbay Outfall to 200 yards above the Live Oak boat ramp
+streams	7.40(b)(43)(E)	Feather River below Fish Barrier Dam (Butte, Sutter and Yuba cos.) from 200 yards above Live Oak boat ramp to the Highway 99 bridge.
+streams	7.40(b)(43)(F)	Feather River below Fish Barrier Dam (Butte, Sutter and Yuba cos.) from the Highway 99 bridge to the mouth. For purposes of this subsection, the lower boundary is defined as a straight line drawn from the peninsula point on the west bank to the Verona Marina boat ramp.
+streams	7.40(b)(44)	freshwater Creek (Humboldt Co.) downstream from bridge at “3 Corners” on the Old Arcata Road, excluding tributaries.
+streams	7.40(b)(45)	Garcia River (Mendocino Co.)
+streams	7.40(b)(46)	Greenwood Creek (Mendocino Co.)
+streams	7.40(b)(47)	Guadalupe River below Guadalupe Reservoir (Santa Clara Co.) including Los Gatos Creek below Vasona Lake, and Alamitos Creek and Arroyo Calero below Calero Reservoir.
+streams	7.40(b)(48)	Gualala River. (Mendocino and Sonoma Cos.) Main stem below the confluence of Wheatfield and South Forks.
+streams	7.40(b)(49)	Islay Creek. (San Luis Obispo Co.).
+streams	7.40(b)(5)(A)	Antelope Creek  (Tehama Co.). From confluence with North Fork downstream to U.S. Geological Survey gauging station cable crossing at mouth of Antelope Creek Canyon
+streams	7.40(b)(5)(B)	Antelope Creek  (Tehama Co.). From U.S. Geological Survey gauging station cable crossing at mouth of Antelope Creek Canyon downstream to mouth of Antelope Creek.
+streams	7.40(b)(50)(C)(1)(b)(i)	Klamath River
+streams	7.40(b)(50)(C)(1)(b)(ii)	Trinity River
+streams	7.40(b)(50)(C)(2)(a)	Klamath downstream of the Highway 96 bridge at Weitchpec and Trinity River downstream of the Old Lewiston Bridge to theconfluence of the South Fork Trinity River
+streams	7.40(b)(50)(C)(2)(b)	Klamath and Trinity
+streams	7.40(b)(50)(D)(2)(a)	Klamath upstream of the Highway 96 bridge at Weitchpec and the Trinity River
+streams	7.40(b)(50)(D)(2)(a)(i)	Klamath from Lakeview Road bridge near Iron Gate to the Highway 96 bridge atWeitchpec
+streams	7.40(b)(50)(D)(2)(a)(ii)	Trinity River main stem downstream of the Old Lewiston Bridge to the Highway 299 Westbridge at Cedar Flat
+streams	7.40(b)(50)(D)(2)(a)(iii)	Trinity River main stem downstream of the Denny Road bridge at Hawkins Bar to theconfluence with the Klamath River
+streams	7.40(b)(50)(D)(2)(b)	Klamath River downstream of the Highway 96 bridge at Weitchpec
+streams	7.40(b)(50)(D)(2)(b)(i)	Klamath River The spit area (within 100 yards of the channel through the sand spit formed at the Klamath River mouth)
+streams	7.40(b)(50)(E)1	Bogus Creek and tributaries
+streams	7.40(b)(50)(E)2.a	Klamath River from California-Oregon state line to Copco Road bridge at Copco
+streams	7.40(b)(50)(E)2.a1	Shovel Creek main stem downstream of barrier located approximately 2.75 miles upstream from Ager Beswick Road.
+streams	7.40(b)(50)(E)2.b	Klamath River from Copco Road bridge at Copco to Lakeview Road bridge near Iron Gate.
+streams	7.40(b)(50)(E)2.b1	Fall Creek downstream of barrier located approximately 1 mile upstream from Copco Road
+streams	7.40(b)(50)(E)2.b2	Jenny Creek downstream of barrier located approximately 2 miles upstream from Copco Road
+streams	7.40(b)(50)(E)2.b3	Scotch Creek main stem downstream of barrier located approximately 3/4 mile upstream from Copco Road
+streams	7.40(b)(50)(E)2.c	Klamath River from Lakeview Road Bridge near Iron Gate to Interstate 5 bridge.
+streams	7.40(b)(50)(E)2.d	Klamath River from Interstate 5 bridge to the Highway 96 bridge at Weitchpec
+streams	7.40(b)(50)(E)2.e	Klamath River downstream of the Highway 96 bridge at Weitchpec
+streams	7.40(b)(50)(E)3	Salmon River main stem, main stem of North Fork downstream of Sawyer’s Bar bridge, and main stem of South Fork downstream of the confluence of the East Fork of the South Fork
+streams	7.40(b)(50)(E)4	Scott River main stem downstream of the Fort Jones-Greenview bridge to the confluence with the Klamath River.
+streams	7.40(b)(50)(E)5	Shasta River main stem downstream of the Interstate Highway 5 bridge north of Yreka to the confluence with the Klamath River
+streams	7.40(b)(50)(E)6	Trinity River and tributaries
+streams	7.40(b)(50)(E)6a	Trinity River main stem from 250 feet downstream of Lewiston Dam to the Old Lewiston Bridge.
+streams	7.40(b)(50)(E)6b	Trinity River Trinity River main stem downstream of the Old Lewiston Bridge to the Highway 299 West bridge at Cedar Flat.
+streams	7.40(b)(50)(E)6c	Trinity River Trinity River main stem downstream of the Highway 299 West bridge at Cedar Flat to the Denny Road bridge at Hawkins Bar.
+streams	7.40(b)(50)(E)6d	New River main stem downstream of the confluence ofthe East Fork to the confluence with the Trinity River
+streams	7.40(b)(50)(E)6e	Trinity River  main stem downstream of the Denny Road bridge at Hawkins Bar to the mouth of the South Fork Trinity Riverv
+streams	7.40(b)(50)(E)6f	Trinity River main stem downstream of the mouth of the South Fork Trinity River to the confluence with the Klamath River
+streams	7.40(b)(50)(E)6g	Hayfork Creek main stem downstream of the Highway 3 bridge in Hayfork to the confluence with the South Fork Trinity River.
+streams	7.40(b)(50)(E)6h	South Fork Trinity downstream of the confluence with the East Fork of the South Fork Trinity River to the South Fork Trinity River bridge at Hyampom.
+streams	7.40(b)(50)(E)6i	South Fork Trinity downstream of the South Fork Trinity River bridge at H
+streams	7.40(b)(52)	Laguna de Santa Rosa (tributary to Russian River) upstream from Gurneville Road bridge.
+streams	7.40(b)(53)	Lagunitas Creek and tributaries (Marin  Co.).
+streams	7.40(b)(54)	Limeklin Creek and tributaries above  Highway 1 (Monterey Co.).
+streams	7.40(b)(55)	Little River  (Humboldt Co.) downstream from the County Road bridge at Crannell, excluding tributaries.
+streams	7.40(b)(56)	Little Sur River and tributaries above Coast Road (Monterey Co.).
+streams	7.40(b)(57)(A)	Llagas Creek  (Santa Clara Co.) From mouth to Monterey Highway Bridge.
+streams	7.40(b)(57)(B)	Llagas Creek  (Santa Clara Co.). From Monterey Highway bridge to Chesbro Dam.
+streams	7.40(b)(58)	Los Osos Creek (San Luis Obispo Co.).
+streams	7.40(b)(6)	Aptos Creek (Santa Cruz Co.) from mouth to bridge on Aptos Creek Road (first bridge on Aptos Creek Road).
+streams	7.40(b)(60)(A)	Mad River and tributaries (Humboldt Co.) from the mouth to 200 yards upstream
+streams	7.40(b)(60)(B)	Mad River and tributaries (Humboldt Co.) main stem, from 200 yards above its mouth upstream to the confluence with Cowan Creek, excluding tributaries
+streams	7.40(b)(60)(C)	Mad River and tributaries (Humboldt Co.) main stem, from the confluence with Cowan Creek to the confluence with Deer Creek, excluding tributaries.
+streams	7.40(b)(60)(D)	Mad River and tributaries (Humboldt Co.) main stem from the confluence with Deer Creek to Ruth Dam.
+streams	7.40(b)(61)(A)	Mattole River (Humboldt Co.) main stem from mouth to 200 yards upstream
+streams	7.40(b)(61)(B)	Mattole River (Humboldt Co.) main stem from 200 yards upstream of mouth to confluence with Stansberry Creek.
+streams	7.40(b)(61)(C)	Mattole River (Humboldt Co.) main stem from confluence with Stansberry Creek to confluence with Honeydew Creek
+streams	7.40(b)(62)	McDonald Creek  (Humboldt Co.).
+streams	7.40(b)(63)(A)	Merced River  (Merced Co.) From Crocker-Huffman Dam downstream to the Schaffer Bridge on Oakdale Road
+streams	7.40(b)(63)(B)	Merced River  (Merced Co.) From the Schaffer Bridge on Oakdale Road downstream to the mouth.
+streams	7.40(b)(64)(A)	Mill Creek  (Tehama Co.) From the Lassen National Park boundary downstream to the U.S. Geological Survey gaugingstation cable crossing at the mouth of Mill Creek Canyon.
+streams	7.40(b)(64)(B)	Mill Creek  (Tehama Co.) From U.S. Geological Survey gauging station cable crossing at mouth of Mill Creek Canyon downstream to the mouth of Mill Creek.
+streams	7.40(b)(65)	Mitchell Creek and tributaries (Contra Costa Co.)
+streams	7.40(b)(66)(A)	Mokelumne River (San Joaquin Co.) From Camanche Dam to Elliot Road.
+streams	7.40(b)(66)(B)	Mokelumne River (San Joaquin Co.) From Elliot Road to the Woodbridge Irrigation District Dam including Lodi Lake
+streams	7.40(b)(66)(C)	Mokelumne River (San Joaquin Co.) Between the Woodbridge Irrigation District Dam and the Lower Sacramento Road bridge.
+streams	7.40(b)(66)(D)	Mokelumne River (San Joaquin Co.) From the Lower Sacramento Road bridge to the mouth. For purposes of this subsection, this river segment is defined as Mokelumne River and its tributary sloughs downstream of the Lower Sacramento Road bridge and ea
+streams	7.40(b)(67)	Nacimiento River (Monterey and San Luis Obispo cos.)Main stem below Nacimiento Dam, downstream to its confluence with the Salinas River.
+streams	7.40(b)(68)(A)	Napa River (Napa Co.) Main stem above the Oakville Cross Road Bridge near Yountville and all Napa River tributaries
+streams	7.40(b)(68)(B)	Napa River (Napa Co.) From the Oakville Cross Road Bridge near Yountville to the Trancas Bridge
+streams	7.40(b)(69)	Navarro River (Mendocino Co.) Main stem below the Greenwood Road bridge
+streams	7.40(b)(7)	Arroyo Grande Creek  (San Luis Obispo Co.) from mouth to Lopez Canyon Dam.
+streams	7.40(b)(70)(A)	Noyo River (Mendocino Co.)  main stem from the mouth to the Georgia-Pacific logging road bridge one mile east of Highway 1.
+streams	7.40(b)(70)(B)	Noyo River (Mendocino Co.) main stem from the Georgia-Pacific logging road bridge one mile east of Highway 1 to the confluence with the South Fork Noyo River
+streams	7.40(b)(70)(C)	Noyo River (Mendocino Co.) main stem from the confluence with the South Fork Noyo River to the Sonoma/Mendocino Boy Scout Council Camp
+streams	7.40(b)(71)	Pajaro River (Monterey, Santa Clara, Santa Cruz and San Benito cos.) from mouth to Uvas Creek.
+streams	7.40(b)(72)	Upper Penitencia Creek (Santa Clara Co.) a tributary to Coyote Creek
+streams	7.40(b)(73)	Pescadero Creek (San Mateo Co.) from mouth to the Stage Road bridge at Pescadero.
+streams	7.40(b)(74)	Pescadero Creek tributaries and main stem above the Stage Road bridge at Pescadero (Santa Clara and San Mateo cos.).
+streams	7.40(b)(75)	Pinole Creek k (Contra Costa Co.) and tributaries
+streams	7.40(b)(76)	Redwood Creek and tidewaters (Marin Co.).
+streams	7.40(b)(77)(A)	Redwood Creek (Humboldt Co.) main stem, within radius of 200 yards of its mouth
+streams	7.40(b)(77)(B)	Redwood Creek (Humboldt Co.) main stem, from 200 yards above the mouth to the mouth of Prairie Creek.
+streams	7.40(b)(77)(C)	Redwood Creek (Humboldt Co.) main stem, from the mouth of Prairie Creek to the mouth of Bond Creek
+streams	7.40(b)(77)(D)	Redwood Creek (Humboldt Co.) and tributaries, above the mouth of Bond Creek.
+streams	7.40(b)(78)(A)	Russian Gulch and tributaries (Sonoma Co.). Main stem below the confluence of the East Branch.
+streams	7.40(b)(79)(A)	Russian River and tributaries (Sonoma and Mendocino cos.) main stem below the confluence of the East Branch Russian River.
+streams	7.40(b)(79)(B)	Russian River and tributaries (Sonoma and Mendocino cos.)
+streams	7.40(b)(79)(C)	Russian River (Sonoma and Mendocino cos.)  Russian River within 250 feet of the Healdsburg Memorial Dam
+streams	7.40(b)(8)	Arroyo Leon. (San Mateo Co.)
+streams	7.40(b)(80)(A)	Sacramento River from Keswick Dam to 650 feet below Keswick Dam.
+streams	7.40(b)(80)(B)1	Sacramento River from 650 feet below Keswick Dam to the Highway 44 bridge
+streams	7.40(b)(80)(B)2	Sacramento River from the Highway 44 bridge to the Deschutes Road bridge.
+streams	7.40(b)(80)(C)	Sacramento River from the Deschutes Road bridge to Woodson Bridge
+streams	7.40(b)(80)(D)	Sacramento River  from Woodson Bridge to the Highway 113 bridge near Knights Landing
+streams	7.40(b)(80)(E)	Sacramento River from the Highway 113 bridge near Knights Landing to the Carquinez Bridge (includes Suisun Bay, Grizzly Bay and all tributary sloughs west of Highway 160).
+streams	7.40(b)(81)(A)	Salinas River and tributaries (Monterey and San Luis Obispo cos.) The main stem Salinas River.
+streams	7.40(b)(81)(B)	Salinas River All Salinas River tributaries upstream of Arroyo Seco River confluence (including the San Antonio River below San Antonio Reservoir and Dam, Paso Robles Creek and tributaries, Atascadero Creek, and Santa Margarita Creek and tributari
+streams	7.40(b)(82)(A)	Salmon Creek and tributaries (Sonoma Co.). main stem below Highway 1.
+streams	7.40(b)(82)(B)	Salmon Creek and tributaries (Sonoma Co.). main stem above Highway 1 and all Salmon Creek tributaries.
+streams	7.40(b)(84)	San Benito River and tributaries (San Benito Co.).
+streams	7.40(b)(85)	San Clemente Creek  and tributaries (Monterey Co.) except for Trout Lake.
+streams	7.40(b)(86)	San Diego Creek (Orange Co.). Downstream of the MacArthur Blvd. bridge only.
+streams	7.40(b)(87)	San Francisquito Creek and tributaries (Santa Clara and San Mateo cos.)
+streams	7.40(b)(88)	San Gabriel River r (Los Angeles and Orange cos.) Upstream of the Highway 22 bridge to the start of concrete-lined portion of the river channel
+streams	7.40(b)(89)	San Gregorio Creek (San Mateo Co.) from the mouth to the Stage Road bridge at San Gregorio
+streams	7.40(b)(9)	Arroyo Seco River (Monterey Co.) The main stem Arroyo Seco and tributaries below the waterfall located approximately 3.5 miles upstream from the U.S. Forest Service Ranger Station.
+streams	7.40(b)(90)(A)	San Joaquin River From Friant Dam downstream to the Highway 140 bridge.
+streams	7.40(b)(90)(B)	San Joaquin River From the Highway 140 bridge downstream to the Interstate Highway 5 bridge at Mossdale.
+streams	7.40(b)(91)	San Juan Creek main stem (Orange Co.).v
+streams	7.40(b)(92)	San Lorenzo River (Santa Cruz Co.) from the mouth to the Lomond Street bridge in the town of Boulder Creek
+streams	7.40(b)(93)	San Luis Obispo Creek (San Luis Obispo Co.) from mouth to the first and most southwestern Highway 1/101 bridge
+streams	7.40(b)(94)	San Luis Rey River (San Diego Co.).
+streams	7.40(b)(95)	San Mateo Creek and tributaries downstream from the falls between the Tenaja Road crossing and Fisherman’s Camp (San Diego and Riverside cos.)
+streams	7.40(b)(96)	San Mateo Creek and tributaries downstream from the falls between the Tenaja Road crossing and Fisherman's Camp (San Diego and Riverside cos.).
+streams	7.40(b)(97)	Santa Margarita River and tributaries downstream from the Interstate Highway 15 bridge (San Diego and Riverside cos.)
+streams	7.40(b)(98)	Santa Rosa Creek (Sonoma Co. tributary to Russian River) from Laguna de Santa Rosa to Highway 12 bridge
+streams	7.40(b)(99)	Santa Ynez River and tributaries downstream from Bradbury Dam (Santa Barbara Co.).
+streams	7.50(b)(1)	Alambique Creek (San Mateo Co.).
+streams	7.50(b)(100)	Murray Canyon Creek and tributaries (Alpine Co.)upstream from the falls located about 1/4 mile above the confluence with the East Fork Carson River
+streams	7.50(b)(101)(B)	Nelson Corral Reservoir tributary. y (the unnamed tributary entering the reservoir at the north end).
+streams	7.50(b)(104)	Owens River (Inyo and Mono cos.),
+streams	7.50(b)(104)(A)	Upper Owens River  from Benton Bridge road crossing upstream to Big Springs. Above Big Springs, see Deadman Creek
+streams	7.50(b)(104)(B)	Upper Owens River from Benton Bridge road crossing to Crowley Lake.
+streams	7.50(b)(104)(C)	Owens River From Pleasant Valley Dam downstream to footbridge at lower end of Pleasant Valley Campground.
+streams	7.50(b)(104)(D)	Owens River From footbridge at lower end of Pleasant Valley Campground east (downstream) to 5 Bridges Road.
+streams	7.50(b)(105)	Parker Creek  (Mono Co.) from Parker Lake to the confluence with Rush Creek.
+streams	7.50(b)(107)	Pine Creek (Goose Lake tributary) and tributaries (Modoc Co.).
+streams	7.50(b)(108)	Pine Valley Creek (San Diego Co.) upstream of Barrett Lake and all its tributaries.
+streams	7.50(b)(109)(A)	Piru Creek (Los Angeles and Ventura cos.) and tributaries upstream of Pyramid Lake.
+streams	7.50(b)(109)(B)	Piru Creek (Los Angeles and Ventura cos.) From Pyramid Dam downstream to the bridge approximately 300 yards below Pyramid Lake.
+streams	7.50(b)(109)(C)	Piru Creek (Los Angeles and Ventura cos.)  From the bridge approximately 300 yards below Pyramid Lake downstream to the falls about 1/2 mile above the old Highway 99 bridge.
+streams	7.50(b)(11)	Big Sur River (Monterey Co.). Big Sur River and tributaries above the upstream end of the gorge pool at the boundary of Pfeiffer Big Sur State Park within the Ventana Wilderness Area.
+streams	7.50(b)(110)(A)	Pit River - South Fork  (Modoc Co.) and tributaries upstream of the Highway 395 bridge in Likely.
+streams	7.50(b)(110)(B)	Pit River - North Fork  (Modoc Co.) and tributaries from the confluence with the South Fork upstream to and including Franklin Creek.
+streams	7.50(b)(110)(C)	Pit River From Pit No. 3 (Britton Dam) downstream to the outlet of the Pit No. 3 Powerhouse.
+streams	7.50(b)(110)(D)	Pit River  from Pit No. 3 Powerhouse downstream to Shasta Lake.
+streams	7.50(b)(111)	Pole Creek and tributaries (Placer Co.).
+streams	7.50(b)(112)	Portuguese Creek, West Fork (Madera Co.) from headwaters downstream to confluence with the East Fork Portuguese Creek.
+streams	7.50(b)(113)	Prosser Creek k from the Prosser Reservoir dam downstream to the confluence with the Truckee River (Nevada Co.).
+streams	7.50(b)(114)	Purisima Creek (San Mateo Co.).
+streams	7.50(b)(115)	Putah Creek  (Solano and Yolo cos.) from Solano Lake to Monticello Dam.
+streams	7.50(b)(116)	Redwood Creek and tributaries (Alameda Co.).
+streams	7.50(b)(117)	Redwood Creek (Humboldt Co.). and tributaries above the mouth of Bond Creek.
+streams	7.50(b)(118)(A)	Robinson Creek  From the U.S. Forest Service boundary downstream to Upper Twin Lake.
+streams	7.50(b)(118)(B)	Robinson Creek  Between Upper and Lower Twin Lakes.
+streams	7.50(b)(119)	Rock Creek Diversion Channel (Mono Co.) from its source below Tom’s Place to its confluence with Crooked Creek.
+streams	7.50(b)(12)	Big Tree Creek  (Calaveras Co.) Within Calaveras Big Trees State Park (upstream of the Highway 4 culvert crossing).
+streams	7.50(b)(121)	Rock Creek in the Hat Creek Drainage
+streams	7.50(b)(122)	Rock Creek  (Shasta Co.) from its confluence with Pit River to Rock Creek Falls (about one mile upstream).
+streams	7.50(b)(124)(A)	Rush Creek. Between Grant Lake to Mono Lake
+streams	7.50(b)(124)(B)	Rush Creek. Between Silver Lake and Grant Lake
+streams	7.50(b)(126)(A)	Sacramento River and tributaries from Box Canyon Dam downstream to the Scarlett Way bridge in Dunsmuir.
+streams	7.50(b)(126)(B)	Sacramento River and tributaries from Scarlett Way bridge downstream to the county bridge at Sweetbriar.
+streams	7.50(b)(126)(C)	Sacramento River and tributaries from the county bridge at Sweetbriar downstream to Shasta Lake.
+streams	7.50(b)(127)(A)	Sagehen Creek (Nevada Co.).  From the stream gauging station (located about 1/8 mile below Sagehen Creek Station Headquarters) upstream to about 1/8 of a mile above the station headquarters at a point where the stream splits into two sections.
+streams	7.50(b)(127)(B)	Sagehen Creek (Nevada Co.).  From the Highway 89 bridge upstream to the gauging station at the east boundary of Sagehen Creek Station.
+streams	7.50(b)(128)	Salmon Creek  and tributaries above Highway 1 (Monterey Co.).
+streams	7.50(b)(129)(A)	San Gabriel River west fork and tributaries (Los Angeles Co.). Upstream of Cogswell Dam (including Cogswell reservoir and its tributaries).
+streams	7.50(b)(129)(B)	San Gabriel River west fork and tributaries (Los Angeles Co.).  From Cogswell Dam downstream to the second bridge upstream from the highway 39 bridge.
+streams	7.50(b)(13)	Big Trees Creek (Tuolumne Co.) upstream from the confluence of Beaver Creek.
+streams	7.50(b)(130)	San Luis Rey West Fork (San Diego Co.).
+streams	7.50(b)(131)	Santa Ana River and tributaries upstream above Seven Oaks Dam. (San Bernardino Co.).
+streams	7.50(b)(132)	Santa Ynez River  and tributaries upstream of Gibraltar Dam (Santa Barbara Co.)
+streams	7.50(b)(133)	Sausal Creek and tributaries (Alameda Co.).
+streams	7.50(b)(134)	Sespe Creek and tributaries above Alder Creek confluence (Ventura Co.).
+streams	7.50(b)(135)	Silver Creek (Mono Co.) tributary to West Walker River, and tributaries upstream from Silver Falls.
+streams	7.50(b)(136)	Silver Creek and all other tributaries to Sworinger Lake (Modoc and Lassen cos.).
+streams	7.50(b)(137)	Silver King Creek and tributaries (Alpine Co.) upstream of the confluence with Snodgrass Creek.
+streams	7.50(b)(139)	Slinkard Creek and tributaries (Mono Co.) upstream from a department Wildlife rock gabion barrier (38.606976°N, 119.567687°W). The barrier is located approximately 5-6 miles upstream from the Hwy 89 and Hwy 395 junction.
+streams	7.50(b)(14)	Boggy Creek (Fresno Co.) and tributaries (tributary to Thomas Edison Lake).
+streams	7.50(b)(141)	Sonoma Creek and tributaries (Sonoma Co.). above the Sonoma Creek seasonal waterfall in Sugarloaf Ridge State Park (located 0.2 miles upstream of the west end of the Canyon Trail).
+streams	7.50(b)(146)	Yét Atwam Creek (Previously known as Sq. Valley Creek) and tributaries (Shasta Co.)
+streams	7.50(b)(147)(A)	Stanislaus River, Middle Fork (Tuolumne Co.).  From Beardsley Dam downstream to the U. S. Forest Service footbridge at Spring Gap (including the Beardsley Afterbay).
+streams	7.50(b)(147)(B)	Stanislaus River, Middle Fork (Tuolumne Co.)  From the U.S. Forest Service footbridge at Spring Gap to New Melones Reservoir.
+streams	7.50(b)(149)	Stevens Creek and all tributaries upstream of Stevens Creek Reservoir (Santa Clara Co.).
+streams	7.50(b)(149)	Stony Creek and tributaries (including the North, South, and Middle forks) from the headwaters downstream to the diversion dam west of Stonyford in the center of Section 35, T18N, R7W) (Colusa, Glennand Lake cos.)
+streams	7.50(b)(15)	Bounder Creek (San Diego Co.) upstream of El Capitan Reservoir, and all of its tributaries.
+streams	7.50(b)(150)	Susan River (Lassen County).
+streams	7.50(b)(151)	Sweetwater River and tributaries upstream of the Sweetwater Reservoir (San Diego Co.).
+streams	7.50(b)(153)	Trinity River above Trinity Lake (Trinity Co.) from the confluence with Tangle Blue Creek (Hwy. 3), downstream (south) to the mouth of Trinity Lake, approximately 13.8 miles.
+streams	7.50(b)(154)(A)	Truckee River (Nevada, Placer, and Sierra cos.) for 1,000 feet below the Lake Tahoe outlet dam.
+streams	7.50(b)(154)(B)	Truckee River (Nevada, Placer, and Sierra cos.) from the confluence of Trout Creek downstream to the mouth of Prosser Creek.
+streams	7.50(b)(154)(C)	Truckee River (Nevada, Placer, and Sierra cos.) from the mouth of Prosser Creek downstream to the Nevada State Line.
+streams	7.50(b)(155)	Tule River and tributaries (Tulare Co.). Tule River, North Fork (Tulare Co.), only in the North Fork Tule River and all its forks and tributaries above the confluence with Pine Creek (about 50 yards upstream from the Blue Ridge Road bridge, about 12 ¼ miles north of Springville.
+streams	7.50(b)(156)	Tuolumne River (Stanislaus and Tuolumne cos.). from O’Shaughnessy Dam (Hetch Hetchy Reservoir) downstream to Clavey River Falls.
+streams	7.50(b)(157)	Twelvemile Creek (Modoc Co.).
+streams	7.50(b)(16)	Bridgeport Reservoir Tributaries.
+streams	7.50(b)(161)	Upper Truckee River and tributaries upstream from confluence with Showers Creek (Alpine and El Dorado cos.).
+streams	7.50(b)(163)	Walker Creek (Mono Co.) from the private property line (fence) to the confluence with Rush Creek.
+streams	7.50(b)(164)	Walker River, East Fork (Mono Co.) from Bridgeport Dam to Nevada State Line.
+streams	7.50(b)(165)	Whiskey Creek (Mono Co.) downstream from Crowley Lake Drive (old Highway 395).
+streams	7.50(b)(166)	Wolf Creek and tributaries (tributary to West Walker River) (Mono Co.).
+streams	7.50(b)(169)	Yellow Creek (Plumas Co.) from Big Springs downstream to the marker at the lower end of Humbug Meadow.
+streams	7.50(b)(170)	Yuba River, Middle Fork (Nevada and Sierra cos.) from Jackson Meadows Dam downstream to Milton Lake.
+streams	7.50(b)(171)	Yuba Riverr, North Fork (Sierra and Yuba cos.) from the western boundary of Sierra City to the confluence with Ladies Canyon Creek.
+streams	7.50(b)(18)	Burney Creek (Shasta Co.). From Burney Creek Falls downstream to Lake Britton.
+streams	7.50(b)(19)	Butano Creek (San Mateo Co.).
+streams	7.50(b)(2)(A)	Alameda Creek mainstem and all tributaries downstream of San Antonio, Calaveras, and Del Valle reservoirs except for Arroyo Del Valle between Bernal Ave. and the Thiessen St. intersection with Vineyard Ave.
+streams	7.50(b)(2)(A)1	Arroyo Valle Arroyo Del Valle between Bernal Ave. and the Thiessen St. intersection with Vineyard Ave.
+streams	7.50(b)(2)(B)	Alameda Creek tributaries upstream of San Antonio, Calaveras, and Del Valle reservoirs.
+streams	7.50(b)(20)(A)	Butt Creek[e] and Butt[e] Valley Reservoir Powerhouse Outfall (Plumas Co.). Butt[e] Creek.
+streams	7.50(b)(20)(B)	Butt Creek[e] and Butt[e] Valley Reservoir Powerhouse Outfall (Plumas Co.). Butt[e] Valley Reservoir powerhouse outfall, from the powerhouse, downstream to a marker adjacent to Ponderosa Flat Campground.
+streams	7.50(b)(22)	By-Day Creek and tributaries (Mono Co.).
+streams	7.50(b)(23)	Cache Creek and tributaries (Lake Co.).
+streams	7.50(b)(24)	Caples Creek from the confluence with the Silver Fork American River upstream to Caples Lake Dam (El Dorado and Alpine cos.)
+streams	7.50(b)(25)(B)	Carson River, East Fork and tributaries (Alpine Co.). Carson River, East Fork from Hangman’s Bridge downstream to Nevada State Line.
+streams	7.50(b)(26)	Cedar Creek and tributaries upstream from Moon Lake access road (Lassen Co.).
+streams	7.50(b)(28)	Cold Creek (Fresno Co.) and tributaries (tributary to Thomas Edison Lake).
+streams	7.50(b)(29)(A)	Convict Creek (Mono Co.)  including side channels and meanders, in the U.C. study area as posted. This area begins about 1/2 mile above the Highway 395 bridge and extends upstream about 1/2 mile.
+streams	7.50(b)(29)(B)	Convict Creek (Mono Co.)  downstream of the U.C. study area.
+streams	7.50(b)(29)(C)	Convict Creek upstream of the U.C. study area.
+streams	7.50(b)(31)	Corral Valley Creek and tributaries (Alpine Co.).
+streams	7.50(b)(32)	Cottonwood Creek and all tributaries upstream from the confluence of the main stem Cottonwood Creek and Little Cottonwood Creek, including the unnamed tributaries flowing through Horseshoe Meadow (Inyo Co.).
+streams	7.50(b)(34)	Cottonwood Creek, North Fork and tributaries (White Mountains, Mono Co.).
+streams	7.50(b)(35)	Cow Creek and tributaries upstream from Forest Service Road 9S10 (Fresno Co.).
+streams	7.50(b)(36)	Coyote Valley Creek and tributaries (Alpine Co.).
+streams	7.50(b)(37)(A)	Crooked Creek (Mono Co.) below the City of Los Angeles gauging station.
+streams	7.50(b)(37)(B)	Crooked Creek (Mono Co.)  and tributaries above the City of Los Angeles gauging station.
+streams	7.50(b)(39)	Davis Creek (Goose Lake tributary) and tributaries (Modoc Co.).
+streams	7.50(b)(4)	American River, North Fork, Middle Fork, South Fork above Folsom Lake.
+streams	7.50(b)(41)(A)	Deadman Creek (Mono Co.) downstream from Highway 395. See Owens River subsection 7.50(b)(104).
+streams	7.50(b)(42)	Deep Creek from below Green Valley Lake Dam to the confluence of Willow Creek.
+streams	7.50(b)(43)	Dismal Creek (Modoc Co.).
+streams	7.50(b)(44)(B)	Eagle Lake inside the breakwater at the Gallatin  Marina and Pine Creek Slough and Pine Creek below  State Highway 44.
+streams	7.50(b)(45)(A)	Eel River (Humboldt, Lake, Mendocino and Trinity cos.) Eel River above LakePillsbury and tributaries to Lake Pillsbury (Lake Co.).
+streams	7.50(b)(45)(B)	Eel River (Humboldt, Lake, Mendocino and Trinity cos.) Van Duzen River. Main Stem and tributaries upstream of Eaton Falls, located about 1/2 mile upstream of the mouth of the South Fork (Little Van Duzen) and 2 1/2 miles downstream of Dinsmore (Hu
+streams	7.50(b)(45)(C)1	Eel River (Humboldt, Lake, Mendocino and Trinity cos.) Eel River Middle Fork tributaries (Hammerhorn  Creek, Rattlesnake Creek, Beaver Creek, Fly Creek, and Bar Creek) upstream of USFS M1 Road crossing (Mendocino and Trinity cos).
+streams	7.50(b)(45)(C)2	Eel River (Humboldt, Lake, Mendocino and Trinity cos.) Eel River Middle Fork and tributaries upstream of mouth of Uhl Creek (Trinity Co.)
+streams	7.50(b)(45)(C)3	Eel River (Humboldt, Lake, Mendocino and Trinity cos.)  Balm of Gilead Creek upstream of falls located 1.2 miles from mouth and one mile downstream of Wright’s Valley Trail crossing (Trinity Co.).
+streams	7.50(b)(45)(C)4	Eel River (Humboldt, Lake, Mendocino and Trinity cos.) Eel River North Fork of the Middle Fork upstream of mouth of Willow Creek (Trinity Co.).
+streams	7.50(b)(47)(A)	Fall River Fall River (from the confluence with Pit River upstream to origin at Thousand Springs)
+streams	7.50(b)(47)(B)	Lava Creek
+streams	7.50(b)(47)(C)	Little Tule River
+streams	7.50(b)(47)(D)	Tule River
+streams	7.50(b)(47)(F)	Ja She Creek
+streams	7.50(b)(47)(I)	Spring Creek
+streams	7.50(b)(48)	Feather River North Fork from Belden Bridge downstream to Cresta Powerhouse (excluding reservoirs) (Butte and Plumas cos.)
+streams	7.50(b)(49)(A)	Fish Slough (Mono Co.) The portions of Fish Slough which lie within the BLM Springs.
+streams	7.50(b)(49)(B)	Fish Slough (Mono Co.) All other portions of Fish Slough. Also, see Section 5.00(b)(16) for black bass regulations.
+streams	7.50(b)(55)	Hat Creek. (Shasta Co.) from Lake Britton upstream to Baum Lake, exclusive of the concrete Hat No. 2 intake canal between Baum Lake and the Hat No. 2 Powerhouse.
+streams	7.50(b)(56)(B)	Heenan Lake tributaries.
+streams	7.50(b)(58)	Hilton Creek (Mono Co.). Hilton Creek downstream from Crowley Lake Drive
+streams	7.50(b)(59)	Hobart Creek (Tuolumne Co.), tributary to Spicer Meadows Reservoir.
+streams	7.50(b)(6)	Arroyo Seco River.
+streams	7.50(b)(61)	Hot Creek (Mono Co.). Hot Creek from the State hatchery property line to the confluence with the Owens River.
+streams	7.50(b)(62)	Illinois Riverand tributaries (Del Norte Co.).
+streams	7.50(b)(63)(B)	Independence Lake
+streams	7.50(b)(66)	Junction Lake tributaries.
+streams	7.50(b)(69)(A)	Kern River (Kern and Tulare cos.) From Lake Isabella upstream to the Johnsondale bridge.
+streams	7.50(b)(69)(B)	Kern River (Kern and Tulare cos.) From Johnsondale bridge upstream to the Sequoia National Park boundary near the Kern Canyon Ranger Station.
+streams	7.50(b)(69)(C)	Kern River (Kern and Tulare cos.) Downstream of Lake Isabella.
+streams	7.50(b)(70)(A)	Kings River (Fresno Co.) South Fork from its confluence with Copper Creek downstream to the Highway 180 crossing at Boyden Cave
+streams	7.50(b)(70)(B)	Kings River South Fork, from the Highway 180 crossing at Boyden Cave downstream to the main stem; Middle Fork, from the western boundary of Kings Canyon National Park downstream to the main stem; and main stem, from the confluence of the South and Middle forks downstream to Garnet Dike Campground
+streams	7.50(b)(70)(C)	Kings River (Fresno Co.) from Garnet Dike Campground downstream to Pine Flat Lake
+streams	7.50(b)(70)(D)	Kings River (Fresno Co.) from Pine Flat Dam downstream to U. S. Army Corps of Engineers Bridge on Pine Flat Road.
+streams	7.50(b)(70)(E)1	Kings River (Fresno Co.) from the U.S. Army Corps of Engineers Bridge on Pine Flat Road downstream to Cobbles (Alta) Weir.
+streams	7.50(b)(70)(E)2	Kings River (Fresno Co.) Thorburn Spawning Channel, the 2,200 foot long channel located 5 miles downstream from Pine Flat Dam, and the reach of river within a 200-foot radius of the channel exit
+streams	7.50(b)(70)(F)	Kings River (Fresno Co.) from Cobbles (Alta) Weir downstreamto the Highway 180 crossing
+streams	7.50(b)(70)(G)	Kings River (Fresno Co.) from the Highway 180 crossing downstream.
+streams	7.50(b)(72)	Kitchen Creek (San Diego Co.) upstream of Lake Morena, and all its tributaries
+streams	7.50(b)(73)	Klamath River Non-anadromous tributaries of the Klamath River above Lakeview Road bridge.
+streams	7.50(b)(78)	Lee Vining Creek from the Lee Vining conduit downstream to Mono Lake (Mono Co.)
+streams	7.50(b)(79)	Little Butano Creek above the diversion dam at Butano State Park (San Mateo Co.)
+streams	7.50(b)(8)	Bear Creek (San Bernardino Co.) from Big Bear Dam to confluence of Santa Ana River
+streams	7.50(b)(80)	Little Truckee River (Sierra and Nevada cos.) from Stampede Reservoir Dam downstream to Boca Reservoir.
+streams	7.50(b)(81)	Los Gatos Creek  (Santa Clara Co.) upstream of Vasona Lake dam including Lexington Reservoir and all tributaries.
+streams	7.50(b)(83)	Lytle Creek and tributaries upstream of Interstate 15 bridge (San Bernardino Co.).
+streams	7.50(b)(84)	Macklin Creek (Nevada Co.), arising near Milton-Bowman Tunnel alignment, flowing northwesterly and having its junction with the Middle Fork Yuba River about 2-1/4 miles downstream from Milton Reservoir.
+streams	7.50(b)(87)	Martis Creek from the Martis Lake dam downstream to the confluence with the Truckee River (Nevada Co.)
+streams	7.50(b)(9)	Bear River and tributaries (Placer Co.) From Highway 20 south (downstream) 2.5 miles to the abandoned concrete dam (the Boardman Diversion Dam)
+streams	7.50(b)(90)(A)	McCloud River tributaries (Shasta and Siskiyou cos.). - Moosehead Creek and all tributaries.
+streams	7.50(b)(90)(B)	McCloud River tributaries (Shasta and Siskiyou cos.). - Edson Creek.
+streams	7.50(b)(90)(C)	McCloud River tributaries (Shasta and Siskiyou cos.). - Swamp Creek and all tributaries.
+streams	7.50(b)(90)(D)	McCloud River tributaries (Shasta and Siskiyou cos.). - Sheepheaven Creek
+streams	7.50(b)(90)(E)	McCloud River tributaries (Shasta and Siskiyou cos.). - Bull Creek and tributaries
+streams	7.50(b)(90)(F)	McCloud River tributaries (Shasta and Siskiyou cos.). - Dry Creek south of upper McCloud River
+streams	7.50(b)(90)(G)	McCloud River (Shasta and Siskiyou cos.) from McCloud Dam downstream to confluence of Ladybug Creek.
+streams	7.50(b)(90)(H)	McCloud River (Shasta and Siskiyou cos.)  from confluence of Ladybug Creek downstream to Shasta Lake
+streams	7.50(b)(91)	McGee Creek (Mono Co.) downstream from Highway 395
+streams	7.50(b)(94)	Milk Ranch Creek.
+streams	7.50(b)(95)	Mill Creek (Mono Co. tributary to West Walker River) and tributaries upstream from confluence with Lost Cannon Creek.
+streams	7.50(b)(96)	Miller Canyon Creek  from Silverwood Lake upstream (San Bernardino Co.)
+streams	7.50(b)(97)	Milton Lake and Middle Fork Yuba River between Milton Lake and Jackson Meadows Dam (Nevada and Sierra cos.).
+streams	7.50(b)(98)	Mitchell Creek.
+streams	7.50(b)(99)	Mono Creek (Fresno Co.) and tributaries from Edison Lake upstream to the confluence with the North Fork Mono Creek
+streams	8.00(a)(1)	Low-Flow 8.00(a) combined
+streams	8.00(a)(2)(A)(1)	Eel River
+streams	8.00(a)(2)(A)(2)	Eel River
+streams	8.00(a)(2)(B)	Eel River
+streams	8.00(a)(3)	South and Middle Fork Eel
+streams	8.00(a)(4)	Van Duzen River
+streams	8.00(a)(5)	Mad River
+streams	8.00(a)(6)	Mattole River
+streams	8.00(a)(7)	Redwood Creek
+streams	8.00(a)(8)	Smith River
+streams	8.00(b)(1)	Low-Flow Mendo Sonoma Marin combined
+streams	8.00(b)(2)	Low-Flow Mendo to ocean
+streams	8.00(b)(4)	Russian River
+streams	8.00(b)(5)	Napa River
+streams	8.00(b)3	Low-Flow Marin Sonoma to ocean
+streams	8.00(c)(1)	San Mateo Low-Flow
+streams	8.00(c)(10)	Low-Flow South Coast combined
+streams	8.00(c)(2)	Aptos and Soquel Creeks
+streams	8.00(c)(3)	The Pajaro River and Uvas, Llagas, and Corralitos Creeks,
+streams	8.00(c)(4)	Salinas River
+streams	8.00(c)(5)	Arroyo Seco River
+streams	8.00(c)(6)	San Lorenzo River
+streams	8.00(c)(7)	Carmel River
+streams	8.00(c)(8)	Big Sur River plus
+streams	8.00(c)(9)	Low-Flow 6 through 8
+tribs	2.40(b)	Carquinez Strait and Suisun Bay and their tributaries and saltwater tributaries
+tribs	2.40(c)	Sacramento River and tidewater of tributaries downstream from Interstate 80 bridge.
+tribs	2.40(d)	San Joaquin River and tidewater of tributaries downstream from Interstate 5 bridge.
+tribs	4.20(c)	Sac San Joaquin Carquinez and tidewater
+tribs	4.20(d)	Sac San Joaquin Carquinez and tidewater
+tribs	4.20(d)(1)	Carquinez Strait and Suisun Bay and their tributaries and saltwater tributaries
+tribs	4.20(d)(2)	Sacramento and tidewater of tributaries downstream from the Highway 32 bridge near Hamilton City, Feather Riverdownstream from the Oroville Hatchery Fish Barrier Dam, andAmerican River downstream from Nimbus Dam
+tribs	4.20(d)(3)	San Joaquin and tidewater of tributaries downstream from Interstate 5 bridge.
+tribs	5.37(b)	Shasta and Sacramento River basin north
+tribs	5.80(a)(2)	Sturgeon tributaries
+tribs	5.87	Klamath, Trinity, Smith
+tribs	7.40(b)(1)(A)	Alameda Creek and tributaries downstream of San Antonio, Calaveras, and Del Valle Reservoirs except for Arroyo Del Valle between Bernal Ave. and the Thiessen St. intersection with Vineyard Ave.
+tribs	7.40(b)(104)	Sisquoc River and tributaries (Santa Barbara Co.). tributaries
+tribs	7.40(b)(106)	Sonoma Creek and tributaries between the Sonoma Creek seasonal waterfall in Sugarloaf Ridge State Park (located 0.2 miles upstream of the west end of the Canyon Trail) and the Highway 121 bridge. Note: Sonoma Creek below the Highway 121 bridge is tidewater, and is under regulations for the Ocean and San Francisco Bay District
+tribs	7.40(b)(112)	Topanga Canyon Creek Tributaries (Los Angeles Co.).
+tribs	7.40(b)(114)	Trinity River and tributaries downstream of Lewiston Dam.
+tribs	7.40(b)(116)	Usal Creek and tributaries (Mendocino Co.).
+tribs	7.40(b)(12)	Bear River Tributaries (Placer Co.) from Highway 65 to the South Sutter Irrigation District Diversion Dam
+tribs	7.40(b)(120)	Walker Creek and tributaries (Marin Co.) main stem below Highway 1
+tribs	7.40(b)(122)	Wildcat Creek and tributaries (Contra Costa Co.).
+tribs	7.40(b)(13)	Bear River and tributaries (Placer Co.) from Highway 65 to the South Sutter Irrigation District Diversion Dam
+tribs	7.40(b)(18)	Black Butte River and tributaries (Glenn Co.) except Cold Creek.
+tribs	7.40(b)(19)	Bodfish Creek and tributaries (Santa Clara Co.).
+tribs	7.40(b)(25)	Carmel River and tributaries above Los Padres Dam (Monterey Co.)
+tribs	7.40(b)(26)	Carmel River below Los Padres Dam. (Monterey Co.).
+tribs	7.40(b)(29)	Coon Creek and tributaries (Placer Co.) east of Highway 65
+tribs	7.40(b)(37)	Dry Creek and tributaries (Placer Co.) east of the Atkinson Street Bridge in Roseville
+tribs	7.40(b)(42)	Elk River (Humboldt Co.) downstream from Highway 101 bridge, excluding tributaries
+tribs	7.40(b)(44)	Freshwater Creek (Humboldt Co.) downstream from bridge at “3 Corners” on the Old Arcata Road, excluding tributaries
+tribs	7.40(b)(50)(A)(1)	Klamath River Basin
+tribs	7.40(b)(50)(E)1	Bogus Creek and tributaries
+tribs	7.40(b)(50)(E)6	Trinity River and Tributaries
+tribs	7.40(b)(53)	Lagunitas Creek and tributaries (Marin Co.).
+tribs	7.40(b)(54)	Limekiln Creek and tributaries above Highway 1 (Monterey Co.)
+tribs	7.40(b)(55)	Little River (Humboldt Co.) downstream from the County Road bridge at Crannell, excluding tributaries
+tribs	7.40(b)(56)	Little Sur River and tributaries above Coast Road (Monterey Co.)
+tribs	7.40(b)(60)	Mad River Tributaries (Humboldt Co.).
+tribs	7.40(b)(65)	Mitchell Creek and tributaries (Contra Costa Co.)
+tribs	7.40(b)(68)	Napa River and tributaries (Napa Co.)
+tribs	7.40(b)(74)	Pescadero Creek tributaries and main stem above the Stage Road bridge at Pescadero (Santa Clara and San Mateo cos.).
+tribs	7.40(b)(75)	Pinole Creek (Contra Costa Co.) and tributaries
+tribs	7.40(b)(77)(D)	Redwood Creek and tributaries,  (Humboldt Co.) above the mouth of Bond Creek
+tribs	7.40(b)(78)	Russian Gulch and tributaries (Sonoma Co.). Main stem below the confluence of the East Branch
+tribs	7.40(b)(79)	Russian River and tributaries (Sonoma and Mendocino cos.)
+tribs	7.40(b)(79)(A)	Russian River and tributaries (Sonoma and Mendocino cos.) main stem below the confluence of the East Branch Russian River.
+tribs	7.40(b)(79)(B)	Russian River and tributaries (Sonoma and Mendocino cos.) main stem above the confluence of the East Branch and all River tributaries.(See Laguna de Santa Rosa subsection (b)(52)and Santa Rosa Creek
+tribs	7.40(b)(79)(D)	Russian River State Marine Recreational Management Area
+tribs	7.40(b)(80)	Sacramento River main stem below Keswick Dam (Butte, Colusa, Contra Costa, Glenn, Sacramento, Shasta, Solano, Sutter, Tehama and Yolo cos.)
+tribs	7.40(b)(81)(B)	All Salinas River tributaries upstream of Arroyo Seco River confluence (including the San Antonio River below San Antonio Reservoir and Dam, Paso Robles Creek and tributaries, Atascadero Creek, and Santa Margarita Creek and tributaries but excluding the Nacimiento River).
+tribs	7.40(b)(82)(B)	Salmon Creek Tributaries (Sonoma Co.)
+tribs	7.40(b)(84)	San Benito River and tributaries  (San Benito Co.).
+tribs	7.40(b)(85)	San Clemente Creek and tributaries (Monterey Co.)
+tribs	7.40(b)(87)	San Francisquito Creek and tributaries (Santa Clara and San Mateo cos.)
+tribs	7.40(b)(9)	Arroyo Seco River (Monterey Co.). Also see subsection 8.00(c) Low Flow Restrictions. The main stem Arroyo Seco and tributaries below the waterfall located approximately 3.5 miles upstream from the U.S. Forest Service Ranger Station
+tribs	7.40(b)(95)	San Mateo Creek and tributaries downstream from the falls between the Tenaja Road crossing and Fisherman’s Camp (San Diego and Riverside cos.).
+tribs	7.40(b)(97)	Santa Margarita River tribuSanta Margarita River and tributaries downstream from the Interstate Highway 15 bridge (San Diego and Riverside cos.).taries.
+tribs	7.40(b)(99)	Santa Ynez River and tributaries downstream from Bradbury Dam (Santa Barbara Co.).
+tribs	7.50(b)(10)	Berryessa Lake tributaries (Lake and Napa cos.).
+tribs	7.50(b)(100)	Murray Canyon Creek and tributaries (Alpine Co.) upstream from the falls located about 1/4 mile above the confluence with the East Fork Carson River.
+tribs	7.50(b)(102)	Newlands Lake tributaries (Lassen Co.)
+tribs	7.50(b)(103)	Nicasio Lake tributaries (Marin Co.).
+tribs	7.50(b)(107)	Pine Creek tributaries (Goose Lake Tributary) and tributaries (Modoc Co.)
+tribs	7.50(b)(108)	Pine Valley Creek Tributaries (San Diego Co.) upstream of Barrett Lake and all its tributaries
+tribs	7.50(b)(109)(A)	Piru Creek tributaries (Los Angeles and Ventura cos.).
+tribs	7.50(b)(11)	Big Sur River tributaries. (Monterey Co.). Big Sur River and tributaries above the upstream end of the gorge pool at the boundary of Pfeiffer Big Sur State Park within the Ventana Wilderness Area.
+tribs	7.50(b)(110)(A)	Pit River (Shasta and Modoc cos.). South Fork (Modoc Co.) and tributaries upstream of the Highway 395 bridge in Likely
+tribs	7.50(b)(110)(B)	Pit River (Shasta and Modoc cos.). North Fork (Modoc Co.) and tributaries from the confluence with the South Fork upstream to and including Franklin Creek
+tribs	7.50(b)(111)	Pole Creek and tributaries (Placer Co.)
+tribs	7.50(b)(116)	Redwood Creek and tributaries (Alameda Co.).
+tribs	7.50(b)(126)(A)	Sacramento River tributaries above Keswick Dam  from Box Canyon Dam downstream to the Scarlett Way bridge in Dunsmuir.
+tribs	7.50(b)(126)(B)	Sacramento River tributaries above Keswick Dam from Scarlett Way bridge downstream to the county bridge at Sweetbriar.
+tribs	7.50(b)(126)(C)	Sacramento River tributaries above Keswick Dam from the county bridge at Sweetbriar downstream to Shasta Lake
+tribs	7.50(b)(128)	Salmon Creek tributaries above Highway 1 (Monterey Co.)
+tribs	7.50(b)(129)(A)	San Gabriel River (Los Angeles Co.). Upstream of Cogswell Dam (including Cogswell reservoir and its tributaries).
+tribs	7.50(b)(129)(B)	San Gabriel River  (Los Angeles Co.). From Cogswell Dam downstream to the second bridge upstream from the highway 39 bridge.
+tribs	7.50(b)(131)	Santa Ana River and tributaries upstream above Seven Oaks Dam. (San Bernardino Co.).
+tribs	7.50(b)(132)	Santa Ynez River and tributaries upstream of Gibraltar Dam (Santa Barbara Co.)
+tribs	7.50(b)(133)	Sausal Creek and tributaries (Alameda Co.).
+tribs	7.50(b)(134)	Sespe Creek and tributaries above Alder Creek confluence (Ventura Co.)
+tribs	7.50(b)(135)	Silver Creek (Mono Co.) tributary to West Walker River, and tributaries upstream from Silver Falls.
+tribs	7.50(b)(136)	Silver Creek and all other tributaries to Sworinger Lake (Modoc and Lassen cos.).
+tribs	7.50(b)(137)	Silver King Creek and tributaries (Alpine Co.) upstream of the confluence with Snodgrass Creek.
+tribs	7.50(b)(139)	Slinkard Creek and tributaries (Mono Co.) upstream from a department Wildlife rock gabion barrier (38.606976°N, 119.567687°W). The barrier is located approximately 5-6 miles upstream from the Hwy 89 and Hwy 395 junction.
+tribs	7.50(b)(14)	Boggy Creek (Fresno Co.) and tributaries (tributary to Thomas Edison Lake)
+tribs	7.50(b)(141)	Sonoma Creek and tributaries (Sonoma Co.). above the Sonoma Creek seasonal waterfall in Sugarloaf Ridge State Park (located 0.2 miles upstream of the west end of the Canyon Trail).
+tribs	7.50(b)(143)	Sonoma Lake and tributaries  (Sonoma Co.).
+tribs	7.50(b)(144)	Soulajoule Lake tributarie (Marin Co.).
+tribs	7.50(b)(146)	Yét Atwam Creek (Previously known as Sq. Valley Creek) and tributaries (Shasta Co.)
+tribs	7.50(b)(148)	Stevens Creek and all tributaries upstream of Stevens Creek Reservoir (Santa Clara Co.).
+tribs	7.50(b)(149)	Stony Creek, and tributaries (including the North, South, and Middle forks) from the headwaters downstream to the diversion dam west of Stonyford in the center of Section 35, T18N, R7W) (Colusa, Glennand Lake cos.)
+tribs	7.50(b)(15)	Boulder Creek (San Diego Co.) upstream of El Capitan Reservoir, and all of its tributaries
+tribs	7.50(b)(151)	Sweetwater River and tributaries upstream of the Sweetwater Reservoir (San Diego Co.).
+tribs	7.50(b)(152)(A)	Tahoe Lake and tributaries (Placer and El Dorado cos.). Tahoe Lake tributaries upstream to the first lake.
+tribs	7.50(b)(155)	Tule River and tributaries (Tulare Co.). Tule River, North Fork (Tulare Co.), only in the North Fork Tule River and all its forks and tributaries above the confluence with Pine Creek (about 50 yards upstream from the Blue Ridge Road bridge, about 12 ¼ miles north of Springville.
+tribs	7.50(b)(16)	Bridgeport Reservoir and tributaries (Mono Co.). except Swauger Creek from Bridgeport Reservoir upstream to Highway 395, and Swauger Creek from Bridgeport Reservoir upstream to the private property fence line above the Forest Service campground.
+tribs	7.50(b)(161)	Upper Truckee River and tributaries upstream from confluence with Showers Creek (Alpine and El Dorado cos.).
+tribs	7.50(b)(167)	Wolf Creek and tributaries (tributary to West Walker River) (Mono Co.)
+tribs	7.50(b)(17)	Bucks Lake tributaries (Plumas Co.).
+tribs	7.50(b)(2)(A)	Alameda Creek mainstem and all tributaries downstream of San Antonio, Calaveras, and Del Valle reservoirs except for Arroyo Del Valle between Bernal Ave. and the Thiessen St. intersection with Vineyard Ave.
+tribs	7.50(b)(2)(B)	Alameda Creek tributaries upstream of San Antonio, Calaveras, and Del Valle reservoirs.
+tribs	7.50(b)(22)	By-Day Creek tributaries (Mono Co.).
+tribs	7.50(b)(23)	Cache Creek tributaries. (Lake Co.).
+tribs	7.50(b)(25)(A)	Carson River,East Fork and tributaries above Carson Falls.
+tribs	7.50(b)(26)	Cedar Creek tributaries upstream from Moon Lake access road (Lassen Co.).
+tribs	7.50(b)(27)	Clear Lake tributaries. (Lake Co.).
+tribs	7.50(b)(28)	Cold Creek (Fresno Co.) and tributaries (tributary to Thomas Edison Lake)
+tribs	7.50(b)(3)	Almanor Lake tributaries (Lassen, Plumas and Shasta cos.) upstream to the first lake.
+tribs	7.50(b)(31)	Corral Valley Creek Tributaries (Alpine Co.).
+tribs	7.50(b)(32)	Cottonwood Creek  and all tributaries upstream from the confluence of the main stem Cottonwood Creek and Little Cottonwood Creek, including the unnamed tributaries flowing through Horseshoe Meadow (Inyo Co.).
+tribs	7.50(b)(33)(A)	Cottonwood Lakes 1, 2, 3 and 4 and their tributaries (Inyo Co.).
+tribs	7.50(b)(34)	Cottonwood Creek, North Fork and tributaries (White Mountains, Mono Co.).
+tribs	7.50(b)(35)	Cow Creek tributaries upstream from Forest Service Road 9S10 (Fresno Co.).
+tribs	7.50(b)(36)	Coyote Valley Creek tributaries (Alpine Co.).
+tribs	7.50(b)(37)(B)	Crooked Creek tributaries above the City of Los Angeles gauging station
+tribs	7.50(b)(39)	Davis Creek (Goose Lake tributary) and tributaries (Modoc Co.)
+tribs	7.50(b)(4)	American River, North Fork, Middle Fork, South Fork and their tributaries above Folsom Lake (Placer, El Dorado, Amador, and Alpine cos.)
+tribs	7.50(b)(40)	Davis Lake Tributaries (Plumas Co.).
+tribs	7.50(b)(44)	Eagle Lake Tributaries (Lassen Co.).
+tribs	7.50(b)(44)(C)	Eagle Lake tributaries Eagle Lake tributaries, including Pine Creek above State Highway 44.
+tribs	7.50(b)(45)(A)	Eel River above Lake Pillsbury and tributaries to Lake Pillsbury (Lake Co.).
+tribs	7.50(b)(45)(B)	Eel River Van Duzen River. Main Stem and tributaries upstream of Eaton Falls, located about 1/2 mile upstream of the mouth of the South Fork (Little Van Duzen) and 2 1/2 miles downstream of Dinsmore (Humboldt and Trinity cos.).
+tribs	7.50(b)(45)(C)2	Eel River Middle Fork and tributaries upstream of mouth of Uhl Creek (Trinity Co.)
+tribs	7.50(b)(47)(A)	Fall River (from the confluence with Pit River upstream to origin at Thousand Springs).
+tribs	7.50(b)(47)(H)	Bear Creek (downstream of Pondosa Way bridge)
+tribs	7.50(b)(5)	Antelope Lake tributaries. (Plumas Co.)
+tribs	7.50(b)(51)	Golden Trout Wilderness Area (Tulare Co.), excluding the main stem Kern River (see subsection 7.50(b)(69), and the Tule River drainage
+tribs	7.50(b)(56)(B)	Heenan Lake tributaries. (Alpine Co.).
+tribs	7.50(b)(57)	Hennessey Lake tributaries. (Napa Co.).
+tribs	7.50(b)(6)	Arroyo Seco River tributaries. The main stem Arroyo Seco and tributaries above the waterfalllocated approximately 3.5 miles upstream from the U.S. Forest Service Ranger Station.
+tribs	7.50(b)(62)	Illinois River tributaries. (Del Norte Co.)
+tribs	7.50(b)(63)	Independence Lake tributaries. (Nevada and Sierra cos.)
+tribs	7.50(b)(63)(A)	Independence Lake tributaries and Independence Lake within 300 feet of the mouths of all tributaries
+tribs	7.50(b)(66)	Junction Lake tributaries. (Mono Co.) including the lake’s outlet stream to Highway 108
+tribs	7.50(b)(68)	Kent Lake tributaries. (Marin Co.)
+tribs	7.50(b)(71)	Kirman (Carmen) Lake and all its tributaries (Mono Co.).
+tribs	7.50(b)(72)	Kitchen Creek (San Diego Co.) upstream of Lake Morena, and all its tributaries.
+tribs	7.50(b)(73)	Klamath River Non-anadromous tributaries of the Klamath River above Lakeview Road bridge.
+tribs	7.50(b)(77)	Laurel Lakes tributaries. (Mono Co.).
+tribs	7.50(b)(81)	Los Gatos Creek Tributaries  (Santa Clara Co.) upstream of Vasona Lake dam including Lexington Reservoir and all tributaries
+tribs	7.50(b)(83)	Lytle Creek Tributaries upstream of Interstate 15 bridge (San Bernardino Co.).
+tribs	7.50(b)(88)	Martis Lake tributaries (Nevada and Placer cos.).
+tribs	7.50(b)(9)	Bear River tributaries (Placer Co.). From Highway 20 south (downstream) 2.5 miles to the abandoned concrete dam (the Boardman Diversion Dam).
+tribs	7.50(b)(90)(A)	McCloud River tributaries (Shasta and Siskiyou cos.) Moosehead Creek and all tributaries
+tribs	7.50(b)(90)(C)	McCloud River tributaries (Shasta and Siskiyou cos.)- Swamp Creek tributaries.
+tribs	7.50(b)(90)(E)	McCloud River tributaries (Shasta and Siskiyou cos.) - Bull Creek Tributaries
+tribs	7.50(b)(94)	Milk Ranch Creek tributaries. (Alpine Co.) above the confluence with the North Fork Mokelumne River
+tribs	7.50(b)(95)	Mill Creek tributaries (Mono Co. tributary to West Walker River) and tributaries upstream from confluence with Lost Cannon Creek.
+tribs	7.50(b)(98)	Mitchell Creek tributaries.
+tribs	7.50(b)(99)	Mono Creek tributaries. (Fresno Co.) and tributaries from Edison Lake upstream to the confluence with the North Fork Mono Creek
