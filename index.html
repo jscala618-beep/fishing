@@ -1051,7 +1051,13 @@ const B = {
   beardsleyDam: P(38.20425, -120.07447, 250), springGap: P(38.18600, -120.11210, 500), mfStanMouth: P(38.15417, -120.35750, 2000, true),
   // Butte Creek (Centerville Head Dam is about 6.6 river miles above the Centerville Powerhouse)
   oroChicoButte: P(39.67834, -121.77827, 100), centervillePH: P(39.78450, -121.65950, 200),
-  centervilleHeadDam: { from: 'centervillePH', m: -10620, unc: 1200 }
+  centervilleHeadDam: { from: 'centervillePH', m: -10620, unc: 1200 },
+  // West Fork San Gabriel River (the "second bridge" is about 1.5 mi up the West Fork road from Hwy 39)
+  cogswellDam: P(34.24472, -117.96528, 250), hwy39WF: P(34.24130, -117.86869, 100),
+  wfSecondBridge: { from: 'hwy39WF', m: -2414, unc: 500 },
+  // Piru Creek (Pyramid Dam Bridge is a few hundred yards below the dam; the falls are just above the old Hwy 99 bridge, about 2.5 mi further)
+  pyramidDam: P(34.64417, -118.76389, 250), pyramidDamBridge: { from: 'pyramidDam', m: 450, unc: 150 } /* errs on the closed side */,
+  piruFalls: { from: 'pyramidDam', m: 4350, unc: 700 }
 };
 // [label exactly as in the rules, upstream boundary, downstream boundary, fixed status for map-only pieces,
 //  label of the stretch on both sides when this one sits inside another (a closed zone around a dam)]
@@ -1311,6 +1317,15 @@ const S = {
   'butte creek': [
     ['Oro-Chico Road bridge to Centerville Head Dam', 'centervilleHeadDam', 'oroChicoButte'],
     ['Oro-Chico bridge down to the Sacramento River (via Butte Slough)', 'oroChicoButte', null]
+  ],
+  'west fork san gabriel river': [
+    ['Above Cogswell Dam', null, 'cogswellDam'],
+    ['Cogswell Dam to second bridge above Hwy 39 bridge', 'cogswellDam', 'wfSecondBridge']
+  ],
+  'piru creek': [
+    ['Above Pyramid Lake', null, 'pyramidDam'],
+    ['Pyramid Dam to the bridge below the lake', 'pyramidDam', 'pyramidDamBridge', 'closed'],
+    ['That bridge to the falls above old Hwy 99 bridge', 'pyramidDamBridge', 'piruFalls']
   ],
   'owens river': [
     ['Benton Bridge road crossing to Big Springs', 'bigSprings', 'benton'],
