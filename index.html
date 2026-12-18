@@ -118,6 +118,14 @@ td:nth-child(2),td:nth-child(3){width:28%}
 .stretch{margin:8px 0;padding:10px 12px;background:#eef4f6;border-left:4px solid #0b4f6c;border-radius:6px;font-size:17px}
 details.others{margin-top:14px}details.others summary{font-weight:700;cursor:pointer;padding:8px 0;font-size:17px}
 .leaflet-control-attribution{font-size:10px!important;line-height:1.25!important;max-width:calc(100vw - 16px);white-space:normal}
+#fbody .mouths{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:6px 0}
+#fbody .mouths.one{grid-template-columns:minmax(150px,240px)}
+#fbody .mouths figure{margin:0;background:#eef4f6;border-radius:12px;padding:8px;text-align:center}
+#fbody .mouths svg{width:100%;height:auto;background:none}
+#fbody .mouths figcaption{font-size:16px;font-weight:600;color:#222;line-height:1.3}
+#fbody .help .mouths{grid-template-columns:repeat(3,1fr);gap:6px}
+#fbody .help .mouths figure{padding:4px}
+#fbody .help .mouths figcaption{font-size:14px}
 
 </style>
 </head>
@@ -2729,24 +2737,45 @@ function fishSVG(f, big) {
   const W = 360, H = 150, cy = 74, id = 'f' + f.id + (big ? 'b' : 's');
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const kind = f.barbels && f.jaw === 'under' ? 'sturg' : f.barbels ? 'cat' : f.dorsal === 'spiny' ? 'perch' : f.dorsal === 'long' ? 'deep' : 'trout';
-  const hd = Math.min(f.depth * H / 2 * 1.22, 50), pd = Math.max(hd * (kind === 'sturg' ? 0.22 : 0.3), 6.5);
-  const nx = kind === 'sturg' ? 8 : 16, px = 266, mx = nx + (px - nx) * (kind === 'perch' || kind === 'deep' ? 0.4 : 0.36);
+  const hd = Math.min(f.depth * H / 2 * 1.22, 50), pd = Math.max(hd * (kind === 'sturg' ? 0.22 : kind === 'trout' ? 0.36 : 0.3), 6.5);
+  const nx = kind === 'sturg' ? 8 : 16, px = 266, mx = nx + (px - nx) * (kind === 'perch' || kind === 'deep' ? 0.4 : kind === 'trout' ? 0.42 : 0.36);
+  const eF = kind === 'trout' ? 0.55 : 0.7, eB = kind === 'trout' ? 1.7 : 1.35, eFb = kind === 'trout' ? 0.7 : 0.85, eBb = kind === 'trout' ? 1.5 : 1.2;
   const noseY = cy + (kind === 'sturg' ? 7 : kind === 'cat' ? 3 : kind === 'perch' ? 1 : -1);
   // body outline: smooth profile with a tapered tail stem
-  const topY = x => x >= mx ? cy - (hd - (hd - pd) * Math.pow((x - mx) / (px - mx), 1.35)) : noseY - (noseY - (cy - hd)) * Math.sin(Math.PI / 2 * Math.pow((x - nx) / (mx - nx), 0.7));
-  const botY = x => x >= mx ? cy + (hd * 0.92 - (hd * 0.92 - pd) * Math.pow((x - mx) / (px - mx), 1.2)) : noseY + 3 + (cy + hd * 0.92 - noseY - 3) * Math.sin(Math.PI / 2 * Math.pow((x - nx) / (mx - nx), 0.85));
+  let topY = x => x >= mx ? cy - (hd - (hd - pd) * Math.pow((x - mx) / (px - mx), eB)) : noseY - (noseY - (cy - hd)) * Math.sin(Math.PI / 2 * Math.pow((x - nx) / (mx - nx), eF));
+  let botY = x => x >= mx ? cy + (hd * 0.92 - (hd * 0.92 - pd) * Math.pow((x - mx) / (px - mx), eBb)) : noseY + 3 + (cy + hd * 0.92 - noseY - 3) * Math.sin(Math.PI / 2 * Math.pow((x - nx) / (mx - nx), eFb));
+  // trout and salmon: outline traced through anatomical key points (pointed snout, deepest under the top fin, thick tail stem)
+  const sal = kind === 'trout' && !!f.adipose;
+  if (sal) {
+    const k = f.depth / 0.27;
+    const TX = [8, 14, 22, 34, 54, 80, 112, 150, 190, 228, 266, 280], TY = [1, 0, -6, -13, -20, -25.5, -28, -27, -23, -17, -11, -11];
+    const BX = [8, 14, 24, 42, 74, 110, 150, 190, 226, 266, 280], BY = [7, 6, 11, 17, 22.5, 25.5, 25, 21.5, 16.5, 11, 11];
+    const cr = (xs, ys) => x => { let i = 1; while (i < xs.length - 2 && x > xs[i + 1]) i++;
+      const x0 = xs[i - 1], x1 = xs[i], x2 = xs[i + 1], x3 = xs[i + 2] ?? xs[i + 1] + 1, y0 = ys[i - 1], y1 = ys[i], y2 = ys[i + 1], y3 = ys[i + 2] ?? ys[i + 1];
+      const t = Math.max(0, Math.min(1, (x - x1) / (x2 - x1))), m1 = (y2 - y0) / (x2 - x0) * (x2 - x1), m2 = (y3 - y1) / (x3 - x1) * (x2 - x1);
+      const h = (2 * t * t * t - 3 * t * t + 1) * y1 + (t * t * t - 2 * t * t + t) * m1 + (-2 * t * t * t + 3 * t * t) * y2 + (t * t * t - t * t) * m2; return h; };
+    const tf = cr(TX, TY), bf = cr(BX, BY);
+    const scaleY = v => v * (v < -6 || v > 8 ? k : 1);
+    topY = x => cy + scaleY(tf(x)); botY = x => cy + scaleY(bf(x));
+  }
   const outline = [];
-  for (let x = nx; x <= px; x += 4) outline.push([x, topY(x)]);
-  for (let x = px; x >= nx; x -= 4) outline.push([x, botY(x)]);
+  const x0n = sal ? 14 : nx;
+  for (let x = x0n; x <= px; x += 3) outline.push([x, topY(x)]);
+  for (let x = px; x >= x0n; x -= 3) outline.push([x, botY(x)]);
   const body = 'M' + outline.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('L') + 'Z';
   const fc = f.fin || f.back, lf = f.lowfin || fc;
+  // an irregular spot, like the spots on a real fish (not a perfect circle)
+  const blob = (x, y, r, c, op) => { const n = 6, a0 = rnd() * 6.28; let d = '';
+    for (let i = 0; i < n; i++) { const a = a0 + i * 6.283 / n, rr = r * (0.65 + rnd() * 0.6); d += (i ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(1) + ',' + (y + Math.sin(a) * rr * 0.85).toFixed(1); }
+    return `<path d="${d}Z" fill="${c}" opacity="${op || .9}" stroke="${c}" stroke-width="${(r * 0.35).toFixed(2)}" stroke-linejoin="round"/>`; };
+  let lastFin = '', finN = 0;
   const rays = (x0, y0, pts, col) => pts.map(q => `<path d="M${x0},${y0} L${q[0].toFixed(1)},${q[1].toFixed(1)}" stroke="${col || 'rgba(0,0,0,.28)'}" stroke-width=".7"/>`).join('');
   const along = (d, n) => { const o = []; for (let i = 0; i <= n; i++) o.push(d(i / n)); return o; };
   // tail fin
   const tx = px - 2, ty0 = cy - pd, ty1 = cy + pd;
   let tail, tailPts;
   if (f.tail === 'fork' || f.tail === 'deep') {
-    const L = f.tail === 'deep' ? 66 : 58, S = f.tail === 'deep' ? 36 : 27, N = f.tail === 'deep' ? 30 : 42;
+    const L = f.tail === 'deep' ? 66 : 58, S = f.tail === 'deep' ? 36 : kind === 'trout' ? 30 : 27, N = f.tail === 'deep' ? 30 : kind === 'trout' ? 46 : 42;
     tail = `M${tx},${ty0} C${tx + 18},${ty0 - 6} ${tx + L - 22},${ty0 - S + 4} ${tx + L},${ty0 - S} Q${tx + N + 6},${cy - 8} ${tx + N},${cy} Q${tx + N + 6},${cy + 8} ${tx + L},${ty1 + S} C${tx + L - 22},${ty1 + S - 4} ${tx + 18},${ty1 + 6} ${tx},${ty1} Z`;
     tailPts = along(t => t < .5 ? [tx + L - (L - N) * t * 2, ty0 - S + (S + pd) * t * 2] : [tx + N + (L - N) * (t - .5) * 2, cy + (S + pd) * (t - .5) * 2], 12);
   } else if (f.tail === 'shark') {
@@ -2764,9 +2793,18 @@ function fishSVG(f, big) {
   let back = '';
   const finPath = (x0, x1, h, up, rk, col, op) => {
     const y0 = up ? topY(x0) + 2 : botY(x0) - 2, y1 = up ? topY(x1) + 2 : botY(x1) - 2, s = up ? -1 : 1;
+    if (sal) { // trout/salmon fin: straight leading edge, rounded tip, gently curved trailing edge
+      const w = x1 - x0, tx = x0 + w * (up ? 0.28 : 0.55), ty = (up ? y0 : y0) + s * h;
+      const d = `M${x0},${y0} C${x0 + w * 0.06},${y0 + s * h * 0.5} ${tx - w * 0.12},${ty} ${tx},${ty} C${tx + w * 0.16},${ty - s * h * 0.04} ${x1 - w * 0.25},${y1 + s * h * 0.38} ${x1},${y1} Z`;
+      lastFin = d;
+      const pts = along(t => { const u = t; return [tx + (x1 - tx) * u, ty + (y1 + s * h * 0.12 - ty) * u * u]; }, 7).concat(along(t => [x0 + (tx - x0) * t, y0 + (ty - y0) * Math.sqrt(t)], 3));
+      const cid = id + 'f' + (finN++);
+      return `<clipPath id="${cid}"><path d="${d}"/></clipPath><path d="${d}" fill="url(#fin${id})" style="--fc:${col}" fill-opacity="${op || .9}" stroke="rgba(0,0,0,.18)" stroke-width=".5"/>` + `<g clip-path="url(#${cid})">${pts.map(q => `<path d="M${(x0 + (q[0] - x0) * 0.25).toFixed(1)},${(up ? topY(x0 + (q[0] - x0) * 0.25) + 2 : botY(x0 + (q[0] - x0) * 0.25) - 2).toFixed(1)} L${q[0].toFixed(1)},${q[1].toFixed(1)}" stroke="rgba(0,0,0,.22)" stroke-width=".6"/>`).join('')}</g>`;
+    }
     const tip = [x0 + (x1 - x0) * (rk || 0.25), (y0 + y1) / 2 + s * h];
     const d = `M${x0},${y0} Q${x0 + 2},${tip[1] - s * h * 0.2} ${tip[0]},${tip[1]} Q${x1 - (x1 - x0) * 0.15},${(y0 + y1) / 2 + s * h * 0.45} ${x1},${y1} Z`;
     const pts = along(t => [tip[0] + (x1 - tip[0]) * t, tip[1] + ((y1 + s * h * 0.15) - tip[1]) * t], 6).concat([[x0 + 3, tip[1] + s * -h * 0.1]]);
+    lastFin = d;
     return `<path d="${d}" fill="url(#fin${id})" style="--fc:${col}" fill-opacity="${op || .88}"/>` + `<g clip-path="none">${rays((x0 + x1) / 2, (y0 + y1) / 2, pts)}</g>`;
   };
   const dX = kind === 'perch' ? mx - 30 : mx - 8;
@@ -2780,13 +2818,18 @@ function fishSVG(f, big) {
   } else if (f.dorsal === 'long') back += finPath(dX - 4, px - 58, hd * 0.55, true, 0.18, fc);
   else if (f.dorsal === 'low') back += finPath(mx + 50, mx + 86, hd * 0.55, true, 0.3, fc);
   else back += finPath(dX, dX + 40, hd * 0.75, true, 0.22, fc);
+  const dorsalD = lastFin;
+  // spots on the top fin and tail (rainbow trout, steelhead)
+  if (f.finSpots) { let fs = ''; for (let i = 0; i < f.finSpots; i++) fs += blob(dX + 4 + rnd() * 34, topY(dX + 20) - rnd() * hd * 0.7, 1 + rnd() * 0.7, '#222', .85);
+    back += `<clipPath id="d${id}"><path d="${dorsalD}"/></clipPath><g clip-path="url(#d${id})">${fs}</g>`; }
   if (f.adipose === true) back += `<path d="M${px - 46},${topY(px - 46) + 2} Q${px - 40},${topY(px - 40) - 10} ${px - 30},${topY(px - 30) - 4} Q${px - 28},${topY(px - 28)} ${px - 30},${topY(px - 30) + 2} Z" fill="${fc}" fill-opacity=".9"/>`;
   if (f.adipose === 'clipped') back += `<path d="M${px - 46},${topY(px - 46) + 2} Q${px - 40},${topY(px - 40) - 10} ${px - 30},${topY(px - 30) - 4}" fill="none" stroke="#666" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M${px - 45},${topY(px - 45)} Q${px - 38},${topY(px - 38) - 2} ${px - 31},${topY(px - 31)}" stroke="#c0392b" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
   // anal fin
   if (f.dorsal === 'long' || f.analLong) back += finPath(mx + 30, px - 40, hd * 0.55, false, 0.2, lf);
+  else if (kind === 'trout') back += finPath(px - 82, px - 50, hd * 0.6, false, 0.28, lf);
   else back += finPath(px - 76, px - 46, hd * 0.66, false, 0.3, lf);
   // pelvic fin
-  back += finPath(mx + 4, mx + 28, hd * 0.62, false, 0.35, lf);
+  back += kind === 'trout' ? finPath(mx + 8, mx + 34, hd * 0.55, false, 0.32, lf) : finPath(mx + 4, mx + 28, hd * 0.62, false, 0.35, lf);
   // markings clipped to body
   const gillX = nx + (mx - nx) * (kind === 'sturg' ? 0.5 : 0.68);
   let mk = '', soft = '', tailmk = '';
@@ -2798,7 +2841,7 @@ function fishSVG(f, big) {
       for (let i = 0; i < m.n; i++) {
         const x = (m.x0 || 40) + rnd() * ((m.x1 || 262) - (m.x0 || 40)), y = cy + hd * ((m.y0 ?? -0.9) + rnd() * ((m.y1 ?? 0.2) - (m.y0 ?? -0.9))), r = (m.r || 2.2) * (0.55 + rnd() * 0.7);
         if (m.t === 'halo') mk += `<circle cx="${x}" cy="${y}" r="${r + 2}" fill="${m.ring || '#f3e3b0'}" opacity=".75"/>`;
-        mk += `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * (0.75 + rnd() * 0.3)}" fill="${m.c2 && rnd() < 0.3 ? m.c2 : m.c}" opacity=".92"/>`;
+        mk += blob(x, y, r, m.c2 && rnd() < 0.3 ? m.c2 : m.c);
       }
     }
     if (m.t === 'tailspots') for (let i = 0; i < m.n; i++) { const up = m.upperOnly ? true : rnd() < 0.5; const x = tx + 6 + rnd() * 44, y = up ? cy - 2 - rnd() * (pd + 22) : cy + 2 + rnd() * (pd + 22); tailmk += `<circle cx="${x}" cy="${y}" r="${(m.r || 2) * (0.6 + rnd() * 0.6)}" fill="${m.c}" opacity=".9"/>`; }
@@ -2816,14 +2859,16 @@ function fishSVG(f, big) {
   const lat = `M${gillX + 4},${cy - hd * 0.18} Q${mx + 30},${cy - hd * 0.12} ${px},${cy - 1}`;
   // head: gill cover, eye, mouth
   const ex = kind === 'sturg' ? nx + 34 : nx + (gillX - nx) * 0.4, ey = kind === 'sturg' ? cy - hd * 0.35 : cy - hd * (kind === 'cat' ? 0.15 : 0.3), er = f.eyeR || (kind === 'sturg' ? 3.5 : kind === 'cat' ? 3.6 : Math.max(4.4, hd * 0.17));
-  let head = `<path d="M${gillX},${topY(gillX) + 5} C${gillX + 9},${cy - hd * 0.3} ${gillX + 9},${cy + hd * 0.3} ${gillX - 3},${botY(gillX) - 4}" stroke="rgba(0,0,0,.4)" stroke-width="1.3" fill="none"/>`;
+  let head = kind === 'sturg' || kind === 'cat' ? '' : `<ellipse cx="${gillX - 9}" cy="${cy + hd * 0.08}" rx="${Math.max(12, hd * 0.42)}" ry="${hd * 0.62}" fill="${f.cheek || '#fff'}" opacity="${f.cheek ? .4 : .22}" filter="url(#bl${id})"/>`;
+  head += `<path d="M${gillX},${topY(gillX) + 5} C${gillX + 9},${cy - hd * 0.3} ${gillX + 9},${cy + hd * 0.3} ${gillX - 3},${botY(gillX) - 4}" stroke="rgba(0,0,0,.4)" stroke-width="1.3" fill="none"/>`;
   head += `<path d="M${gillX - 10},${topY(gillX - 10) + 9} C${gillX - 3},${cy - hd * 0.1} ${gillX - 3},${cy + hd * 0.25} ${gillX - 12},${botY(gillX - 12) - 6}" stroke="rgba(0,0,0,.18)" stroke-width="1" fill="none"/>`;
-  head += `<circle cx="${ex}" cy="${ey}" r="${er + 1.2}" fill="rgba(0,0,0,.25)"/><circle cx="${ex}" cy="${ey}" r="${er}" fill="${f.eyeC ? f.eyeC : kind === 'perch' ? '#b58b2a' : '#c9b37a'}"/><circle cx="${ex + er * 0.12}" cy="${ey}" r="${er * 0.62}" fill="#0d0d0d"/><circle cx="${ex - er * 0.28}" cy="${ey - er * 0.32}" r="${er * 0.22}" fill="#fff" opacity=".85"/>`;
+  head += `<circle cx="${ex}" cy="${ey}" r="${er + 1.4}" fill="rgba(0,0,0,.35)"/><circle cx="${ex}" cy="${ey}" r="${er}" fill="${f.eyeC ? f.eyeC : kind === 'perch' ? '#b58b2a' : '#c9b37a'}"/><circle cx="${ex + er * 0.12}" cy="${ey}" r="${er * 0.62}" fill="#0d0d0d"/><circle cx="${ex - er * 0.28}" cy="${ey - er * 0.32}" r="${er * 0.22}" fill="#fff" opacity=".85"/>`;
   if (kind === 'sturg') head += `<path d="M${nx + 18},${botY(nx + 18) - 1} q6,3 12,0" stroke="#333" stroke-width="1.6" fill="none"/>`;
   else {
     const jawEnd = f.jaw === 'long' ? ex + er + 4 : f.jaw === 'short' ? ex - 1 : ex - er * 0.3, jy = noseY + (kind === 'perch' ? 4 : 3);
     head += `<path d="M${nx + 1},${noseY + 1} Q${(nx + jawEnd) / 2},${jy + 3} ${jawEnd},${jy + 1}" stroke="rgba(30,20,10,.7)" stroke-width="1.5" fill="none"/>`;
-    if (f.jaw === 'long' || kind === 'trout') head += `<path d="M${jawEnd - 14},${jy - 2} Q${jawEnd - 6},${jy - 3} ${jawEnd},${jy + 1}" stroke="rgba(0,0,0,.25)" stroke-width="1" fill="none"/>`;
+    if (kind === 'trout') head += `<path d="M${nx + 3},${noseY - 0.5} Q${(nx + jawEnd) / 2},${jy - 3} ${jawEnd - 1},${jy - 3.5} Q${jawEnd + 3},${jy - 1} ${jawEnd},${jy + 1.5}" stroke="rgba(0,0,0,.22)" stroke-width=".8" fill="rgba(255,255,255,.1)"/>`;
+    else if (f.jaw === 'long') head += `<path d="M${jawEnd - 14},${jy - 2} Q${jawEnd - 6},${jy - 3} ${jawEnd},${jy + 1}" stroke="rgba(0,0,0,.25)" stroke-width="1" fill="none"/>`;
   }
   if (f.barbels) head += kind === 'sturg'
     ? `<path d="M${nx + 6},${botY(nx + 6)} l-1,8 M${nx + 9},${botY(nx + 9)} l0,8 M${nx + 12},${botY(nx + 12)} l1,8 M${nx + 15},${botY(nx + 15)} l2,8" stroke="#555" stroke-width="1.1" stroke-linecap="round"/>`
@@ -2832,7 +2877,8 @@ function fishSVG(f, big) {
   // pectoral fin, over the body
   const pX = gillX + 4, pY = cy + hd * 0.32;
   const pect = `<path d="M${pX},${pY - 3} Q${pX + 16},${pY + 2} ${pX + 30},${pY + hd * 0.42} Q${pX + 12},${pY + hd * 0.3} ${pX - 1},${pY + 4} Z" fill="${lf}" fill-opacity=".55" stroke="rgba(0,0,0,.12)" stroke-width=".5"/>` + rays(pX, pY, along(t => [pX + 30 - 18 * t, pY + hd * 0.42 - hd * 0.3 * t], 5), 'rgba(0,0,0,.15)');
-  const white = f.whiteEdge ? `<path d="M${mx + 8},${botY(mx + 8)} l3,${hd * 0.45}" stroke="#fff" stroke-width="2.4"/><path d="M${px - 72},${botY(px - 72)} l4,${hd * 0.5}" stroke="#fff" stroke-width="2.4"/>` : '';
+  const wP = sal ? mx + 9 : mx + 8, wA = sal ? px - 81 : px - 72;
+  const white = f.whiteEdge ? `<path d="M${wP},${botY(wP) - 2} l${sal ? 6 : 3},${hd * (sal ? 0.5 : 0.45)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M${wA},${botY(wA) - 2} l${sal ? 8 : 4},${hd * (sal ? 0.55 : 0.5)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>` : '';
   let pts = '';
   if (big) (f.points || []).forEach((q, i) => { pts += `<circle cx="${q[0]}" cy="${q[1]}" r="9" fill="#0b4f6c" stroke="#fff" stroke-width="2"/><text x="${q[0]}" y="${q[1] + 4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="Barlow,sans-serif">${i + 1}</text>`; });
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Drawing of a ${esc(f.name)}" ${big ? '' : 'class="mini"'}>
@@ -2841,7 +2887,7 @@ function fishSVG(f, big) {
     <linearGradient id="hi${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".22"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
     <radialGradient id="hd${id}" cx="${(nx + 8) / W}" cy=".5" r=".25"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
     <linearGradient id="fin${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${fc}" stop-opacity=".95"/><stop offset="1" stop-color="${fc}" stop-opacity=".7"/></linearGradient>
-    <pattern id="sc${id}" width="7" height="6" patternUnits="userSpaceOnUse"><path d="M0,6 a3.5,3.5 0 0 1 7,0" fill="none" stroke="#000" stroke-opacity=".09" stroke-width=".6"/></pattern>
+    <pattern id="sc${id}" width="4.6" height="3.8" patternUnits="userSpaceOnUse"><path d="M0,3.8 a2.3,2.3 0 0 1 4.6,0" fill="none" stroke="#000" stroke-opacity=".07" stroke-width=".45"/></pattern>
     <filter id="bl${id}" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
     <filter id="sb${id}"><feGaussianBlur stdDeviation=".35"/></filter>
     <clipPath id="c${id}"><path d="${body}"/></clipPath><clipPath id="t${id}"><path d="${tail}"/></clipPath>
@@ -2860,19 +2906,47 @@ function fishSVG(f, big) {
   <path d="${body}" fill="none" stroke="rgba(0,0,0,.4)" stroke-width=".9"/>
   ${pect}${white}${pts}</svg>`;
 }
+// ---------- mouth check: looking into the open mouth, lower jaw toward you ----------
+// sth: white gums and tongue; chn: base of the teeth all black; coh: dark mouth, narrow light gray band at the base of the bottom teeth
+const MOUTH = {
+  sth: { name: 'Steelhead', note: 'White gums and tongue', inside: '#efe6df', gum: '#fbf8f4', gw: 10, tongue: '#f4ece8', skin: '#6d7a5a' },
+  chn: { name: 'Chinook', note: 'Base of the teeth all black', inside: '#1b1b1d', gum: '#050505', gw: 10, tongue: '#2a2a2c', skin: '#5f6b72' },
+  coh: { name: 'Coho', note: 'Narrow light gray band at the base of the bottom teeth', inside: '#1d1e20', gum: '#b8bcc0', gw: 4, tongue: '#2c2d30', skin: '#5c6e74' }
+};
+function mouthSVG(key, small) {
+  const m = MOUTH[key], id = 'm' + key + (small ? 's' : 'b');
+  let teeth = '';
+  for (let i = 0; i <= 12; i++) { const t = 0.1 + i * 0.8 / 12, x = 100 + (t - 0.5) * 2 * 66 * (1 - Math.pow(Math.abs(t - 0.5) * 2, 2) * 0.05), y = 30 + 96 * (1 - Math.pow((t - 0.5) * 2, 2)) * 0.98;
+    const ang = Math.atan2(-(t - 0.5) * 2 * 96 * 2, 66 * 2); const dx = Math.sin(ang) * 6, dy = -Math.cos(ang) * 6;
+    teeth += `<path d="M${(x - dy * 0.35).toFixed(1)},${(y + dx * 0.35).toFixed(1)} L${(x + dx).toFixed(1)},${(y + dy).toFixed(1)} L${(x + dy * 0.35).toFixed(1)},${(y - dx * 0.35).toFixed(1)}Z" fill="#f7f7f2" stroke="#999" stroke-width=".4"/>`; }
+  let spots = ''; let seed = key.charCodeAt(1) * 31; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) { const a = r(); const x = a < .5 ? 12 + r() * 40 : 148 + r() * 40, y = 8 + r() * 70; spots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.8 + r() * 1.6).toFixed(1)}" fill="#1c1c1c" opacity=".75"/>`; }
+  return `<svg viewBox="0 0 200 ${small ? 160 : 175}" role="img" aria-label="Open mouth of a ${m.name}: ${m.note}">
+    <defs><radialGradient id="sk${id}" cx=".5" cy=".15" r=".9"><stop offset="0" stop-color="${m.skin}"/><stop offset="1" stop-color="#2d3236"/></radialGradient>
+      <radialGradient id="in${id}" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="${m.inside}"/><stop offset="1" stop-color="${m.inside}" stop-opacity=".85"/></radialGradient></defs>
+    <path d="M6,4 L194,4 Q190,90 140,140 Q100,168 60,140 Q10,90 6,4 Z" fill="url(#sk${id})"/>${spots}
+    <path d="M28,18 Q100,10 172,18 Q170,80 132,122 Q100,146 68,122 Q30,80 28,18 Z" fill="#c9ccc9" opacity=".18"/>
+    <path d="M34,26 L166,26 Q164,82 130,116 Q100,138 70,116 Q36,82 34,26 Z" fill="url(#in${id})"/>
+    <path d="M34,26 Q36,82 70,116 Q100,138 130,116 Q164,82 166,26" fill="none" stroke="${m.gum}" stroke-width="${m.gw}" stroke-linejoin="round"/>
+    ${teeth}
+    <ellipse cx="100" cy="74" rx="20" ry="34" fill="${m.tongue}" stroke="rgba(0,0,0,.25)" stroke-width=".8"/>
+    <path d="M100,46 L100,98" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/>
+    ${small ? '' : `<text x="100" y="168" text-anchor="middle" font-size="14" font-weight="700" fill="#0b4f6c" font-family="Barlow,sans-serif">${m.name}</text>`}
+  </svg>`;
+}
 // ---------- species ----------
 const KEEP_TROUT = 'Counts as trout. How many you can keep depends on the water and the season: tap the water on the map to see.';
 const F = [
- { id: 'rbt', g: 'Trout and salmon', name: 'Rainbow trout', tip: 'Pink stripe along the side, black spots', depth: .3, tail: 'fork', adipose: true, back: '#5d7348', side: '#9aa77a', belly: '#f3efe4', fin: '#7d8a5c',
-   marks: [{ t: 'band', y: .05, h: .32, c: '#e58fa6', o: .75 }, { t: 'spots', n: 60, y0: -.95, y1: .25, c: '#1d1d1d', r: 1.8 }, { t: 'tailspots', n: 22, c: '#1d1d1d', r: 1.6 }],
+ { id: 'rbt', g: 'Trout and salmon', name: 'Rainbow trout', tip: 'Pink stripe along the side, black spots', depth: .3, tail: 'fork', adipose: true, back: '#66753f', side: '#b7b97c', belly: '#f3efdc', fin: '#c7a866', cheek: '#f0a3b0', finSpots: 14,
+   marks: [{ t: 'band', y: .05, h: .34, c: '#e58fa6', o: .8 }, { t: 'spots', n: 150, y0: -.95, y1: .3, c: '#1d1d1d', r: 1.15 }, { t: 'tailspots', n: 34, c: '#1d1d1d', r: 1.3 }],
    points: [[150, 75], [300, 56], [231, 46]],
    how: ['A pink to red stripe runs along the side.', 'Small black spots on the back, the top fin and all over the tail.', 'Has a small fleshy fin on the back near the tail (adipose fin).'],
    alike: 'Steelhead are rainbow trout that went to the ocean: more silvery and bigger. Cutthroat trout have a red slash under the jaw.',
    rules: KEEP_TROUT, wiki: 'Rainbow_trout' },
- { id: 'sth', g: 'Trout and salmon', name: 'Steelhead', tip: 'A sea-run rainbow trout: silvery, usually over 16 inches', depth: .28, tail: 'fork', adipose: 'clipped', back: '#5f7f92', side: '#cdd6da', belly: '#f6f6f2', fin: '#7d93a0',
-   marks: [{ t: 'band', y: .05, h: .22, c: '#e7a3b4', o: .35 }, { t: 'spots', n: 40, y0: -.95, y1: -.1, c: '#222', r: 1.7 }, { t: 'tailspots', n: 18, c: '#222', r: 1.5 }],
+ { id: 'sth', g: 'Trout and salmon', name: 'Steelhead', tip: 'A sea-run rainbow trout: white gums and tongue, usually over 16 inches', depth: .29, tail: 'fork', adipose: 'clipped', jaw: 'long', back: '#7f8a4a', side: '#cfd09a', belly: '#f4f1df', fin: '#d4b46c', tailC: '#d2b36d', cheek: '#f2b2b8', finSpots: 12, mouth: 'sth',
+   marks: [{ t: 'band', y: .08, h: .26, c: '#eaa3b2', o: .6 }, { t: 'spots', n: 120, y0: -.95, y1: .15, c: '#262626', r: 1.0 }, { t: 'tailspots', n: 30, c: '#262626', r: 1.2 }],
    points: [[160, 66], [231, 44], [300, 56]],
-   how: ['Bright silver body; the pink stripe is faint or missing when fresh from the ocean.', 'Hatchery steelhead are missing the adipose fin; you see only a healed scar (red line in the drawing).', 'Black spots on the back and tail, like a rainbow trout.'],
+   how: ['Silvery body with many small black spots; the pink stripe is faint or missing when fresh from the ocean.', 'Hatchery steelhead are missing the adipose fin; you see only a healed scar (red line in the drawing).', 'Black spots on the back, the top fin and the tail, like a rainbow trout.', 'Open the mouth: white gums and a white tongue (see the mouth drawing).'],
    alike: 'In California steelhead waters, a rainbow trout over 16 inches is treated as a steelhead. Salmon have dark gums or spots on the tail; see Chinook and coho.',
    rules: 'Usually only hatchery steelhead (no adipose fin) may be kept, and only in waters open for steelhead. A Steelhead Report Card is required in California. Release wild fish without taking them out of the water.', wiki: 'Rainbow_trout', warn: 'Wild steelhead (adipose fin present) must be released in most waters.' },
  { id: 'brn', g: 'Trout and salmon', name: 'Brown trout', tip: 'Golden brown, black and red spots with pale rings', depth: .3, tail: 'square', adipose: true, back: '#6f5a2a', side: '#b8913f', belly: '#f2e2a8', fin: '#9c7a3a',
@@ -2911,17 +2985,17 @@ const F = [
    how: ['Blue-green back and bright silver sides, with no big black spots.', 'Forked tail with fine speckles at most. In fall they turn red with a green head and a hooked jaw.'],
    alike: 'A landlocked sockeye salmon, common in reservoirs.',
    rules: 'Limits differ by water in both California and Oregon (some lakes count kokanee with trout, some allow extra). Tap the water on the map to check.', wiki: 'Kokanee' },
- { id: 'chn', g: 'Trout and salmon', name: 'Chinook (king) salmon', tip: 'Black gums, spots on both halves of the tail', depth: .3, tail: 'fork', adipose: true, back: '#405866', side: '#c6cfd3', belly: '#f4f3ee', fin: '#5d7280', gums: '#111',
-   marks: [{ t: 'spots', n: 50, y0: -.95, y1: -.25, c: '#1b1b1b', r: 2 }, { t: 'tailspots', n: 28, c: '#1b1b1b', r: 2 }],
+ { id: 'chn', g: 'Trout and salmon', name: 'Chinook (king) salmon', tip: 'Black gums at the base of the teeth, spots on both halves of the tail', depth: .32, tail: 'fork', adipose: true, jaw: 'long', back: '#5e6a55', side: '#aebccb', belly: '#eef1f2', fin: '#8e8a5e', tailC: '#7f8466', cheek: '#c9d6e6', gums: '#111', mouth: 'chn',
+   marks: [{ t: 'spots', n: 70, y0: -.95, y1: -.3, c: '#1b1b1b', r: 1.7 }, { t: 'tailspots', n: 40, c: '#1b1b1b', r: 1.6 }],
    points: [[34, 86], [306, 48], [306, 96]],
-   how: ['Black gums along the lower jaw (open the mouth to look).', 'Black spots on the upper half of the tail...', '...and on the lower half too.'],
-   alike: 'Coho salmon have white gums and spots only on the upper half of the tail. Jacks are young Chinook, 23 inches or shorter in California.',
+   how: ['Open the mouth: the base of the teeth is all black (see the mouth drawing).', 'Black spots on the upper half of the tail...', '...and on the lower half too.'],
+   alike: 'Coho salmon have a narrow light gray band at the base of the bottom teeth and spots only on the upper half of the tail. Steelhead have white gums. Jacks are young Chinook, 23 inches or shorter in California.',
    rules: 'Only in waters and dates open for salmon, often with quotas. A North Coast Salmon Report Card is needed on the Klamath, Trinity and Smith rivers. Tap the water on the map for today\'s rules.', wiki: 'Chinook_salmon' },
- { id: 'coh', g: 'Trout and salmon', name: 'Coho (silver) salmon', tip: 'White gums, spots only on top half of tail', depth: .3, tail: 'fork', adipose: true, back: '#3f607a', side: '#c9d2d8', belly: '#f6f6f2', fin: '#5f7b8e', gums: '#f2f2f2',
-   marks: [{ t: 'spots', n: 30, y0: -.95, y1: -.55, c: '#1b1b1b', r: 1.7 }, { t: 'tailspots', n: 16, c: '#1b1b1b', r: 1.7, upperOnly: true }],
+ { id: 'coh', g: 'Trout and salmon', name: 'Coho (silver) salmon', tip: 'Gray band at the base of the bottom teeth, spots only on top half of tail', depth: .31, tail: 'fork', adipose: true, jaw: 'long', back: '#5f7a78', side: '#b9c7cd', belly: '#eff2f2', fin: '#b49a62', tailC: '#a99b6c', cheek: '#e3eaf0', gums: '#9a9ea2', mouth: 'coh',
+   marks: [{ t: 'spots', n: 28, y0: -.95, y1: -.6, c: '#1b1b1b', r: 1.3 }, { t: 'tailspots', n: 14, c: '#1b1b1b', r: 1.4, upperOnly: true }],
    points: [[34, 86], [306, 48]],
-   how: ['White or pale gums at the base of the teeth.', 'Spots only on the upper half of the tail.'],
-   alike: 'Chinook have black gums and spots on both halves of the tail.',
+   how: ['Open the mouth: dark inside, with a narrow light gray band at the base of the bottom teeth (see the mouth drawing).', 'Spots only on the upper half of the tail.'],
+   alike: 'Chinook have all-black gums at the base of the teeth and spots on both halves of the tail. Steelhead have white gums and tongue.',
    rules: 'California: coho salmon may not be taken anywhere in the state. Release it right away. In Oregon, some hatchery coho seasons exist; check the water.', wiki: 'Coho_salmon', warn: 'California: never keep a coho salmon.' },
  { id: 'lmb', g: 'Bass and panfish', name: 'Largemouth bass', tip: 'Jaw reaches past the eye, dark stripe along the side', depth: .36, tail: 'square', adipose: false, dorsal: 'spiny', jaw: 'long', back: '#3f5a2a', side: '#8aa260', belly: '#eef0d8', fin: '#6d8550',
    marks: [{ t: 'band', y: .02, h: .26, c: '#26331a', o: .7, x0: 40, x1: 266 }],
@@ -3005,7 +3079,14 @@ const F = [
 
 // ---------- help cards ----------
 const HATCH = Object.assign({}, F[1], { id: 'help1', points: [[231, 44]] });
-const HELP = `
+const MOUTHS = `
+  <div class="help">
+    <h3>Salmon or steelhead? Look in the mouth</h3>
+    <p>Gently open the mouth and look at the gums at the base of the bottom teeth.</p>
+    <div class="mouths">${['sth', 'chn', 'coh'].map(k => `<figure>${mouthSVG(k, false)}<figcaption>${esc(MOUTH[k].note)}</figcaption></figure>`).join('')}</div>
+    <p class="fine">Drawings based on the identification guide in the California sport fishing regulations. In California, coho salmon must always be released.</p>
+  </div>`;
+const HELP = MOUTHS + `
   <div class="help">
     <h3>Hatchery or wild?</h3>
     <div class="drawing">${fishSVG(HATCH, true)}</div>
@@ -3041,6 +3122,7 @@ function detail(f) {
     <div class="drawing">${fishSVG(f, true)}</div>
     <p class="fine">Drawing, not a photo. The numbers match the list below.</p>
     ${f.warn ? `<div class="answer closed">${esc(f.warn)}</div>` : ''}
+    ${f.mouth ? `<h3>Look in the mouth</h3><div class="mouths one"><figure>${mouthSVG(f.mouth, true)}<figcaption>${esc(MOUTH[f.mouth].note)}</figcaption></figure></div>` : ''}
     <h3>How to tell it</h3><ol class="how">${f.how.map(x => '<li>' + esc(x) + '</li>').join('')}</ol>
     <h3>Easy to mix up with</h3><p>${esc(f.alike)}</p>
     <h3>Rules in short</h3><p>${esc(f.rules)}</p>
