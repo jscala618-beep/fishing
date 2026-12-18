@@ -725,7 +725,25 @@ const S = [
  ['Walker Creek', 'Marin', 'stream', [['Main stem below Hwy 1', N2], ['Above Hwy 1, and all tributaries', 'CLOSED']], LF],
  ['Walnut Creek', 'Contra Costa', 'stream', [['Upstream of Grayson Creek', '4MS-03-31;AL;BH;H;2;poss4'], ['Downstream of Grayson Creek', 'AY;H;2;poss4']]],
  ['Wildcat Creek', 'Contra Costa', 'stream', 'CLOSED'],
- ['Yuba River', 'Yuba,Nevada', 'stream', [['Mouth to Hwy 20 bridge', 'AY;AL;BH;H;2;poss4'], ['Hwy 20 bridge to Englebright Dam', '12-01-08-31;AL;BH;H;2;poss4']]]
+ ['Yuba River', 'Yuba,Nevada', 'stream', [['Mouth to Hwy 20 bridge', 'AY;AL;BH;H;2;poss4'], ['Hwy 20 bridge to Englebright Dam', '12-01-08-31;AL;BH;H;2;poss4']]],
+ // ---- added after cross-checking CDFW's regulation map data (Dec 2026), each confirmed in the 2026 booklet ----
+ // §7.50(b)(47) Fall River Complex (Shasta/Siskiyou): all year, lures with barbless hooks, no trout may be kept
+ ['Lava Creek|Little Tule River|Tule River|Ja She Creek|Spring Creek|Ahjumawi Lava Springs', 'Shasta,Siskiyou', 'stream', 'AY;AL;BH;0', 'Part of the Fall River Complex (§7.50(b)(47)).', { bb: [40.95, -121.75, 41.35, -121.35] }],
+ ['Big Lake|Eastman Lake|Horr Pond|Fall River Lake|Fall River Pond|Ahjumawi Lava Springs', 'Shasta,Siskiyou', 'lake', 'AY;AL;BH;0', 'Part of the Fall River Complex (§7.50(b)(47)).', { bb: [40.95, -121.75, 41.35, -121.35] }],
+ ['Bear Creek', 'Shasta,Siskiyou', 'stream', [['Below the Pondosa Way bridge (to Fall River)', 'AY;AL;BH;0'], ['Above the Pondosa Way bridge', 'GEN']], 'Fall River Complex (§7.50(b)(47)(H)).', { bb: [40.95, -121.75, 41.35, -121.35] }],
+ // §7.40(b)(50) Klamath tributaries near Copco: closed below the fish barrier; above it they are non-anadromous Klamath tributaries (§7.50(b)(73))
+ ['Shovel Creek', 'Siskiyou', 'stream', [['Below the barrier about 2.75 mi above Ager Beswick Road (and anadromous parts of tributaries)', 'CLOSED'], ['Above the barrier', 'MS-S30;5 + O1-FMS;AL;BH;0']], '', { bb: [41.85, -122.50, 42.01, -122.10] }],
+ ['Fall Creek', 'Siskiyou', 'stream', [['Below the barrier about 1 mi above Copco Road (and anadromous parts of tributaries)', 'CLOSED'], ['Above the barrier', 'MS-S30;5 + O1-FMS;AL;BH;0']], '', { bb: [41.85, -122.50, 42.01, -122.10] }],
+ ['Jenny Creek', 'Siskiyou', 'stream', [['Below the barrier about 2 mi above Copco Road (and anadromous parts of tributaries)', 'CLOSED'], ['Above the barrier', 'MS-S30;5 + O1-FMS;AL;BH;0']], '', { bb: [41.85, -122.50, 42.01, -122.10] }],
+ ['Scotch Creek', 'Siskiyou', 'stream', [['Below the barrier about 3/4 mi above Copco Road (and anadromous parts of tributaries)', 'CLOSED'], ['Above the barrier', 'MS-S30;5 + O1-FMS;AL;BH;0']], '', { bb: [41.85, -122.50, 42.01, -122.10] }],
+ // §7.40(b)(7), (8), (33)
+ ['Arroyo Grande Creek', 'San Luis Obispo', 'stream', [['Mouth to Lopez Dam', 'CLOSED'], ['Above Lopez Dam', 'GEN']]],
+ ['Arroyo Leon', 'San Mateo', 'stream', 'CLOSED'],
+ ['Cottoneva Creek', 'Mendocino', 'stream', [['Main stem below the South Fork', N2], ['Above the South Fork', 'GEN']], LF],
+ // §7.50(b)(129)(A): Cogswell Reservoir is part of the West Fork San Gabriel above Cogswell Dam
+ ['Cogswell Reservoir', 'Los Angeles', 'lake', 'AY;AL;2', 'Part of the West Fork San Gabriel River above Cogswell Dam (§7.50(b)(129)(A)).'],
+ // §7.50(b)(144)
+ ['Soulajule Reservoir|Soulajule Lake|Soulajoule Lake', 'Marin', 'trib', 'MS-S30;2;poss4']
 ];
 
 const norm = s => (s || '').toLowerCase().replace(/['’`.]/g, '').replace(/\bcr\b/g, 'creek').replace(/\br\b/g, 'river').replace(/\s+/g, ' ').trim();
