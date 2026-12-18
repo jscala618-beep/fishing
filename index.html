@@ -1015,7 +1015,21 @@ const B = {
   kirchFlat: P(36.87922, -119.14894, 500) /* Kirch Flat campground, where the river meets the lake */, garnetDike: { from: 'kirchFlat', m: -14800, unc: 1500 } /* about 9.2 river miles upstream */,
   pineFlatDam: P(36.83233, -119.32605, 300), usaceBridge: { from: 'pineFlatDam', m: 500, unc: 500 },
   thorburnUp: { from: 'pineFlatDam', m: 7600, unc: 900 }, thorburnDn: { from: 'pineFlatDam', m: 8900, unc: 900 },
-  hwy180Kings: P(36.73151, -119.47222, 150)
+  hwy180Kings: P(36.73151, -119.47222, 150),
+  // Tehama spring-run creeks (USGS gauge cables at the canyon mouths)
+  nfAntelope: P(40.24071, -121.86249, 200), antelopeCable: P(40.20377, -122.11833, 400), antelopeMouth: P(40.1618, -122.1342, 2000, true),
+  upperDeerFalls: P(40.20238, -121.51331, 150), deerCable: P(40.01417, -121.94722, 200), deerMouth: P(39.92639, -122.08167, 2000, true),
+  // Bay Area and coast
+  oakvilleNapa: P(38.44092, -122.39494, 100), trancasNapa: P(38.32491, -122.28426, 100),
+  stagePescadero: P(37.25464, -122.38313, 100), pescaderoMouth: P(37.2667, -122.4117, 2000, true),
+  hwy1Salmon: P(38.35218, -123.06130, 100), salmonMouth: P(38.3540, -123.0690, 2000, true),
+  hwy1Walker: P(38.23243, -122.91312, 100), walkerMouth: P(38.2186, -122.9290, 2000, true),
+  uvasDam: P(37.06420, -121.69230, 200), hwy152Uvas: P(37.01159, -121.62761, 100),
+  chesbroDam: P(37.11587, -121.69477, 200), montereyLlagas: P(37.09546, -121.61641, 100), llagasMouth: P(36.9586, -121.5162, 3000, true),
+  graysonWalnut: P(38.00437, -122.06135, 200),
+  // South Fork Eel and South Fork Trinity
+  rattlesnakeSFEel: P(39.82321, -123.65641, 200),
+  efsfTrinity: P(40.24570, -123.12919, 200), hyampomBridge: P(40.60775, -123.45164, 300), sfTrinityMouth: P(40.8899, -123.6023, 2000, true)
 };
 // [label exactly as in the rules, upstream boundary, downstream boundary, fixed status for map-only pieces,
 //  label of the stretch on both sides when this one sits inside another (a closed zone around a dam)]
@@ -1191,6 +1205,50 @@ const S = {
     ['Thorburn Spawning Channel and 200 ft around it', 'thorburnUp', 'thorburnDn'],
     ['Cobbles Weir to Hwy 180', 'thorburnDn', 'hwy180Kings'],
     ['Hwy 180 crossing downstream', 'hwy180Kings', null]
+  ],
+  'antelope creek': [
+    ['North Fork confluence to the USGS cable at the canyon mouth|North and South Forks below the Ponderosa Way crossing, and the main stem to the USGS cable at the canyon mouth', 'nfAntelope', 'antelopeCable'],
+    ['USGS cable to the mouth', 'antelopeCable', 'antelopeMouth']
+  ],
+  'deer creek': [
+    ['Below Upper Deer Creek Falls to the USGS cable at the canyon mouth', 'upperDeerFalls', 'deerCable'],
+    ['USGS cable to the mouth', 'deerCable', 'deerMouth']
+  ],
+  'napa river': [
+    ['Above Oakville Cross Road bridge, and all tributaries', null, 'oakvilleNapa'],
+    ['Oakville Cross Road bridge to Trancas bridge', 'oakvilleNapa', 'trancasNapa']
+  ],
+  'pescadero creek': [
+    ['Above Stage Road bridge, and tributaries', null, 'stagePescadero'],
+    ['Mouth to Stage Road bridge', 'stagePescadero', 'pescaderoMouth']
+  ],
+  'salmon creek': [
+    ['Above Hwy 1, and all tributaries', null, 'hwy1Salmon'],
+    ['Main stem below Hwy 1', 'hwy1Salmon', 'salmonMouth']
+  ],
+  'walker creek': [
+    ['Above Hwy 1, and all tributaries', null, 'hwy1Walker'],
+    ['Main stem below Hwy 1', 'hwy1Walker', 'walkerMouth']
+  ],
+  'uvas creek': [
+    ['Hwy 152 bridge to Uvas Dam', 'uvasDam', 'hwy152Uvas'],
+    ['Mouth to Hwy 152 bridge', 'hwy152Uvas', null]
+  ],
+  'llagas creek': [
+    ['Monterey Hwy bridge to Chesbro Dam', 'chesbroDam', 'montereyLlagas'],
+    ['Mouth to Monterey Hwy bridge', 'montereyLlagas', 'llagasMouth']
+  ],
+  'walnut creek': [
+    ['Upstream of Grayson Creek', null, 'graysonWalnut'],
+    ['Downstream of Grayson Creek', 'graysonWalnut', null]
+  ],
+  'south fork eel river': [
+    ['Above Rattlesnake Creek', null, 'rattlesnakeSFEel'],
+    ['Mouth to Rattlesnake Creek', 'rattlesnakeSFEel', 'sfEel']
+  ],
+  'south fork trinity river': [
+    ['East Fork of the South Fork to Hyampom bridge', 'efsfTrinity', 'hyampomBridge'],
+    ['Hyampom bridge to the Trinity River', 'hyampomBridge', 'sfTrinityMouth']
   ],
   'owens river': [
     ['Benton Bridge road crossing to Big Springs', 'bigSprings', 'benton'],
