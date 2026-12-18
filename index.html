@@ -1041,7 +1041,17 @@ const B = {
   // Prosser Creek and Rush Creek
   prosserDam: P(39.37907, -120.13872, 300),
   silverLakeOutlet: P(37.7930, -119.1221, 800, true), grantLakeInlet: P(37.8215, -119.1235, 1200, true),
-  grantLakeDam: P(37.86243, -119.10385, 300), rushMouth: P(37.95472, -119.05250, 2000, true)
+  grantLakeDam: P(37.86243, -119.10385, 300), rushMouth: P(37.95472, -119.05250, 2000, true),
+  // East Fork Carson River (the Nevada line is handled by the state outline)
+  carsonFalls: P(38.48895, -119.68251, 200), hangmansBridge: P(38.68960, -119.76500, 150),
+  // Middle Yuba River (USGS gauge 0.6 mi below Milton Dam)
+  jacksonMeadowsDam: P(39.50896, -120.55570, 250), miltonGauge: P(39.52222, -120.59250, 150),
+  miltonDam: { from: 'miltonGauge', m: -970, unc: 300 } /* 0.6 mi upstream of the gauge */,
+  // Middle Fork Stanislaus River (Spring Gap footbridge is at the Spring Gap Powerhouse)
+  beardsleyDam: P(38.20425, -120.07447, 250), springGap: P(38.18600, -120.11210, 500), mfStanMouth: P(38.15417, -120.35750, 2000, true),
+  // Butte Creek (Centerville Head Dam is about 6.6 river miles above the Centerville Powerhouse)
+  oroChicoButte: P(39.67834, -121.77827, 100), centervillePH: P(39.78450, -121.65950, 200),
+  centervilleHeadDam: { from: 'centervillePH', m: -10620, unc: 1200 }
 };
 // [label exactly as in the rules, upstream boundary, downstream boundary, fixed status for map-only pieces,
 //  label of the stretch on both sides when this one sits inside another (a closed zone around a dam)]
@@ -1286,6 +1296,21 @@ const S = {
   'rush creek': [
     ['Between Silver Lake and Grant Lake', 'silverLakeOutlet', 'grantLakeInlet'],
     ['Grant Lake Dam to Mono Lake', 'grantLakeDam', 'rushMouth']
+  ],
+  'east fork carson river': [
+    ['Above Carson Falls', null, 'carsonFalls'],
+    ["Hangman's Bridge to the Nevada line", 'hangmansBridge', null]
+  ],
+  'middle yuba river': [
+    ['Milton Reservoir to Jackson Meadows Dam', 'jacksonMeadowsDam', 'miltonDam']
+  ],
+  'middle fork stanislaus river': [
+    ['Beardsley Dam to Spring Gap footbridge (incl. afterbay)', 'beardsleyDam', 'springGap'],
+    ['Spring Gap footbridge to New Melones Reservoir', 'springGap', 'mfStanMouth']
+  ],
+  'butte creek': [
+    ['Oro-Chico Road bridge to Centerville Head Dam', 'centervilleHeadDam', 'oroChicoButte'],
+    ['Oro-Chico bridge down to the Sacramento River (via Butte Slough)', 'oroChicoButte', null]
   ],
   'owens river': [
     ['Benton Bridge road crossing to Big Springs', 'bigSprings', 'benton'],
