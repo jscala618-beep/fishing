@@ -1,0 +1,21 @@
+name: Download CDFW regulation map
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 10 * * 1'
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download CDFW regulation shapes
+        run: python3 cdfwregs.py
+      - name: Save if changed
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git pull --rebase --autostash || true
+          git add water/cdfw.json water/cdfw_list.txt
+          git diff --cached --quiet || (git commit -m "Update CDFW regulation map" && git push)
