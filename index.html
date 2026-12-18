@@ -1029,7 +1029,19 @@ const B = {
   graysonWalnut: P(38.00437, -122.06135, 200),
   // South Fork Eel and South Fork Trinity
   rattlesnakeSFEel: P(39.82321, -123.65641, 200),
-  efsfTrinity: P(40.24570, -123.12919, 200), hyampomBridge: P(40.60775, -123.45164, 300), sfTrinityMouth: P(40.8899, -123.6023, 2000, true)
+  efsfTrinity: P(40.24570, -123.12919, 200), hyampomBridge: P(40.60775, -123.45164, 300), sfTrinityMouth: P(40.8899, -123.6023, 2000, true),
+  // Mattole River
+  mattoleMouth: P(40.2944, -124.3561, 300), mattole200: { from: 'mattoleMouth', m: -183, unc: 150 } /* 200 yd above the mouth */,
+  stansberryMattole: P(40.28930, -124.33477, 200), honeydewMattole: P(40.23653, -124.11699, 200),
+  // Carmel River (Rosie's Bridge = Esquiline Road bridge)
+  losPadresDam: P(36.38580, -121.66828, 250), rosiesBridge: P(36.47421, -121.72822, 100), carmelMouth: P(36.53607, -121.92801, 2000, true),
+  // Southern California dams
+  sevenOaksDam: P(34.11722, -117.10000, 400),
+  gibraltarDam: P(34.52694, -119.68694, 250), bradburyDam: P(34.58277, -119.98042, 400), santaYnezMouth: P(34.69194, -120.60194, 3000, true),
+  // Prosser Creek and Rush Creek
+  prosserDam: P(39.37907, -120.13872, 300),
+  silverLakeOutlet: P(37.7930, -119.1221, 800, true), grantLakeInlet: P(37.8215, -119.1235, 1200, true),
+  grantLakeDam: P(37.86243, -119.10385, 300), rushMouth: P(37.95472, -119.05250, 2000, true)
 };
 // [label exactly as in the rules, upstream boundary, downstream boundary, fixed status for map-only pieces,
 //  label of the stretch on both sides when this one sits inside another (a closed zone around a dam)]
@@ -1249,6 +1261,31 @@ const S = {
   'south fork trinity river': [
     ['East Fork of the South Fork to Hyampom bridge', 'efsfTrinity', 'hyampomBridge'],
     ['Hyampom bridge to the Trinity River', 'hyampomBridge', 'sfTrinityMouth']
+  ],
+  'mattole river': [
+    ['Stansberry Creek to Honeydew Creek', 'honeydewMattole', 'stansberryMattole'],
+    ['200 yd above the mouth to Stansberry Creek', 'stansberryMattole', 'mattole200'],
+    ['Mouth to 200 yd upstream', 'mattole200', 'mattoleMouth']
+  ],
+  'carmel river': [
+    ['Above Los Padres Dam, and tributaries', null, 'losPadresDam'],
+    ['Tributaries below the dam, and main stem down to Rosie\'s Bridge', 'losPadresDam', 'rosiesBridge'],
+    ['Main stem below Rosie\'s Bridge', 'rosiesBridge', 'carmelMouth']
+  ],
+  'santa ana river': [
+    ['Above Seven Oaks Dam, and tributaries', null, 'sevenOaksDam'],
+    ['Below Seven Oaks Dam', 'sevenOaksDam', null]
+  ],
+  'santa ynez river': [
+    ['Above Gibraltar Dam, and tributaries', null, 'gibraltarDam'],
+    ['Below Bradbury Dam', 'bradburyDam', 'santaYnezMouth']
+  ],
+  'prosser creek': [
+    ['Prosser Dam to the Truckee River', 'prosserDam', 'prosserMouth']
+  ],
+  'rush creek': [
+    ['Between Silver Lake and Grant Lake', 'silverLakeOutlet', 'grantLakeInlet'],
+    ['Grant Lake Dam to Mono Lake', 'grantLakeDam', 'rushMouth']
   ],
   'owens river': [
     ['Benton Bridge road crossing to Big Springs', 'bigSprings', 'benton'],
