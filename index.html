@@ -133,6 +133,11 @@ details.others{margin-top:14px}details.others summary{font-weight:700;cursor:poi
 .reportbtn:active { background: #ffe9d1; }
 .report .fine { display: inline-block; margin-top: 6px; }
 
+/* in-season change from CDFW */
+.inseason { margin: 10px 0; padding: 10px 12px; border-left: 6px solid #d73027; background: #fff1ef; border-radius: 6px; font-size: 17px; }
+.inseason b { display: block; color: #a01c12; margin-bottom: 3px; }
+.inseason .fine { margin-top: 4px; }
+
 </style>
 </head>
 <body>
@@ -311,7 +316,7 @@ function districtStream(district, county, anad) {
   }
   if (district === 'South Central') return { closed: true, text: how + ' Unlisted steelhead streams in the South Central District are closed all year (§7.00(e)). Only the stretch downstream of a Highway 1 bridge can open, Dec 1 to Mar 7 on Sat, Sun, Wed and holidays; this app shows the stream as closed because it cannot tell where that bridge is.' };
   if (district === 'Southern') return { closed: true, text: how + ' Every unlisted steelhead water in the Southern District is closed to all fishing all year (§7.00(f)).' };
-  if (TBL === T27) return { rule: 'LA-06-15;AL;BH;H;2 + 06-16-09-30;BH;H;2 + 10-01-N15;AL;BH;H;2', text: how + ' In Shasta and Tehama counties, unlisted steelhead and salmon streams are open only from the last Saturday in April to Nov 15, 2 hatchery trout or steelhead a day, barbless hooks, no salmon. Bait is allowed June 16 to Sept 30; the rest of the season, lures or flies only (§7.00(b)(2), from Jan 1, 2027).' };
+  if (TBL === T27 || (TBL && TBL.base === T27)) return { rule: 'LA-06-15;AL;BH;H;2 + 06-16-09-30;BH;H;2 + 10-01-N15;AL;BH;H;2', text: how + ' In Shasta and Tehama counties, unlisted steelhead and salmon streams are open only from the last Saturday in April to Nov 15, 2 hatchery trout or steelhead a day, barbless hooks, no salmon. Bait is allowed June 16 to Sept 30; the rest of the season, lures or flies only (§7.00(b)(2), from Jan 1, 2027).' };
   return { rule: 'LA-N15;AL;BH;H;2', text: how + ' In Shasta and Tehama counties, unlisted steelhead and salmon streams are open only from the last Saturday in April to Nov 15: lures or flies with barbless hooks, 2 hatchery trout or steelhead a day, no salmon (§7.00(b)).' };
 }
 // apply a district decision to a result object {status, summary/headline, plain, lines}
@@ -825,10 +830,63 @@ function nextList(list) {
   addNote('North Yuba River', 'Above New Bullards Bar Reservoir, Chinook salmon fishing is closed all year in the river and its tributaries (§7.00(b)(4)).');
   return L;
 }
-const T26 = table(S), T27 = table(nextList(S));
+const L26 = S, L27 = nextList(S), T26 = table(L26), T27 = table(L27);
 let TBL = T26, INDEX = T26.index, SPECIAL = T26.special;
+
+// ---------- in-season changes (inseason.json) ----------
+// Emergency closures, salmon quotas met, early reopenings: CDFW announces these during the season. They come from a
+// small file next to the app, so they can be changed without a new app version. Each item is in force from 'from'
+// to 'to' (both 'YYYY-MM-DD', inclusive) and then switches off by itself.
+//   { "names": ["Klamath River"], "counties": ["Siskiyou"], "section": "I-5 bridge to Hwy 96 bridge at Weitchpec",
+//     "rule": "CLOSED", "from": "2027-09-10", "to": "2027-12-31", "note": "Adult salmon quota met.", "source": "https://..." }
+// rule: any rule in this file's format ("CLOSED", "AY;AL;BH;0", ...). Without "section" it applies to every stretch.
+// "add": true lists a water that has no entry yet ("kind" then names "stream" or "lake").
+let INSEASON = [], ISV = 0;
+const ISCACHE = new Map();
+function setInseason(items) { INSEASON = Array.isArray(items) ? items.filter(x => x && x.from && x.to && (x.names || []).length) : []; ISV++; ISCACHE.clear(); TBL = null; }
+const activeOn = d => INSEASON.filter(x => d && x.from <= d && d <= x.to);
+function patchList(list, items) {
+  const L = list.map(e => JSON.parse(JSON.stringify(e))), bad = [];
+  for (const it of items) {
+    const rule = it.rule || (it.status === 'closed' ? 'CLOSED' : null);
+    const tag = 'In-season change (' + it.from + ' to ' + it.to + '): ' + (it.note || '');
+    if (it.add) { L.push([it.names.join('|'), (it.counties || []).join(','), it.kind || 'stream', rule || 'GEN', tag, it.bb ? { bb: it.bb } : undefined]); continue; }
+    let hit = 0;
+    for (const e of L) {
+      const names = e[0].split('|').map(norm);
+      if (!it.names.some(n => names.includes(norm(n)))) continue;
+      if (it.counties && it.counties.length && !e[1].split(',').some(c => it.counties.includes(c))) continue;
+      if (it.kind && e[2] !== it.kind) continue;
+      if (it.section) {
+        if (!Array.isArray(e[3])) continue;
+        const x = e[3].find(y => y[0].split('|').includes(it.section)); if (!x) continue;
+        if (rule) x[1] = rule;
+      } else if (rule) {
+        e[3] = rule; // the whole water, including parts the booklet doesn't list separately
+      }
+      e[4] = (e[4] ? e[4] + ' ' : '') + tag; hit++;
+    }
+    if (!hit) bad.push(it.names[0] + (it.section ? ' / ' + it.section : ''));
+  }
+  return { L, bad };
+}
+// in-season items that matched no water (shown to the maintainer in the console)
+function inseasonProblems(d) { const items = activeOn(d); return items.length ? patchList(d >= NEXT_FROM ? L27 : L26, items).bad : []; }
+// the active in-season items for one water (for the panel)
+function inseasonFor(name, county, d) { return activeOn(d).filter(it => it.names.some(n => norm(n) === norm(name)) && (!county || !it.counties || !it.counties.length || it.counties.includes(county))); }
 // pick the rules in force on date d ('YYYY-MM-DD')
-function use(d) { const t = d && d >= NEXT_FROM ? T27 : T26; if (t !== TBL) { TBL = t; INDEX = t.index; SPECIAL = t.special; } return t === T27; }
+function use(d) {
+  const y27 = !!(d && d >= NEXT_FROM);
+  let t = y27 ? T27 : T26;
+  const act = INSEASON.length ? activeOn(d) : [];
+  if (act.length) {
+    const k = (y27 ? 27 : 26) + '|' + act.map(x => INSEASON.indexOf(x)).join(',');
+    if (!ISCACHE.has(k)) { const tb = table(patchList(y27 ? L27 : L26, act).L); tb.base = y27 ? T27 : T26; ISCACHE.set(k, tb); }
+    t = ISCACHE.get(k);
+  }
+  if (t !== TBL) { TBL = t; INDEX = t.index; SPECIAL = t.special; }
+  return y27;
+}
 
 // open, but no trout may be kept (winter catch-and-release, or a 0-trout water)
 const isCR = r => r && r.status === 'open' && r.plain && typeof r.plain.keep === 'string' && /^No trout\. Catch and release/.test(r.plain.keep);
@@ -964,7 +1022,7 @@ function otherSpecies(kind, county, d, name) {
   return rows;
 }
 
-const api = { assess, combine, isLowFlow, districtStream, otherSpecies, evalRule, inSeason, tokenDate, iso, lastSatApril, satBeforeMD, get SPECIAL() { return SPECIAL; }, DISTRICT, findSpecial, norm, use, NEXT_FROM };
+const api = { setInseason, inseasonFor, inseasonProblems, assess, combine, isLowFlow, districtStream, otherSpecies, evalRule, inSeason, tokenDate, iso, lastSatApril, satBeforeMD, get SPECIAL() { return SPECIAL; }, DISTRICT, findSpecial, norm, use, NEXT_FROM };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CARegs = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2275,6 +2333,16 @@ function lfUrls() {
   u.push('lowflow.json' + t);
   return u;
 }
+// ---------- in-season changes (inseason.json in the main folder, next to lowflow.json) ----------
+let inseasonUpdated = null;
+const isUrls = () => lfUrls().map(u => u.replace('lowflow.json', 'inseason.json'));
+async function loadInseason() {
+  const apply = j => { R.setInseason(j.items); inseasonUpdated = j.updated || null; const bad = R.inseasonProblems(today); if (bad.length) console.warn('inseason.json: no water matches', bad); redrawAll(); };
+  if (!inseasonUpdated) { const c = await cget('inseason'); if (c && Array.isArray(c.items)) apply(c); }
+  for (const url of isUrls()) {
+    try { const j = await getJSON(url, 15000); if (j && Array.isArray(j.items)) { cput('inseason', j); apply(j); return; } } catch (_) {}
+  }
+}
 async function loadLowflow() {
   if (!LOWFLOW) { const c = await cget('lowflow'); if (c && c.waters) { LOWFLOW = c; redrawAll(); } }
   for (const url of lfUrls()) {
@@ -2832,17 +2900,22 @@ function renderPanel(w) {
     <h2>${esc(w.name)}</h2>
     <div class="meta">${w.kind === 'lake' ? 'Lake or reservoir' : 'River or stream'}${r.or ? (r.countyGuess ? ' · Oregon (finding county…)' : ' · ' + esc(r.county) + ' County, Oregon') + ' · ' + esc(r.district) : (r.county ? ' · ' + esc(r.county) + ' County' : (w.county === undefined ? ' · finding county…' : ''))}</div>
     <div class="answer ${r.status}">${esc(ans)}</div>`;
+  const isItems = r.or ? [] : R.inseasonFor(w.name, r.county, date);
+  const covers = (it, label) => !it.section || !label || it.section === label || String(label).split('|').includes(it.section);
+  // a temporary closure is not "closed all year": say when the regular rules come back
+  const fixP = (p, label) => { if (!p || !/^Closed all year/.test(p.when || '')) return p; const it = isItems.find(x => covers(x, label) && /^CLOSED$/.test(x.rule || (x.status === 'closed' ? 'CLOSED' : ''))); return it ? Object.assign({}, p, { when: 'Closed until ' + niceDate(it.to) + ' by a temporary CDFW change. The regular rules come back after that.' }) : p; };
+  for (const it of isItems) h += `<div class="inseason"><b>${it.section && r.stretch && !covers(it, r.stretch) ? 'Temporary change from CDFW on another stretch of this water' : 'Temporary change from CDFW'}</b>${it.section ? '<div>' + esc(it.section) + '</div>' : ''}<div>${esc(it.note || '')}</div><div class="fine">In effect ${esc(niceDate(it.from))} to ${esc(niceDate(it.to))}.${it.source ? ` <a href="${esc(it.source)}" target="_blank" rel="noopener">CDFW announcement</a>` : ''}</div></div>`;
   if (r.stretch) h += `<div class="stretch">${w.area ? (w.hereTap ? 'Your part of the lake' : 'This part of the lake') : w.hereTap ? 'Your stretch' : 'This stretch'}: <b>${esc(r.stretch)}</b>${r.near ? ' (you are near where it meets: ' + esc(r.near[1] || '') + '; same rules)' : ''}</div>`;
   if (r.nearPair) h += `<p class="lead">You are within a short distance of where the rules change. Check which side of the boundary you are on:</p>` +
-    r.nearPair.map(x => `<div class="sec ${x.status}"><b><span class="dot"></span>${esc(x.stretch || '')}</b><div class="st">${SECSAY[x.status] || ''}</div>${rows(x.plain)}</div>`).join('');
+    r.nearPair.map(x => `<div class="sec ${x.status}"><b><span class="dot"></span>${esc(x.stretch || '')}</b><div class="st">${SECSAY[x.status] || ''}</div>${rows(fixP(x.plain, x.stretch))}</div>`).join('');
   if (r.sections.length) {
     h += `<p class="lead">This ${w.kind === 'lake' ? 'lake' : 'river'} has different rules in different places. Find the stretch you are on:</p>` +
-      r.sections.map(s => `<div class="sec ${s.status}"><b><span class="dot"></span>${esc(s.label)}</b><div class="st">${s.status === 'open' ? 'Open now' : s.status === 'cr' ? 'Open now: catch and release only' : s.status === 'closed' ? 'Closed now' : 'Check first'}</div>${rows(s.plain && r.or ? Object.assign({ or: 1 }, s.plain) : s.plain)}${(s.notes || []).map(n => `<div class="note">${esc(n)}</div>`).join('')}</div>`).join('');
+      r.sections.map(s => `<div class="sec ${s.status}"><b><span class="dot"></span>${esc(s.label)}</b><div class="st">${s.status === 'open' ? 'Open now' : s.status === 'cr' ? 'Open now: catch and release only' : s.status === 'closed' ? 'Closed now' : 'Check first'}</div>${rows(s.plain && r.or ? Object.assign({ or: 1 }, s.plain) : fixP(s.plain, s.label))}${(s.notes || []).map(n => `<div class="note">${esc(n)}</div>`).join('')}</div>`).join('');
   } else {
-    if (!r.nearPair) h += rows(r.or && r.plain ? Object.assign({ or: 1 }, r.plain) : r.plain);
+    if (!r.nearPair) h += rows(r.or && r.plain ? Object.assign({ or: 1 }, r.plain) : fixP(r.plain, r.stretch));
   }
   if (r.allSecs && r.allSecs.length > 1) h += `<details class="others"><summary>Rules on the other stretches of the ${esc(w.name)}</summary>` +
-    r.allSecs.filter(s => s.label !== r.stretch).map(s => `<div class="sec ${s.status}"><b><span class="dot"></span>${esc(s.label)}</b><div class="st">${SECSAY[s.status] || ''}</div>${rows(s.plain)}</div>`).join('') + '</details>';
+    r.allSecs.filter(s => s.label !== r.stretch).map(s => `<div class="sec ${s.status}"><b><span class="dot"></span>${esc(s.label)}</b><div class="st">${SECSAY[s.status] || ''}</div>${rows(fixP(s.plain, s.label))}</div>`).join('') + '</details>';
   if (r.trib) h += `<div class="sec ${r.trib.rule.status}"><b><span class="dot"></span>Creeks flowing into this lake have their own rules</b>${rows(r.trib.rule.plain)}</div>`;
   if (w.res.mixed) h = h.replace('</h2>', w.area ? '</h2><div class="note">Different parts of this lake have different rules. This shows the part you tapped.</div>' : '</h2><div class="note">Different stretches of this stream have different rules. This shows the stretch you tapped.</div>');
   for (const n of r.notes) h += `<div class="note">${esc(n)}</div>`;
@@ -2991,8 +3064,8 @@ window.addEventListener('online', () => { netBadge(); toast('Signal is back.', 3
 window.addEventListener('offline', () => { netBadge(); toast('No signal: using waters and rules saved on this phone.', 6000); });
 netBadge();
 $('save').onclick = saveArea;
-loadCty(); loadTrib(); loadLowflow(); setInterval(loadLowflow, 30 * 60000);
-window.addEventListener('online', loadLowflow);
+loadCty(); loadTrib(); loadLowflow(); loadInseason(); setInterval(() => { loadLowflow(); loadInseason(); }, 30 * 60000);
+window.addEventListener('online', () => { loadLowflow(); loadInseason(); });
 
 // start: open at the last known spot right away (GPS catches up), else all of California
 let startAt = null;
