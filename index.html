@@ -805,6 +805,18 @@ function nextList(list) {
   // §7.50(b)(90)(G): Trout Creek, the McCloud River tributary
   L.push(['Trout Creek', 'Siskiyou,Shasta', 'stream', 'MS-FEB;AL;BH;0',
     'Trout Creek in the upper McCloud River basin, home of the McCloud River Redband Trout, and its tributaries (§7.50(b)(90)(G)).', { bb: [41.25, -122.05, 41.50, -121.80] }]);
+  // §7.50(b)(47)(L),(M): Fall River Pond and Fall River Lake leave the Fall River Complex (statewide trout rules apply)
+  const frl = L.find(x => x[2] === 'lake' && x[0].split('|')[0] === 'Big Lake' && x[1] === 'Shasta,Siskiyou');
+  if (!frl) throw new Error('2027 rules: no Fall River Complex lakes');
+  frl[0] = frl[0].split('|').filter(n => n !== 'Fall River Lake' && n !== 'Fall River Pond').join('|');
+  // §7.40(b)(40)(A): the Eel River gear boundary moves from Fulmor Road down to Cock Robin Island
+  const eel = get('Eel River', 'Mouth to Fulmor Road');
+  sec(eel, 'Mouth to Fulmor Road')[0] = 'Mouth to Cock Robin Island';
+  sec(eel, 'Fulmor Road to the South Fork Eel')[0] = 'Cock Robin Island to the South Fork Eel';
+  // §7.00(b)(3),(4): no Chinook salmon may be kept above Chester Diversion Dam (North Fork Feather) or New Bullards Bar Dam (North Yuba)
+  const addNote = (name, txt) => { let n = 0; for (const x of L) if (x[0].split('|').includes(name) && x[2] === 'stream') { x[4] = (x[4] ? x[4] + ' ' : '') + txt; n++; } if (!n) throw new Error('2027 rules: no entry for ' + name); };
+  addNote('North Fork Feather River', 'Above Chester Diversion Dam (at Chester), Chinook salmon fishing is closed all year in the river and its tributaries (§7.00(b)(3)).');
+  addNote('North Yuba River', 'Above New Bullards Bar Reservoir, Chinook salmon fishing is closed all year in the river and its tributaries (§7.00(b)(4)).');
   return L;
 }
 const T26 = table(S), T27 = table(nextList(S));
@@ -846,7 +858,9 @@ function findSpecial(name, county, kind, at) {
 // kind: 'lake' | 'stream'; county may be null; d = 'YYYY-MM-DD'
 function assess(name, kind, county, d, opts) {
   opts = opts || {}; use(d);
-  const district = county ? (DISTRICT[county] || null) : null;
+  let district = county ? (DISTRICT[county] || null) : null;
+  // §6.35 from Jan 1, 2027: Yuba County east of New Bullards Bar Dam (39.3921, -121.1411) is in the Sierra District
+  if (county === 'Yuba' && d && d >= NEXT_FROM && opts.at && opts.at[1] > -121.1411) district = 'Sierra';
   const sp = findSpecial(name, county, kind, opts.at);
   const res = { name, kind, county, district, special: null, sure: sp ? sp.sure : false, status: 'open', headline: '', sections: [], lines: [], notes: [], trib: null };
   const e = sp && sp.entry;
@@ -927,14 +941,14 @@ function assess(name, kind, county, d, opts) {
 }
 
 // statewide rules for other fish, plain language
-function otherSpecies(kind, county, d) {
-  const noSize = d && d >= NEXT_FROM && (county === 'Modoc' || county === 'Lassen'); // §5.00(b) from Jan 1, 2027 (Mountain Meadows Reservoir keeps 12")
+function otherSpecies(kind, county, d, name) {
+  const noSize = d && d >= NEXT_FROM && (county === 'Modoc' || county === 'Lassen') && !/mountain meadows/i.test(name || ''); // §5.00(b) from Jan 1, 2027 (Mountain Meadows Reservoir keeps 12")
   const rows = [
     ['Black bass (largemouth, smallmouth, spotted)', '5 a day', kind === 'lake' && !noSize ? '12" minimum' : 'No size limit'],
     ['Striped bass', '2 a day', '18" minimum'],
     ['Sunfish & crappie (incl. bluegill)', '25 a day combined', 'No size limit'],
     ['Catfish & bullheads', 'No limit', 'No size limit'],
-    ['Steelhead (hatchery only)', 'Only where listed', 'Report card required'],
+    ['Steelhead (hatchery only)', 'Only where listed', d && d >= NEXT_FROM ? 'Report card required Aug 1 to Apr 30 (not needed May 1 to Jul 31)' : 'Report card required'],
     ['White sturgeon', 'Release all (0)', 'Report card required'],
     ['Green sturgeon', 'Never keep', 'Release in the water'],
     ['Crayfish', 'No limit', 'Traps under 3 ft'],
@@ -1165,8 +1179,8 @@ const S = {
     ['Above Lake Pillsbury, and tributaries', 'eelHead', 'pillsbury'],
     ['All other Eel River waters below Lake Pillsbury', 'pillsbury', 'capeHorn'],
     ['South Fork Eel to Cape Horn Dam', 'capeHorn', 'sfEel'],
-    ['Fulmor Road to the South Fork Eel', 'sfEel', 'fulmor'],
-    ['Mouth to Fulmor Road', 'fulmor', 'eelMouth']
+    ['Fulmor Road to the South Fork Eel|Cock Robin Island to the South Fork Eel', 'sfEel', 'fulmor'],
+    ['Mouth to Fulmor Road|Mouth to Cock Robin Island', 'fulmor', 'eelMouth']
   ],
   'clear creek': [
     ['Whiskeytown Dam to 650 ft below the dam', 'whiskeytownDam', 'whiskeytown650'],
@@ -2820,7 +2834,7 @@ function renderPanel(w) {
     $('panel').scrollTop = 0;
     return;
   }
-  if (r.status !== 'closed') h += `<details><summary>Other fish (bass, crappie, catfish…)</summary><table>${R.otherSpecies(w.kind, r.county, date).map(x => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</table></details>`;
+  if (r.status !== 'closed') h += `<details><summary>Other fish (bass, crappie, catfish…)</summary><table>${R.otherSpecies(w.kind, r.county, date, w.name).map(x => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</table></details>`;
   h += `<details><summary>Before you go</summary><ul>
     <li>Anyone 16 or older needs a California fishing license.</li>
     <li>One rod only, unless you have a Second Rod Validation.</li>
