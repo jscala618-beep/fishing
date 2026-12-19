@@ -127,6 +127,12 @@ details.others{margin-top:14px}details.others summary{font-weight:700;cursor:poi
 #fbody .help .mouths figure{padding:4px}
 #fbody .help .mouths figcaption{font-size:14px}
 
+/* Report a problem */
+.report { margin: 18px 0 8px; text-align: center; }
+.reportbtn { display: inline-block; padding: 12px 18px; border: 2px solid #b35c00; border-radius: 10px; color: #8a4600; background: #fff7ee; font-weight: 700; font-size: 17px; text-decoration: none; }
+.reportbtn:active { background: #ffe9d1; }
+.report .fine { display: inline-block; margin-top: 6px; }
+
 </style>
 </head>
 <body>
@@ -2769,8 +2775,10 @@ const resFor = w => (w.gres && w.selKey != null && w.gres[w.selKey]) || w.res;
 async function openPanel(w, at, here) {
   w.hereTap = !!here || hereKey === w.key;
   w.selKey = at && w.runs && w.runs.length ? exactKey(w, [at.lat, at.lng], w.runs[runNear(w, [at.lat, at.lng])].k) : null;
+  w.tapAt = at ? [at.lat, at.lng] : centerOf(w);
   renderPanel(w);
   const p = at || L.latLng(centerOf(w));
+  w.tapAt = [p.lat, p.lng];
   if (w.county === undefined) {
     const cty = await county(p.lat, p.lng);
     w.county = cty; draw(w); renderPanel(w);
@@ -2798,6 +2806,22 @@ function renderOutside(w, rr) {
     ${links ? `<h3>Check ${esc(r.state)}'s official rules</h3><ul>${links}</ul>` : ''}`;
   $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
   $('panel').scrollTop = 0;
+}
+// when the rules in this app were last checked against CDFW and the Fish and Game Commission (update with each check)
+const RULES_CHECKED = '2026-12-19', REPORT_TO = 'openwaters.fishingapp@gmail.com';
+const niceDate = s => { const [y, m, d] = s.split('-').map(Number); return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] + ' ' + d + ', ' + y; };
+// "Report a problem": opens the user's email app with the details already filled in
+function reportHTML(w, r, said) {
+  const q = w.tapAt || centerOf(w), ll = q ? (+q[0]).toFixed(5) + ', ' + (+q[1]).toFixed(5) : 'unknown';
+  const body = ['What looks wrong? Please describe it here:', '', '', '',
+    '---- Details from the app (please leave these) ----',
+    'Water: ' + (w.name || 'unnamed') + ' (' + (w.area ? 'lake' : 'river or stream') + (r.county ? ', ' + r.county + ' County' : '') + ')',
+    'Where: ' + ll + (q ? '  https://www.google.com/maps?q=' + (+q[0]).toFixed(5) + ',' + (+q[1]).toFixed(5) : ''),
+    'Date shown: ' + date + (date !== today ? ' (picked by the user; today is ' + today + ')' : ''),
+    'The app said: ' + said + (r.stretch ? ' | Part: ' + r.stretch : ''),
+    'Rules last checked: ' + RULES_CHECKED].join('\n');
+  const href = 'mailto:' + REPORT_TO + '?subject=' + encodeURIComponent('Open Waters problem report: ' + (w.name || 'unnamed water')) + '&body=' + encodeURIComponent(body);
+  return `<p class="report"><a class="reportbtn" href="${href}">Report a problem with this water</a><br><span class="fine">Opens your email with the details filled in. Add a short note and press Send.</span></p>`;
 }
 function renderPanel(w) {
   current = w;
@@ -2828,7 +2852,8 @@ function renderPanel(w) {
       <li>Salmon, steelhead, sturgeon and halibut also need an Oregon Combined Angling Tag.</li>
       <li>Hatchery fish are missing the adipose fin (the small fin on the back near the tail). Release wild fish unless the rules say otherwise.</li>
       <li>Oregon changes salmon and steelhead rules during the season. Check ODFW's regulation updates before you go.</li></ul></details>
-      <p class="fine">From the 2026 Oregon Sport Fishing Regulations (${esc(r.district)}) and ODFW in-season updates as of Nov 3, 2026. Lakes and rivers come from the USGS and are matched to the rules by name and county, so a match can be wrong. Not an official source. Confirm before fishing: <a href="https://myodfw.com/articles/regulation-updates" target="_blank" rel="noopener">ODFW regulation updates</a> · <a href="https://www.eregulations.com/oregon/fishing/${r.zone === 'SW' ? 'southwest-zone' : 'southeast-zone'}" target="_blank" rel="noopener">${esc(r.district)} rules</a></p>`;
+      ${reportHTML(w, r, ans)}
+      <p class="fine">Rules last checked ${niceDate(RULES_CHECKED)}. From the 2026 Oregon Sport Fishing Regulations (${esc(r.district)}) and ODFW in-season updates as of Nov 3, 2026. Lakes and rivers come from the USGS and are matched to the rules by name and county, so a match can be wrong. Not an official source. Confirm before fishing: <a href="https://myodfw.com/articles/regulation-updates" target="_blank" rel="noopener">ODFW regulation updates</a> · <a href="https://www.eregulations.com/oregon/fishing/${r.zone === 'SW' ? 'southwest-zone' : 'southeast-zone'}" target="_blank" rel="noopener">${esc(r.district)} rules</a></p>`;
     $('pbody').innerHTML = h;
     $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
     $('panel').scrollTop = 0;
@@ -2840,7 +2865,8 @@ function renderPanel(w) {
     <li>One rod only, unless you have a Second Rod Validation.</li>
     <li>Steelhead and sturgeon need a report card.</li>
     <li>Some coastal rivers close when flows are low. This app reads CDFW's posted low-flow status for those rivers.</li></ul></details>
-    <p class="fine">From the 2026 CDFW Freshwater Sport Fishing Regulations. Lakes and rivers come from the USGS and are matched to the rules by name and county, so a match can be wrong. Not an official source. Confirm before fishing: <a href="https://wildlife.ca.gov/Fishing/Inland" target="_blank" rel="noopener">CDFW freshwater rules</a> · <a href="https://wildlife.ca.gov/Fishing/Inland/Low-Flow" target="_blank" rel="noopener">Low-flow status</a></p>`;
+    ${reportHTML(w, r, ans)}
+    <p class="fine">Rules last checked ${niceDate(RULES_CHECKED)}, against the CDFW Freshwater Sport Fishing Regulations and the Fish and Game Commission's changes. Lakes and rivers come from the USGS and are matched to the rules by name and county, so a match can be wrong. Not an official source. Confirm before fishing: <a href="https://wildlife.ca.gov/Fishing/Inland" target="_blank" rel="noopener">CDFW freshwater rules</a> · <a href="https://wildlife.ca.gov/Fishing/Inland/Low-Flow" target="_blank" rel="noopener">Low-flow status</a></p>`;
   $('pbody').innerHTML = h;
   $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
   $('panel').scrollTop = 0;
