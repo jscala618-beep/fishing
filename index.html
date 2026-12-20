@@ -138,6 +138,17 @@ details.others{margin-top:14px}details.others summary{font-weight:700;cursor:poi
 .inseason b { display: block; color: #a01c12; margin-bottom: 3px; }
 .inseason .fine { margin-top: 4px; }
 
+/* "Before you fish" notice */
+#terms { position: fixed; inset: 0; z-index: 5000; background: rgba(8, 30, 40, .72); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+#terms .tcard { background: #fff; color: #16232b; border-radius: 16px; max-width: 520px; width: 100%; max-height: 100%; overflow-y: auto; padding: 22px 22px 18px; font-size: 18px; line-height: 1.5; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+#terms h2 { margin: 0 0 8px; font-size: 26px; color: #0f4c5c; }
+#terms ul { padding-left: 22px; margin: 8px 0; }
+#terms li { margin: 6px 0; }
+#terms .tlinks { font-size: 16px; }
+#terms .tlinks a { color: #0b5f8a; }
+#termsok { display: block; width: 100%; margin-top: 12px; padding: 14px; font-size: 20px; font-weight: 700; color: #fff; background: #0f4c5c; border: 0; border-radius: 12px; }
+#termsok:active { background: #0b3a46; }
+
 </style>
 </head>
 <body>
@@ -2012,7 +2023,8 @@ R.use(date);
 const map = L.map('map', { zoomControl: true, preferCanvas: true }).setView([38.9, -120.0], 7);
 // Background map: Esri (licensed for commercial use). The key only works on the app's own web address.
 const ESRI_KEY = 'AAPTa2i7JC0KvmUbIhef3PZFwwA..e_ncR_x9Qx-vIEMIlLxx8UedZyVvWkt6QKEshwv_a2JB5JGxBBBOEbRLh8ml0-Elv6QTHr5DT5x5lTPXFLQIG2GVOwq_mi3B-JCFOWhWgjcRbmJa4d-oVPRSGj8AOnKLxJpgOqcRRhSQUh-_mGLiZ3_DVgDptNhc-wYnMLKVMyChHsz8yVuOn-xcd7Waqevmo4wIHPDHJYt_raaTwv4cp95gMgmJEuAoEJvZfMErpi7-KuDFLpXQeQ..AT1_tA2UbF7c';
-const ESRI_URL = st => 'https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/' + st + '/static/tile/{z}/{y}/{x}?token=' + ESRI_KEY;
+// inside the iPhone app the tiles are fetched through the app itself (LocalFiles.swift), which presents them as the website
+const ESRI_URL = st => (window.OW_APP ? 'openwaters://local/__esri/' : 'https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/') + st + '/static/tile/{z}/{y}/{x}?token=' + ESRI_KEY;
 const ESRI_ATTR = 'Powered by <a href="https://www.esri.com">Esri</a> | Esri, TomTom, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors, and the GIS User Community';
 const BASES = { outdoor: ['arcgis/outdoor'], streets: ['arcgis/streets'], satellite: ['arcgis/imagery', 'arcgis/imagery/labels'] };
 let baseLayers = [], baseFailed = false;
@@ -2326,6 +2338,7 @@ function lowflowStatus(name, cty, d) {
 }
 function lfUrls() {
   const u = [], h = location.hostname, seg = location.pathname.split('/').filter(Boolean), t = '?t=' + Math.floor(Date.now() / 6e5);
+  if (window.OW_APP) { for (const br of ['main', 'master']) u.push(`https://raw.githubusercontent.com/${OW_REPO.user}/${OW_REPO.repo}/${br}/lowflow.json${t}`); return u; } // no stale copy inside the app
   if (/\.github\.io$/.test(h)) {
     const user = h.split('.')[0], repo = seg.length && !/\.html?$/.test(seg[0]) ? seg[0] : h;
     for (const br of ['main', 'master']) u.push(`https://raw.githubusercontent.com/${user}/${repo}/${br}/lowflow.json${t}`);
@@ -2666,9 +2679,13 @@ const tilesDone = new Set(), tilesBusy = new Set();
 // one square of map: lakes plus streams (detailed) or lakes plus rivers (overview)
 // ---------- prebuilt water map: zoomed-out squares saved in this site by the "Build water map" GitHub job ----------
 let preIndex = null; // Promise -> { base, tiles:Set } or null
+// Inside the iPhone app (window.OW_APP) the page is served from the phone itself, so the online copies of the data
+// files are reached through the GitHub repo directly.
+const OW_REPO = { user: 'jscala618-beep', repo: 'fishing' };
 function siteBases(dir) {
   const u = [dir], h = location.hostname, seg = location.pathname.split('/').filter(Boolean);
-  if (/\.github\.io$/.test(h)) {
+  if (window.OW_APP) for (const br of ['main', 'master']) u.push(`https://raw.githubusercontent.com/${OW_REPO.user}/${OW_REPO.repo}/${br}/${dir}`);
+  else if (/\.github\.io$/.test(h)) {
     const user = h.split('.')[0], repo = seg.length && !/\.html?$/.test(seg[0]) ? seg[0] : h;
     for (const br of ['main', 'master']) u.push(`https://raw.githubusercontent.com/${user}/${repo}/${br}/${dir}`);
   }
@@ -2875,6 +2892,31 @@ function renderOutside(w, rr) {
   $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
   $('panel').scrollTop = 0;
 }
+// ---------- terms: the "Before you fish" notice (shown once, and again whenever TERMS_V changes) ----------
+const TERMS_V = '2026-12-20', SITE = 'https://jscala618-beep.github.io/fishing/';
+const legalUrl = f => (window.OW_APP || location.protocol === 'file:' ? SITE : '') + f;
+function showTerms() {
+  let seen = null; try { seen = localStorage.getItem('cafishterms'); } catch (_) {}
+  if (seen === TERMS_V) return;
+  const d = document.createElement('div');
+  d.id = 'terms'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'termsh');
+  d.innerHTML = `<div class="tcard">
+    <h2 id="termsh">Before you fish</h2>
+    <p>Open Waters helps you understand California's fishing rules. It is a guide, not the official regulations, and it is not from CDFW or any government agency.</p>
+    <ul>
+      <li>Posted signs and CDFW's official regulations always come first.</li>
+      <li>Rules can change during the season. Map boundaries and GPS are approximate.</li>
+      <li>Open to fishing does not mean the land is open to the public.</li>
+      <li>You need a valid fishing license.</li>
+    </ul>
+    <p>Your location stays on your phone.</p>
+    <p class="tlinks"><a href="${legalUrl('terms.html')}" target="_blank" rel="noopener">Terms of use</a> · <a href="${legalUrl('privacy.html')}" target="_blank" rel="noopener">Privacy policy</a></p>
+    <button type="button" id="termsok">I understand</button>
+  </div>`;
+  document.body.appendChild(d);
+  const ok = d.querySelector('#termsok'); ok.focus();
+  ok.addEventListener('click', () => { try { localStorage.setItem('cafishterms', TERMS_V); } catch (_) {} d.remove(); });
+}
 // when the rules in this app were last checked against CDFW and the Fish and Game Commission (update with each check)
 const RULES_CHECKED = '2026-12-19', REPORT_TO = 'openwaters.fishingapp@gmail.com';
 const niceDate = s => { const [y, m, d] = s.split('-').map(Number); return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] + ' ' + d + ', ' + y; };
@@ -2939,6 +2981,7 @@ function renderPanel(w) {
     <li>Steelhead and sturgeon need a report card.</li>
     <li>Some coastal rivers close when flows are low. This app reads CDFW's posted low-flow status for those rivers.</li></ul></details>
     ${reportHTML(w, r, ans)}
+    <p class="fine"><a href="${legalUrl('terms.html')}" target="_blank" rel="noopener">Terms of use</a> · <a href="${legalUrl('privacy.html')}" target="_blank" rel="noopener">Privacy policy</a></p>
     <p class="fine">Rules last checked ${niceDate(RULES_CHECKED)}, against the CDFW Freshwater Sport Fishing Regulations and the Fish and Game Commission's changes. Lakes and rivers come from the USGS and are matched to the rules by name and county, so a match can be wrong. Not an official source. Confirm before fishing: <a href="https://wildlife.ca.gov/Fishing/Inland" target="_blank" rel="noopener">CDFW freshwater rules</a> · <a href="https://wildlife.ca.gov/Fishing/Inland/Low-Flow" target="_blank" rel="noopener">Low-flow status</a></p>`;
   $('pbody').innerHTML = h;
   $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
@@ -3064,7 +3107,7 @@ window.addEventListener('online', () => { netBadge(); toast('Signal is back.', 3
 window.addEventListener('offline', () => { netBadge(); toast('No signal: using waters and rules saved on this phone.', 6000); });
 netBadge();
 $('save').onclick = saveArea;
-loadCty(); loadTrib(); loadLowflow(); loadInseason(); setInterval(() => { loadLowflow(); loadInseason(); }, 30 * 60000);
+showTerms(); loadCty(); loadTrib(); loadLowflow(); loadInseason(); setInterval(() => { loadLowflow(); loadInseason(); }, 30 * 60000);
 window.addEventListener('online', () => { loadLowflow(); loadInseason(); });
 
 // start: open at the last known spot right away (GPS catches up), else all of California
