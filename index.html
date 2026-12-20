@@ -82,7 +82,6 @@ td:nth-child(2),td:nth-child(3){width:28%}
   #panel{top:auto;left:0;width:100%;height:72%;border-radius:16px 16px 0 0;transform:translateY(105%)}
   #legend{bottom:16px;font-size:13px}
   #near{top:10px}
-  #status{bottom:calc(env(safe-area-inset-bottom) + 92px)}
 }
 @media(prefers-reduced-motion:reduce){#panel,#status{transition:none}}
 
@@ -118,7 +117,8 @@ td:nth-child(2),td:nth-child(3){width:28%}
 
 .stretch{margin:8px 0;padding:10px 12px;background:#eef4f6;border-left:4px solid #0b4f6c;border-radius:6px;font-size:17px}
 details.others{margin-top:14px}details.others summary{font-weight:700;cursor:pointer;padding:8px 0;font-size:17px}
-.leaflet-control-attribution{font-size:10px!important;line-height:1.25!important;max-width:calc(100vw - 16px);white-space:normal}
+.leaflet-control-attribution{font-size:10px!important;line-height:1.25!important;max-width:calc(100vw - 16px);white-space:normal;background:rgba(255,255,255,.85)!important;padding:2px 6px!important}
+#map .leaflet-bottom.leaflet-right{padding-bottom:env(safe-area-inset-bottom)}
 #fbody .mouths{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:6px 0}
 #fbody .mouths.one{grid-template-columns:minmax(150px,240px)}
 #fbody .mouths figure{margin:0;background:#eef4f6;border-radius:12px;padding:8px;text-align:center}
@@ -151,7 +151,8 @@ details.others{margin-top:14px}details.others summary{font-weight:700;cursor:poi
 #termsok:active { background: #0b3a46; }
 
 /* zoom buttons: bottom-right, larger for easy tapping, lifted above the color key and the iPhone home bar */
-#map .leaflet-bottom.leaflet-right{bottom:calc(env(safe-area-inset-bottom) + 96px)}
+#map .leaflet-control-zoom{position:absolute;right:0;bottom:calc(var(--stack,60px) + 10px)}
+#status{bottom:calc(var(--stack,60px) + 14px);max-width:calc(100% - 150px)}
 .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important;font-size:26px!important}
 
 </style>
@@ -2058,12 +2059,21 @@ function setBase(name) {
 let baseName = 'outdoor';
 try { baseName = localStorage.getItem('cafishbase') || 'outdoor'; } catch (_) {}
 setBase(baseName);
-// keep the color key above the map credit line, whatever its height
+// bottom of the map, stacked neatly from the bottom up:
+//   map credit line -> color key -> zoom buttons (right) and short messages (center)
 function placeLegend() {
-  const a = document.querySelector('.leaflet-control-attribution'), lg = $('legend');
-  if (a && lg) lg.style.bottom = (a.offsetHeight + 8) + 'px';
+  const wrap = $('mapwrap'), lg = $('legend'), a = document.querySelector('.leaflet-control-attribution');
+  if (!wrap || !lg) return;
+  const wb = wrap.getBoundingClientRect().bottom;
+  const credit = a ? Math.max(0, wb - a.getBoundingClientRect().top) : 0;
+  lg.style.bottom = (credit + 6) + 'px';
+  wrap.style.setProperty('--stack', Math.round(credit + 6 + lg.offsetHeight) + 'px');
 }
 map.on('layeradd', () => setTimeout(placeLegend, 0)); window.addEventListener('resize', placeLegend); setTimeout(placeLegend, 0);
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(() => placeLegend());
+  setTimeout(() => { const a = document.querySelector('.leaflet-control-attribution'); if (a) ro.observe(a); ro.observe($('legend')); }, 0);
+}
 if ($('basemap')) { $('basemap').value = BASES[baseName] ? baseName : 'outdoor'; $('basemap').onchange = e => setBase(e.target.value); }
 const layer = L.layerGroup().addTo(map);
 
