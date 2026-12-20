@@ -151,8 +151,12 @@ details.others{margin-top:14px}details.others summary{font-weight:700;cursor:poi
 #termsok:active { background: #0b3a46; }
 
 /* zoom buttons: bottom-right, larger for easy tapping, lifted above the color key and the iPhone home bar */
-#map .leaflet-control-zoom{position:absolute;right:0;bottom:calc(var(--stack,60px) + 10px)}
-#status{bottom:calc(var(--stack,60px) + 14px);max-width:calc(100% - 150px)}
+#map .leaflet-bottom.leaflet-right{left:0;display:flex;flex-direction:column;align-items:flex-end}
+#map .leaflet-bottom.leaflet-right .leaflet-control{float:none;clear:none}
+#map .leaflet-control-zoom{position:static;margin:0 10px 10px 0}
+#map #legend.leaflet-control{position:relative;left:auto;bottom:auto;align-self:flex-start;margin:0 10px 6px;z-index:auto;cursor:default}
+#map .leaflet-control-attribution{margin:0!important}
+#map #status{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:max-content;max-width:min(260px,calc(100vw - 150px))}
 .leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important;font-size:26px!important}
 
 </style>
@@ -2059,21 +2063,20 @@ function setBase(name) {
 let baseName = 'outdoor';
 try { baseName = localStorage.getItem('cafishbase') || 'outdoor'; } catch (_) {}
 setBase(baseName);
-// bottom of the map, stacked neatly from the bottom up:
-//   map credit line -> color key -> zoom buttons (right) and short messages (center)
+// bottom of the map, stacked in one column from the bottom up so nothing can overlap:
+//   map credit line -> color key (with short messages just above it) -> zoom buttons on the right
 function placeLegend() {
-  const wrap = $('mapwrap'), lg = $('legend'), a = document.querySelector('.leaflet-control-attribution');
-  if (!wrap || !lg) return;
-  const wb = wrap.getBoundingClientRect().bottom;
-  const credit = a ? Math.max(0, wb - a.getBoundingClientRect().top) : 0;
-  lg.style.bottom = (credit + 6) + 'px';
-  wrap.style.setProperty('--stack', Math.round(credit + 6 + lg.offsetHeight) + 'px');
+  const corner = document.querySelector('#map .leaflet-bottom.leaflet-right'), lg = $('legend'), st = $('status');
+  if (!corner || !lg) return;
+  const a = corner.querySelector('.leaflet-control-attribution');
+  lg.classList.add('leaflet-control');
+  if (lg.parentNode !== corner) {
+    if (a) corner.insertBefore(lg, a); else corner.appendChild(lg);
+    const E = L.DomEvent; if (E && E.disableClickPropagation) { E.disableClickPropagation(lg); E.disableScrollPropagation(lg); }
+  }
+  if (st && st.parentNode !== lg) lg.appendChild(st);
 }
-map.on('layeradd', () => setTimeout(placeLegend, 0)); window.addEventListener('resize', placeLegend); setTimeout(placeLegend, 0);
-if (window.ResizeObserver) {
-  const ro = new ResizeObserver(() => placeLegend());
-  setTimeout(() => { const a = document.querySelector('.leaflet-control-attribution'); if (a) ro.observe(a); ro.observe($('legend')); }, 0);
-}
+placeLegend(); setTimeout(placeLegend, 0);
 if ($('basemap')) { $('basemap').value = BASES[baseName] ? baseName : 'outdoor'; $('basemap').onchange = e => setBase(e.target.value); }
 const layer = L.layerGroup().addTo(map);
 
