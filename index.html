@@ -82,6 +82,7 @@ td:nth-child(2),td:nth-child(3){width:28%}
   #panel{top:auto;left:0;width:100%;height:72%;border-radius:16px 16px 0 0;transform:translateY(105%)}
   #legend{bottom:16px;font-size:13px}
   #near{top:10px}
+  #status{bottom:calc(env(safe-area-inset-bottom) + 92px)}
 }
 @media(prefers-reduced-motion:reduce){#panel,#status{transition:none}}
 
@@ -148,6 +149,10 @@ details.others{margin-top:14px}details.others summary{font-weight:700;cursor:poi
 #terms .tlinks a { color: #0b5f8a; }
 #termsok { display: block; width: 100%; margin-top: 12px; padding: 14px; font-size: 20px; font-weight: 700; color: #fff; background: #0f4c5c; border: 0; border-radius: 12px; }
 #termsok:active { background: #0b3a46; }
+
+/* zoom buttons: bottom-right, larger for easy tapping, lifted above the color key and the iPhone home bar */
+#map .leaflet-bottom.leaflet-right{bottom:calc(env(safe-area-inset-bottom) + 96px)}
+.leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important;font-size:26px!important}
 
 </style>
 </head>
@@ -2020,7 +2025,9 @@ $('date').value = date;
 R.use(date);
 
 // ---------- map ----------
-const map = L.map('map', { zoomControl: true, preferCanvas: true }).setView([38.9, -120.0], 7);
+const map = L.map('map', { zoomControl: false, preferCanvas: true }).setView([38.9, -120.0], 7);
+// zoom buttons sit bottom-right, clear of the "You are on" card at the top and the color key at bottom-left
+L.control.zoom({ position: 'bottomright' }).addTo(map);
 // Background map: Esri (licensed for commercial use). The key only works on the app's own web address.
 const ESRI_KEY = 'AAPTa2i7JC0KvmUbIhef3PZFwwA..e_ncR_x9Qx-vIEMIlLxx8UedZyVvWkt6QKEshwv_a2JB5JGxBBBOEbRLh8ml0-Elv6QTHr5DT5x5lTPXFLQIG2GVOwq_mi3B-JCFOWhWgjcRbmJa4d-oVPRSGj8AOnKLxJpgOqcRRhSQUh-_mGLiZ3_DVgDptNhc-wYnMLKVMyChHsz8yVuOn-xcd7Waqevmo4wIHPDHJYt_raaTwv4cp95gMgmJEuAoEJvZfMErpi7-KuDFLpXQeQ..AT1_tA2UbF7c';
 // inside the iPhone app the tiles are fetched through the app itself (LocalFiles.swift), which presents them as the website
