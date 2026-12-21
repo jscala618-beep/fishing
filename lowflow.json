@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-21T15:06:02Z",
+ "checked": "2026-12-21T19:06:04Z",
  "sources": [
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/North-Coast",
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/Central-Coast",
@@ -8,16 +8,6 @@
  "waters": {
   "Eel River": [
    {
-    "date": "2026-12-15",
-    "status": "open",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
-    "date": "2026-12-16",
-    "status": "open",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
     "date": "2026-12-17",
     "status": "open",
     "posted": "12/16/2026 7:00 AM"
@@ -41,20 +31,20 @@
     "date": "2026-12-21",
     "status": "open",
     "posted": "12/20/2026 10:00 PM"
+   },
+   {
+    "date": "2026-12-22",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
    }
   ],
   "South Fork Eel River": [
    {
-    "date": "2026-12-15",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
-    "date": "2026-12-16",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
     "date": "2026-12-17",
     "status": "closed",
     "posted": "12/16/2026 7:00 AM"
@@ -78,20 +68,20 @@
     "date": "2026-12-21",
     "status": "open",
     "posted": "12/20/2026 10:00 PM"
+   },
+   {
+    "date": "2026-12-22",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
    }
   ],
   "Middle Fork Eel River": [
    {
-    "date": "2026-12-15",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
-    "date": "2026-12-16",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
     "date": "2026-12-17",
     "status": "closed",
     "posted": "12/16/2026 7:00 AM"
@@ -115,20 +105,20 @@
     "date": "2026-12-21",
     "status": "closed",
     "posted": "12/20/2026 10:00 PM"
+   },
+   {
+    "date": "2026-12-22",
+    "status": "closed",
+    "posted": "12/21/2026 9:30 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "closed",
+    "posted": "12/21/2026 9:30 AM"
    }
   ],
   "Van Duzen River": [
    {
-    "date": "2026-12-15",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
-    "date": "2026-12-16",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
     "date": "2026-12-17",
     "status": "closed",
     "posted": "12/16/2026 7:00 AM"
@@ -152,20 +142,20 @@
     "date": "2026-12-21",
     "status": "open",
     "posted": "12/20/2026 10:00 PM"
+   },
+   {
+    "date": "2026-12-22",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
    }
   ],
   "Mad River": [
    {
-    "date": "2026-12-15",
-    "status": "open",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
-    "date": "2026-12-16",
-    "status": "open",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
     "date": "2026-12-17",
     "status": "closed",
     "posted": "12/16/2026 7:00 AM"
@@ -189,20 +179,20 @@
     "date": "2026-12-21",
     "status": "open",
     "posted": "12/20/2026 10:00 PM"
+   },
+   {
+    "date": "2026-12-22",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
    }
   ],
   "Mattole River": [
    {
-    "date": "2026-12-15",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
-    "date": "2026-12-16",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
     "date": "2026-12-17",
     "status": "closed",
     "posted": "12/16/2026 7:00 AM"
@@ -226,20 +216,20 @@
     "date": "2026-12-21",
     "status": "closed",
     "posted": "12/20/2026 10:00 PM"
+   },
+   {
+    "date": "2026-12-22",
+    "status": "closed",
+    "posted": "12/21/2026 9:30 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "closed",
+    "posted": "12/21/2026 9:30 AM"
    }
   ],
   "Redwood Creek": [
    {
-    "date": "2026-12-15",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
-    "date": "2026-12-16",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
     "date": "2026-12-17",
     "status": "closed",
     "posted": "12/16/2026 7:00 AM"
@@ -263,20 +253,20 @@
     "date": "2026-12-21",
     "status": "open",
     "posted": "12/20/2026 10:00 PM"
+   },
+   {
+    "date": "2026-12-22",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
    }
   ],
   "Smith River": [
    {
-    "date": "2026-12-15",
-    "status": "open",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
-    "date": "2026-12-16",
-    "status": "open",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
     "date": "2026-12-17",
     "status": "open",
     "posted": "12/16/2026 7:00 AM"
@@ -300,20 +290,20 @@
     "date": "2026-12-21",
     "status": "open",
     "posted": "12/20/2026 10:00 PM"
+   },
+   {
+    "date": "2026-12-22",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "open",
+    "posted": "12/21/2026 9:30 AM"
    }
   ],
   "Mendocino Coast Streams": [
    {
-    "date": "2026-12-15",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
-    "date": "2026-12-16",
-    "status": "closed",
-    "posted": "12/14/2026 2:00 PM"
-   },
-   {
     "date": "2026-12-17",
     "status": "closed",
     "posted": "12/16/2026 7:00 AM"
@@ -337,6 +327,16 @@
     "date": "2026-12-21",
     "status": "closed",
     "posted": "12/20/2026 10:00 PM"
+   },
+   {
+    "date": "2026-12-22",
+    "status": "closed",
+    "posted": "12/21/2026 9:30 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "closed",
+    "posted": "12/21/2026 9:30 AM"
    }
   ],
   "Russian River": [
