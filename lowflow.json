@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-22T10:59:05Z",
+ "checked": "2026-12-22T17:04:13Z",
  "sources": [
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/North-Coast",
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/Central-Coast",
@@ -563,11 +563,6 @@
   ],
   "San Lorenzo River / Santa Cruz Co. Streams": [
    {
-    "date": "2026-12-06",
-    "status": "open",
-    "posted": "12/4/2026 9:20 AM"
-   },
-   {
     "date": "2026-12-09",
     "status": "open",
     "posted": "12/8/2026 1:00 PM"
@@ -596,15 +591,15 @@
     "date": "2026-12-20",
     "status": "closed",
     "posted": "12/18/2026 11:00 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "open",
+    "posted": "12/22/2026 8:45 AM"
    }
   ],
   "Pescadero Creek / San Mateo Co. Streams": [
    {
-    "date": "2026-12-06",
-    "status": "open",
-    "posted": "12/4/2026 9:20 AM"
-   },
-   {
     "date": "2026-12-09",
     "status": "open",
     "posted": "12/8/2026 1:00 PM"
@@ -633,15 +628,15 @@
     "date": "2026-12-20",
     "status": "open",
     "posted": "12/18/2026 11:00 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "open",
+    "posted": "12/22/2026 8:45 AM"
    }
   ],
   "Aptos / Soquel Creeks": [
    {
-    "date": "2026-12-06",
-    "status": "open",
-    "posted": "12/4/2026 9:20 AM"
-   },
-   {
     "date": "2026-12-09",
     "status": "open",
     "posted": "12/8/2026 1:00 PM"
@@ -670,15 +665,15 @@
     "date": "2026-12-20",
     "status": "open",
     "posted": "12/18/2026 11:00 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "open",
+    "posted": "12/22/2026 8:45 AM"
    }
   ],
   "Pajaro River / Tributaries": [
    {
-    "date": "2026-12-06",
-    "status": "open",
-    "posted": "12/4/2026 9:20 AM"
-   },
-   {
     "date": "2026-12-09",
     "status": "open",
     "posted": "12/8/2026 1:00 PM"
@@ -707,15 +702,15 @@
     "date": "2026-12-20",
     "status": "open",
     "posted": "12/18/2026 11:00 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "open",
+    "posted": "12/22/2026 8:45 AM"
    }
   ],
   "Carmel River / Adjacent Streams": [
    {
-    "date": "2026-12-06",
-    "status": "closed",
-    "posted": "12/4/2026 9:20 AM"
-   },
-   {
     "date": "2026-12-09",
     "status": "closed",
     "posted": "12/8/2026 1:00 PM"
@@ -744,15 +739,15 @@
     "date": "2026-12-20",
     "status": "closed",
     "posted": "12/18/2026 11:00 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "closed",
+    "posted": "12/22/2026 8:45 AM"
    }
   ],
   "Big Sur Coast Streams": [
    {
-    "date": "2026-12-06",
-    "status": "open",
-    "posted": "12/4/2026 9:20 AM"
-   },
-   {
     "date": "2026-12-09",
     "status": "open",
     "posted": "12/8/2026 1:00 PM"
@@ -781,15 +776,15 @@
     "date": "2026-12-20",
     "status": "closed",
     "posted": "12/18/2026 11:00 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "closed",
+    "posted": "12/22/2026 8:45 AM"
    }
   ],
   "Salinas / Arroyo Seco Rivers": [
    {
-    "date": "2026-12-06",
-    "status": "open",
-    "posted": "12/4/2026 9:20 AM"
-   },
-   {
     "date": "2026-12-09",
     "status": "open",
     "posted": "12/8/2026 1:00 PM"
@@ -818,6 +813,11 @@
     "date": "2026-12-20",
     "status": "open",
     "posted": "12/18/2026 11:00 AM"
+   },
+   {
+    "date": "2026-12-23",
+    "status": "open",
+    "posted": "12/22/2026 8:45 AM"
    }
   ]
  }
