@@ -2398,6 +2398,7 @@ function ingestNHD(feats, kind, big) {
     const p = f.properties || {}, name = (pick(p, 'gnis_name') || '').trim(), g = f.geometry;
     if (!name || !g) continue;
     if (kind === 'lake' && GONE.test(name.trim())) continue; // removed with the Klamath dams
+    if (kind === 'lake' && NOFISH.has(+pick(p, 'fcode')) && !R.findSpecial(name, null, 'lake')) continue; // tanks, treatment ponds etc.
     const key = kind + ':' + name.toLowerCase() + ':' + (pick(p, 'gnis_id') || '');
     let w = waters.get(key);
     if (!w) { w = { key, name, alt: [], kind, parts: [], ids: new Set(), area: kind === 'lake', big }; waters.set(key, w); }
@@ -2417,6 +2418,11 @@ function ingestNHD(feats, kind, big) {
   }
   for (const w of waters.values()) if (w.dirty) { w.center = centerOf(w); w.bb = bboxOf(w); }
 }
+// USGS reservoir types that are not places to fish: fish farms (43601), decorative pools (43603), mine tailings and
+// disposal ponds (43604-43606, 43625-43626), evaporation ponds (43607, 43623), cooling and treatment ponds (43608-43612, 43624)
+// and concrete water-storage tanks, covered or open (43613, 43616, 43619, 43622), like San Francisco's Lombard Street Reservoir.
+// A water named in the CDFW regulations is always kept, whatever its type.
+const NOFISH = new Set([43601, 43603, 43604, 43605, 43606, 43607, 43608, 43609, 43610, 43611, 43612, 43613, 43616, 43619, 43622, 43623, 43624, 43625, 43626]);
 const GONE = /^(iron gate (reservoir|lake)|copco (lake|reservoir)( no\.? ?[12])?|(j\.? ?c\.?|john c\.?) boyle reservoir|topsy reservoir)$/i;
 const degPerPx = z => 360 / (256 * Math.pow(2, z));
 function kindOf(t) {
@@ -2429,6 +2435,8 @@ function ingest(json) {
     const t = el.tags || {}; if (!t.name) continue;
     if (GONE.test(t.name.trim())) continue; // removed with the Klamath dams
     const kind = kindOf(t);
+    if (kind === 'lake' && (t.covered === 'yes' || /^(wastewater|sewage|evaporation|tailings)$/.test(t.water || '') ||
+        /sewage|treatment|evaporat|tailings|aquaculture|fish_farm/.test(t.reservoir_type || '')) && !R.findSpecial(t.name, null, 'lake')) continue;
     const key = kind + ':' + t.name.toLowerCase();
     let w = waters.get(key);
     if (!w) { w = { key, name: t.name, alt: [t.alt_name, t.official_name].filter(Boolean), kind, parts: [], ids: new Set(), area: kind === 'lake' }; waters.set(key, w); }
@@ -3121,6 +3129,7 @@ $('find').onsubmit = async e => {
     const bb = j[0].boundingbox.map(Number);
     map.fitBounds([[bb[0], bb[2]], [bb[1], bb[3]]], { maxZoom: 13 });
     if (map.getZoom() < STREAM_ZOOM && /creek|river|fork/i.test(q)) map.setZoom(STREAM_ZOOM);
+    toast('Showing ' + (j[0].name || q), 2500);   // clears the "Searching…" message
   } catch (_) { toast('Search failed. Check your connection.'); }
 };
 
