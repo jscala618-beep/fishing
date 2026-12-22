@@ -2333,6 +2333,16 @@ function inLakeAt(q) {
   for (const l of waters.values()) if (l.area && l.bb && q[0] >= l.bb[0] && q[0] <= l.bb[2] && q[1] >= l.bb[1] && q[1] <= l.bb[3] && l.parts.some(r => r.length > 2 && inPoly(q, r))) return true;
   return false;
 }
+// A creek line drawn across a lake (the government map runs creeks through reservoirs to the dam) is hidden,
+// so tapping the water always gives the lake's rules. That covers the "artificial path" center-lines and any
+// other creek piece that lies at least 80% inside a lake.
+function throughLake(w, i, p) {
+  if (w.kind !== 'stream' || !p || p.length < 2) return false;
+  if (w.ap && w.ap.has(i)) return inLakeAt(p[p.length >> 1]);
+  const n = Math.min(9, p.length); let inside = 0;
+  for (let k = 0; k < n; k++) if (inLakeAt(p[Math.round(k * (p.length - 1) / (n - 1))])) inside++;
+  return inside >= 0.8 * n;
+}
 function partKeys(w) {
   if (w.kind !== 'stream' || !w.center || stateAt(w.center[0], w.center[1])) return null;
   if (!w.pk || w.pk.length !== w.parts.length) w.pk = w.parts.map(anadOfPart);
@@ -2586,7 +2596,7 @@ function runsOf(w) {
   const cand = w.kind === 'stream' && TRIB && w.bb ? TRIB.map((t, i) => i).filter(i => { const b = TRIB[i].bb; return !(w.bb[2] < b[0] || w.bb[0] > b[2] || w.bb[3] < b[1] || w.bb[1] > b[3]); }) : [];
   const sig = w.parts.length + '|' + (pk ? pk.join() : '') + '|t' + (cand.length ? tribVer : 0);
   if (w.runs && w.runSig === sig) { // lakes may have loaded since: re-check which river lines run through a lake
-    if (w.ap) { const memo = {}; for (const r of w.runs) r.hide = r.part in memo ? memo[r.part] : (memo[r.part] = w.ap.has(r.part) && inLakeAt(w.parts[r.part][w.parts[r.part].length >> 1])); }
+    { const memo = {}; for (const r of w.runs) r.hide = r.part in memo ? memo[r.part] : (memo[r.part] = throughLake(w, r.part, w.parts[r.part])); }
     return w.runs;
   }
   let st = null;
@@ -2594,7 +2604,7 @@ function runsOf(w) {
   if (stKey !== null) { parts = Stretch.densify(w.name, w.parts); st = Stretch.classify(w.name, parts, { outside: q => stateAt(q[0], q[1]) }); }
   const runs = [];
   parts.forEach((p, i) => {
-    const hide = !!(w.ap && w.ap.has(i) && inLakeAt(p[p.length >> 1]));
+    const hide = throughLake(w, i, p);
     const a = pk ? pk[i] : '';
     if (!st) { runs.push({ pts: p, k: (pk ? '|' + a : ''), hide, part: i }); return; }
     const ks = st.keys[i];
