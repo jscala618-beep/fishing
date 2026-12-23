@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-23T19:10:48Z",
+ "checked": "2026-12-23T20:56:42Z",
  "sources": [
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/North-Coast",
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/Central-Coast",
@@ -341,16 +341,6 @@
   ],
   "Russian River": [
    {
-    "date": "2026-12-17",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
-    "date": "2026-12-18",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
     "date": "2026-12-19",
     "status": "closed",
     "posted": "12/18/2026 11:00 AM"
@@ -374,20 +364,20 @@
     "date": "2026-12-23",
     "status": "closed",
     "posted": "12/21/2026 12:15 PM"
+   },
+   {
+    "date": "2026-12-24",
+    "status": "closed",
+    "posted": "12/23/2026 11:45 AM"
+   },
+   {
+    "date": "2026-12-25",
+    "status": "open",
+    "posted": "12/23/2026 11:45 AM"
    }
   ],
   "Napa River": [
    {
-    "date": "2026-12-17",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
-    "date": "2026-12-18",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
     "date": "2026-12-19",
     "status": "closed",
     "posted": "12/18/2026 11:00 AM"
@@ -411,20 +401,20 @@
     "date": "2026-12-23",
     "status": "closed",
     "posted": "12/21/2026 12:15 PM"
+   },
+   {
+    "date": "2026-12-24",
+    "status": "closed",
+    "posted": "12/23/2026 11:45 AM"
+   },
+   {
+    "date": "2026-12-25",
+    "status": "open",
+    "posted": "12/23/2026 11:45 AM"
    }
   ],
   "Gualala River": [
    {
-    "date": "2026-12-17",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
-    "date": "2026-12-18",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
     "date": "2026-12-19",
     "status": "closed",
     "posted": "12/18/2026 11:00 AM"
@@ -448,20 +438,20 @@
     "date": "2026-12-23",
     "status": "closed",
     "posted": "12/21/2026 12:15 PM"
+   },
+   {
+    "date": "2026-12-24",
+    "status": "closed",
+    "posted": "12/23/2026 11:45 AM"
+   },
+   {
+    "date": "2026-12-25",
+    "status": "open",
+    "posted": "12/23/2026 11:45 AM"
    }
   ],
   "Russian Gulch": [
    {
-    "date": "2026-12-17",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
-    "date": "2026-12-18",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
     "date": "2026-12-19",
     "status": "closed",
     "posted": "12/18/2026 11:00 AM"
@@ -485,20 +475,20 @@
     "date": "2026-12-23",
     "status": "closed",
     "posted": "12/21/2026 12:15 PM"
+   },
+   {
+    "date": "2026-12-24",
+    "status": "closed",
+    "posted": "12/23/2026 11:45 AM"
+   },
+   {
+    "date": "2026-12-25",
+    "status": "open",
+    "posted": "12/23/2026 11:45 AM"
    }
   ],
   "Salmon Creek": [
    {
-    "date": "2026-12-17",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
-    "date": "2026-12-18",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
     "date": "2026-12-19",
     "status": "closed",
     "posted": "12/18/2026 11:00 AM"
@@ -522,20 +512,20 @@
     "date": "2026-12-23",
     "status": "closed",
     "posted": "12/21/2026 12:15 PM"
+   },
+   {
+    "date": "2026-12-24",
+    "status": "closed",
+    "posted": "12/23/2026 11:45 AM"
+   },
+   {
+    "date": "2026-12-25",
+    "status": "open",
+    "posted": "12/23/2026 11:45 AM"
    }
   ],
   "Walker Creek": [
    {
-    "date": "2026-12-17",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
-    "date": "2026-12-18",
-    "status": "closed",
-    "posted": "12/16/2026 10:15 AM"
-   },
-   {
     "date": "2026-12-19",
     "status": "closed",
     "posted": "12/18/2026 11:00 AM"
@@ -559,6 +549,16 @@
     "date": "2026-12-23",
     "status": "closed",
     "posted": "12/21/2026 12:15 PM"
+   },
+   {
+    "date": "2026-12-24",
+    "status": "closed",
+    "posted": "12/23/2026 11:45 AM"
+   },
+   {
+    "date": "2026-12-25",
+    "status": "open",
+    "posted": "12/23/2026 11:45 AM"
    }
   ],
   "San Lorenzo River / Santa Cruz Co. Streams": [
