@@ -1007,10 +1007,15 @@ function assess(name, kind, county, d, opts) {
   if (e && e.kind === 'trib') { // the lake itself is general; its tributaries have special rules
     res.trib = { rule: evalRule(e.rule, 'stream', d), text: e.note };
   }
-  if (!e && kind === 'stream' && opts.area) { // inside a CDFW-mapped "and tributaries" area, with no listing of its own
+  // §7.50(b)(73) covers only NON-anadromous Klamath tributaries above Lakeview Road bridge. Since the 2023-24 dam removal,
+  // salmon and steelhead reach most of them, and anadromous Klamath waters not listed by name are closed (§7.40(b)(50)(E)),
+  // so the district rule decides unless the steelhead map says fish cannot get there.
+  const klamathAnad = opts.anad === 'kdam' || (typeof opts.anad === 'string' && /^110[56]$/.test(opts.anad)) || opts.anad === 'u' || opts.anad === undefined;
+  if (!e && kind === 'stream' && opts.area && !(/^7\.50\(b\)\(73\)/.test(opts.area.code) && klamathAnad)) { // inside a CDFW-mapped "and tributaries" area, with no listing of its own
     const A = opts.area, r = evalRule(A.rule, 'stream', d);
     Object.assign(res, { special: { names: [A.of], counties: [], kind: 'area', note: '' }, area: A, sure: true, status: r.status, headline: r.summary, lines: r.lines, all: r.all, plain: r.plain });
     res.notes.push('This water is not listed by name, but it lies in the area CDFW maps for ' + A.of + ' and its tributaries (§' + A.code + '), so that rule applies here.');
+    if (res.status === 'open' && isCR(res)) res.status = 'cr';
     return res;
   }
   if (!e && kind === 'stream' && opts.tribOf) { // a creek that flows into a lake whose tributaries have special rules
@@ -1019,6 +1024,7 @@ function assess(name, kind, county, d, opts) {
       const r = evalRule(t.entry.rule, 'stream', d);
       Object.assign(res, { special: t.entry, status: r.status, headline: r.summary, lines: r.lines, all: r.all, plain: r.plain });
       res.notes.push('This creek flows into ' + opts.tribOf + ', whose tributaries have special rules (§7.50). Upstream branches of this creek count as tributaries too.');
+      if (res.status === 'open' && isCR(res)) res.status = 'cr';
       return res;
     }
   }
@@ -2436,8 +2442,17 @@ function inLakeAt(q) {
 // A creek line drawn across a lake (the government map runs creeks through reservoirs to the dam) is hidden,
 // so tapping the water always gives the lake's rules. That covers the "artificial path" center-lines and any
 // other creek piece that lies at least 80% inside a lake.
+// A creek is drawn from two USGS maps: a rough one (zoomed out) and a detailed one (zoomed in). Where the detailed
+// one has loaded, the rough line is hidden, so the creek shows as one line, not two side by side.
+const bigLoadedAt = q => tilesDone.has('b' + Math.floor(q[1] / 0.1) + ',' + Math.floor(q[0] / 0.1));
+function coveredByDetail(w, i, p) {
+  if (!w.hasBig || !w.lo || !w.lo.has(i)) return false;
+  let n = 0; for (let k = 0; k < 5; k++) if (bigLoadedAt(p[Math.round(k * (p.length - 1) / 4)])) n++;
+  return n >= 3;
+}
 function throughLake(w, i, p) {
   if (w.kind !== 'stream' || !p || p.length < 2) return false;
+  if (coveredByDetail(w, i, p)) return true;
   if (w.ap && w.ap.has(i)) return inLakeAt(p[p.length >> 1]);
   const n = Math.min(9, p.length); let inside = 0;
   for (let k = 0; k < n; k++) if (inLakeAt(p[Math.round(k * (p.length - 1) / (n - 1))])) inside++;
@@ -2522,8 +2537,9 @@ function ingestNHD(feats, kind, big) {
     if (g.type === 'Polygon') w.parts.push(flip(g.coordinates[0]));
     else if (g.type === 'MultiPolygon') for (const poly of g.coordinates) w.parts.push(flip(poly[0]));
     const ft = pick(p, 'ftype'), ap = ft == 558 || ft === 'ArtificialPath' || pick(p, 'fcode') == 55800;
-    if (g.type === 'LineString') { if (ap) (w.ap = w.ap || new Set()).add(w.parts.length); w.parts.push(flip(g.coordinates)); }
-    else if (g.type === 'MultiLineString') for (const l of g.coordinates) { if (ap) (w.ap = w.ap || new Set()).add(w.parts.length); w.parts.push(flip(l)); }
+    const lvl = () => { if (kind === 'stream') { if (big) w.hasBig = true; else (w.lo = w.lo || new Set()).add(w.parts.length); } };
+    if (g.type === 'LineString') { if (ap) (w.ap = w.ap || new Set()).add(w.parts.length); lvl(); w.parts.push(flip(g.coordinates)); }
+    else if (g.type === 'MultiLineString') for (const l of g.coordinates) { if (ap) (w.ap = w.ap || new Set()).add(w.parts.length); lvl(); w.parts.push(flip(l)); }
     w.dirty = true;
   }
   for (const w of waters.values()) if (w.dirty) { w.center = centerOf(w); w.bb = bboxOf(w); }
