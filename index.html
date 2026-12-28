@@ -2289,6 +2289,21 @@ function countyOnline(lat, lon) {
 
 // ---------- waters from OpenStreetMap ----------
 const waters = new Map(); // key -> {name, kind, parts:[latlngs], center, layer, res}
+// The rough and the detailed USGS maps (and the OpenStreetMap backup) can label the same creek differently (a missing or
+// differently written GNIS number), which would draw it twice and judge each copy on its own. A creek with the same name
+// within about a mile of one already loaded is treated as the same creek.
+const byName = new Map(), aliases = new Map(); // kind:name -> [water]; other labels of a loaded water -> water
+function sameNearby(kind, name, pts) {
+  const list = byName.get(kind + ':' + name.toLowerCase()); if (!list || !pts.length) return null;
+  const pad = 0.015;
+  for (const w of list) {
+    const b = w.bb; if (!b) continue;
+    for (let k = 0; k < pts.length; k += Math.max(1, pts.length >> 3)) { const q = pts[k];
+      if (q[0] >= b[0] - pad && q[0] <= b[2] + pad && q[1] >= b[1] - pad && q[1] <= b[3] + pad) return w; }
+  }
+  return null;
+}
+function addWater(w) { waters.set(w.key, w); const nk = w.kind + ':' + w.name.toLowerCase(); (byName.get(nk) || byName.set(nk, []).get(nk)).push(w); }
 let viewCounty = null, hereKey = null;
 let ring = null, ringAt = null, ringCircle = null, counties = [];
 
@@ -2422,6 +2437,8 @@ function anadAt(p) {
   // Klamath tributaries between the former Iron Gate Dam (Lakeview Road bridge) and the Oregon line: salmon and steelhead
   // have reached them since the 2023-24 dam removal, but CDFW's 2012 steelhead range map still leaves them out
   if (p[0] > 41.84 && p[0] < 42.0 && p[1] > -122.45 && p[1] < -122.10) return 'kdam';
+  // Bogus Creek basin: CDFW treats all of Bogus Creek and its tributaries (Little Bogus Creek) as salmon water
+  if (p[0] > 41.86 && p[0] < 41.96 && p[1] > -122.57 && p[1] <= -122.45) return '1105';
   if (p[0] > 41.9 && p[0] < 42.01 && p[1] > -122.62 && p[1] <= -122.45) return '1105'; // just below the former Iron Gate Dam
   const x = Math.floor(p[1] / RT), y = Math.floor(p[0] / RT), t = rangeTiles.get(x + ',' + y);
   if (!t) { rangeTile(x, y).then(drawDirty); return 'u'; }
@@ -2524,9 +2541,15 @@ function ingestNHD(feats, kind, big) {
     if (!name || !g) continue;
     if (kind === 'lake' && GONE.test(name.trim())) continue; // removed with the Klamath dams
     if (kind === 'lake' && NOFISH.has(+pick(p, 'fcode')) && !R.findSpecial(name, null, 'lake')) continue; // tanks, treatment ponds etc.
-    const key = kind + ':' + name.toLowerCase() + ':' + (pick(p, 'gnis_id') || '');
-    let w = waters.get(key);
-    if (!w) { w = { key, name, alt: [], kind, parts: [], ids: new Set(), area: kind === 'lake', big }; waters.set(key, w); }
+    const gid = String(pick(p, 'gnis_id') || '').replace(/^0+/, '');
+    const key = kind + ':' + name.toLowerCase() + ':' + gid;
+    let w = waters.get(key) || aliases.get(key);
+    if (!w) {
+      const c = g.type === 'LineString' ? g.coordinates : g.type === 'MultiLineString' ? g.coordinates.flat() : g.type === 'Polygon' ? g.coordinates[0] : g.type === 'MultiPolygon' ? g.coordinates.map(x => x[0]).flat() : [];
+      w = sameNearby(kind, name, c.map(q => [q[1], q[0]]));
+      if (w) aliases.set(key, w); // remember this label for the same creek
+    }
+    if (!w) { w = { key, name, alt: [], kind, parts: [], ids: new Set(), area: kind === 'lake', big }; addWater(w); }
     if (kind === 'lake') { // lakes: the detailed outline replaces the rough one
       if (big && !w.big) { w.parts = []; w.ids = new Set(); w.big = true; }
       else if (!big && w.big) continue;
@@ -2540,7 +2563,7 @@ function ingestNHD(feats, kind, big) {
     const lvl = () => { if (kind === 'stream') { if (big) w.hasBig = true; else (w.lo = w.lo || new Set()).add(w.parts.length); } };
     if (g.type === 'LineString') { if (ap) (w.ap = w.ap || new Set()).add(w.parts.length); lvl(); w.parts.push(flip(g.coordinates)); }
     else if (g.type === 'MultiLineString') for (const l of g.coordinates) { if (ap) (w.ap = w.ap || new Set()).add(w.parts.length); lvl(); w.parts.push(flip(l)); }
-    w.dirty = true;
+    w.dirty = true; w.bb = bboxOf(w);
   }
   for (const w of waters.values()) if (w.dirty) { w.center = centerOf(w); w.bb = bboxOf(w); }
 }
@@ -2564,9 +2587,11 @@ function ingest(json) {
     if (kind === 'lake' && (t.covered === 'yes' || /^(wastewater|sewage|evaporation|tailings)$/.test(t.water || '') ||
         /sewage|treatment|evaporat|tailings|aquaculture|fish_farm/.test(t.reservoir_type || '')) && !R.findSpecial(t.name, null, 'lake')) continue;
     const key = kind + ':' + t.name.toLowerCase();
-    let w = waters.get(key);
-    if (!w) { w = { key, name: t.name, alt: [t.alt_name, t.official_name].filter(Boolean), kind, parts: [], ids: new Set(), area: kind === 'lake' }; waters.set(key, w); }
+    let w = waters.get(key) || aliases.get(key);
+    if (!w) { const c = el.geometry ? el.geometry.map(q => [q.lat, q.lon]) : el.members ? el.members.flatMap(m => (m.geometry || []).map(q => [q.lat, q.lon])) : []; w = sameNearby(kind, t.name, c); }
+    if (!w) { w = { key, name: t.name, alt: [t.alt_name, t.official_name].filter(Boolean), kind, parts: [], ids: new Set(), area: kind === 'lake' }; addWater(w); }
     if (w.ids.has(el.type + el.id)) continue; w.ids.add(el.type + el.id);
+    if (kind === 'stream') w.hasBig = true; // OpenStreetMap lines are detailed
     if (el.type === 'way' && el.geometry) w.parts.push(el.geometry.map(p => [p.lat, p.lon]));
     if (el.type === 'relation' && el.members) for (const m of el.members) if (m.geometry && m.role !== 'inner') w.parts.push(m.geometry.map(p => [p.lat, p.lon]));
     w.dirty = true;
