@@ -2700,7 +2700,7 @@ function draw(w) {
   const shown = runs.filter(r => !r.hide).map(r => w.gres[r.k]).filter(r => r.status !== 'outside');
   const all = shown.length ? shown : Object.values(w.gres), st = R.combine(all.map(r => r.status));
   w.res = all.every(r => r.status === st) ? all[0] : Object.assign({}, all[0], { status: st, mixed: true, stretch: null });
-  const here = hereKey === w.key, out = ringAt && w.center && meters(ringAt, w.center) > RADIUS_M, dim = false;
+  const here = hereKey === w.key, out = false, dim = false; // every water keeps its true color, inside or outside your circle (searched places too)
   const g = L.featureGroup();
   const order = runs.some(r => r.zone) ? runs.filter(r => !r.zone).concat(runs.filter(r => r.zone)) : runs;
   order.forEach(run => {
@@ -2855,7 +2855,7 @@ async function loadRing(at) {
     await Promise.all(tiles.map(([k, bb]) => loadTile(k, bb, false, 1).catch(() => { bad++; }).finally(() => {
       done++; if (done < tiles.length) toast(`Coloring lakes and rivers within ${RADIUS_MI} miles… ${Math.round(done / tiles.length * 100)}%`, 0);
     })));
-    for (const w of waters.values()) draw(w); // also greys out anything beyond the circle
+    for (const w of waters.values()) draw(w);
     lastNear = null; checkNear(); fixCounties();
     const t = ringCount();
     if (bad < tiles.length) toast(`Within ${RADIUS_MI} miles: ${t.o} open${t.r ? ' · ' + t.r + ' open (release trout)' : ''} · ${t.c} closed${t.v ? ' · ' + t.v + ' open in parts' : ''}.${bad ? ' A few areas did not load; move the map to retry.' : ' Zoom in to see creeks.'}`, 7000);
@@ -3133,15 +3133,17 @@ $('radius').onchange = e => {
 };
 $('find').onsubmit = async e => {
   e.preventDefault(); const q = $('q').value.trim(); if (!q) return;
+  $('q').blur(); // close the keyboard so the messages at the bottom can be seen
+  if ($('panel').classList.contains('open')) $('close').onclick();
   toast('Searching…', 0);
   try {
-    const r = await fetch(`${NOMINATIM}/search?format=jsonv2&limit=1&countrycodes=us&viewbox=-124.5,42.1,-114.1,32.5&bounded=1&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'en' } });
+    const r = await fetch(`${NOMINATIM}/search?format=jsonv2&limit=1&countrycodes=us&viewbox=-124.5,42.1,-114.1,32.5&bounded=1&q=${encodeURIComponent(q)}`, { headers: { 'Accept-Language': 'en' }, signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
     const j = await r.json();
     if (!j.length) { toast('No place found in California for "' + q + '"'); return; }
     const bb = j[0].boundingbox.map(Number);
     map.fitBounds([[bb[0], bb[2]], [bb[1], bb[3]]], { maxZoom: 13 });
     if (map.getZoom() < STREAM_ZOOM && /creek|river|fork/i.test(q)) map.setZoom(STREAM_ZOOM);
-    toast('Showing ' + (j[0].name || q), 2500);   // clears the "Searching…" message
+    toast('Showing ' + (j[0].name || q) + '. Tap any water for its rules.', 5000);   // clears the "Searching…" message
   } catch (_) { toast('Search failed. Check your connection.'); }
 };
 
