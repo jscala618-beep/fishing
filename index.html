@@ -38,6 +38,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 #near b{font:700 24px/1.1 "Barlow Condensed",sans-serif}
 #near .say{font-weight:600;font-size:18px}
 #near small{font-size:13px;opacity:.9}
+#near{padding-right:56px}
+#near .nx{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;font:700 20px/1 Barlow,sans-serif;background:rgba(255,255,255,.18);color:#fff}
 .here.open{background:var(--open)}.here.closed{background:var(--closed)}.here.varies,.here.check{background:var(--varies);color:#1a1300}.here.away{background:#10232c}
 .youhere{color:#1e6fff;font-weight:600}
 .answer{font:700 24px/1.15 "Barlow Condensed",sans-serif;color:#fff;border-radius:10px;padding:12px 14px;margin:12px 0}
@@ -309,6 +311,43 @@ function periodLimitText(p) {
 }
 
 // ---------- statewide general rules ----------
+// Counties split between districts (CCR §6.31-6.36). Lines are traced along the roads the law names, to within about a mile.
+// x = longitude of a north-south line at a given latitude; lines are [[lat, lon], ...] from south to north
+function lonOn(line, lat) {
+  if (lat <= line[0][0]) return line[0][1];
+  for (let i = 1; i < line.length; i++) if (lat <= line[i][0]) { const [a, b] = [line[i - 1], line[i]]; return a[1] + (b[1] - a[1]) * (lat - a[0]) / (b[0] - a[0]); }
+  return line[line.length - 1][1];
+}
+function latOn(line, lon) { // y = latitude of a west-east line at a given longitude; line from west to east
+  if (lon <= line[0][1]) return line[0][0];
+  for (let i = 1; i < line.length; i++) if (lon <= line[i][1]) { const [a, b] = [line[i - 1], line[i]]; return a[0] + (b[0] - a[0]) * (lon - a[1]) / (b[1] - a[1]); }
+  return line[line.length - 1][0];
+}
+const HWY49 = [[37.33, -119.65], [37.485, -119.966], [37.57, -120.12], [37.71, -120.198], [37.81, -120.30], [37.953, -120.42], [38.0, -120.46], [38.068, -120.539], [38.196, -120.681], [38.30, -120.70], [38.349, -120.774], [38.393, -120.802], [38.482, -120.845], [38.60, -120.83], [38.73, -120.80], [38.80, -120.89], [38.887, -121.015], [38.897, -121.077], [39.05, -121.07], [39.219, -121.061], [39.262, -121.016], [39.37, -121.105], [39.452, -121.049], [39.56, -120.827]];
+const I680_AL = [[37.45, -121.92], [37.53, -121.92], [37.59, -121.875], [37.65, -121.90], [37.70, -121.925], [37.77, -121.97], [37.82, -121.99], [37.90, -122.06], [37.98, -122.08], [38.04, -122.12]];
+const I580_AL = [[37.703, -121.925], [37.70, -121.80], [37.705, -121.70], [37.735, -121.62], [37.75, -121.55], [37.78, -121.47]];
+const I80_CC = [[37.89, -122.305], [37.93, -122.32], [37.97, -122.32], [38.00, -122.29], [38.015, -122.265], [38.06, -122.23]];
+const HWY4_CC = [[38.01, -122.265], [38.00, -122.13], [37.99, -122.03], [38.01, -121.90], [38.00, -121.80], [37.94, -121.70], [37.93, -121.58]];
+// south-east Siskiyou County (Sierra District): south of the Mt. Eddy - Black Butte Summit line, east of I-5 to Weed, east of US 97 to Oregon
+const SIS_SIERRA = [[41.18, -122.52], [41.3196, -122.4786], [41.375, -122.35], [41.423, -122.383], [41.52, -122.29], [41.59, -122.22], [41.651, -122.17], [41.78, -122.03], [41.83, -122.00], [41.967, -121.918], [42.0, -121.92], [42.0, -121.4], [41.18, -121.4]];
+function inRing(lat, lon, ring) {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ay, ax] = ring[i], [by, bx] = ring[j];
+    if ((ay > lat) !== (by > lat) && lon < (bx - ax) * (lat - ay) / (by - ay) + ax) c = !c;
+  }
+  return c;
+}
+function districtAt(county, at, d) {
+  const base = DISTRICT[county] || null;
+  if (!at) return base;
+  const [lat, lon] = at;
+  if (county === 'Siskiyou') return inRing(lat, lon, SIS_SIERRA) ? 'Sierra' : 'North Coast';
+  if (['Mariposa', 'Tuolumne', 'Calaveras', 'Amador', 'El Dorado', 'Placer', 'Nevada'].includes(county)) return lon < lonOn(HWY49, lat) ? 'Valley' : 'Sierra';
+  if (county === 'Alameda') { const w680 = lon < lonOn(I680_AL, lat); return w680 || lat < latOn(I580_AL, lon) ? 'South Central' : 'Valley'; }
+  if (county === 'Contra Costa') { const w80 = lon < lonOn(I80_CC, lat), w680 = lon < lonOn(I680_AL, lat), s4 = lat < latOn(HWY4_CC, lon); return w80 || (s4 && w680) ? 'South Central' : 'Valley'; }
+  return base;
+}
 const DISTRICT = {
   'Del Norte': 'North Coast', 'Humboldt': 'North Coast', 'Trinity': 'North Coast',
   'Marin': 'North Central', 'Napa': 'North Central', 'Sonoma': 'North Central', 'Lake': 'North Central', 'Mendocino': 'North Central',
@@ -316,6 +355,7 @@ const DISTRICT = {
   'Los Angeles': 'Southern', 'Orange': 'Southern', 'Riverside': 'Southern', 'San Bernardino': 'Southern', 'San Diego': 'Southern', 'Santa Barbara': 'Southern', 'Ventura': 'Southern',
   'Modoc': 'Sierra', 'Lassen': 'Sierra', 'Shasta': 'Sierra', 'Tehama': 'Sierra', 'Siskiyou': 'North Coast', 'Sierra': 'Sierra', 'Plumas': 'Sierra', 'Alpine': 'Sierra', 'Inyo': 'Sierra', 'Mono': 'Sierra',
   'Butte': 'Valley', 'Colusa': 'Valley', 'Glenn': 'Valley', 'Kern': 'Valley', 'Kings': 'Valley', 'Merced': 'Valley', 'Sacramento': 'Valley', 'San Joaquin': 'Valley', 'Solano': 'Valley', 'Stanislaus': 'Valley', 'Sutter': 'Valley', 'Yolo': 'Valley', 'Yuba': 'Valley',
+  'Fresno': 'Valley', 'Madera': 'Valley', 'Tulare': 'Valley',
   'Imperial': 'Colorado River'
 };
 // Districts whose coastal streams are mostly steelhead/salmon water with separate, often closed, rules
@@ -327,18 +367,26 @@ const DISTRICT = {
 //   'u' / undefined = range map not available: the stricter (steelhead water) rule is applied to be safe
 function districtStream(district, county, anad) {
   if (district === 'North Central') return { closed: true, text: 'In the North Central District (Marin, Napa, Sonoma, Lake and Mendocino counties), every stream not listed by name in the special regulations is closed to all fishing all year (CCR §7.00(c)), including tidewaters.' };
-  if (district === 'Valley') return { info: true, text: 'Valley District (§7.00(d)): steelhead and salmon streams not listed by name are open all year for 2 hatchery trout or steelhead (no salmon). The general trout rules shown here are the stricter ones, so following them keeps you legal.' };
-  const need = district === 'North Coast' || district === 'South Central' || district === 'Southern' || (district === 'Sierra' && (county === 'Shasta' || county === 'Tehama'));
+
+  const need = district === 'North Coast' || district === 'Valley' || district === 'South Central' || district === 'Southern' || (district === 'Sierra' && (county === 'Shasta' || county === 'Tehama'));
   if (!need) return null;
+  if (district === 'Valley' && anad === false) return { info: true, text: 'Steelhead and salmon do not reach this stretch (above dams or barriers, per CDFW\'s steelhead range map), so the general trout rules apply.' };
+  if (district === 'Valley') {
+    const known = anad && anad !== 'u';
+    const vtext = 'Valley District (§7.00(d)(1)): steelhead and salmon streams not listed by name are open all year. Keep up to 2 hatchery trout or hatchery steelhead a day (adipose fin clipped), 4 in possession; release every wild trout or steelhead and every salmon.';
+    if (known) return { rule: 'AY;H;2;poss4', text: 'Steelhead can reach this stretch (CDFW steelhead range map). ' + vtext };
+    return { valleyU: true, rule: 'AY;H;2;poss4', text: 'The steelhead range map could not be loaded, so the stricter rule for today is shown. ' + vtext + ' If steelhead do not reach this stretch, the general trout rules apply instead.' };
+  }
   if (anad === false) return { info: true, text: 'Steelhead and salmon do not reach this stretch (above dams or barriers, per CDFW\'s steelhead range map), so the general trout rules apply.' };
   const known = anad && anad !== 'u';
   const how = known ? 'Steelhead can reach this stretch (CDFW steelhead range map), so the steelhead-water rule applies.' : 'The steelhead range map could not be loaded, so the stricter steelhead-water rule is shown to keep you legal.';
+  if (district === 'North Coast' && anad === 'kdam') return { closed: true, text: 'Since the Klamath dams were removed in 2023-24, salmon and steelhead swim up the creeks between the former Iron Gate Dam and the Oregon line. Every anadromous water of the Klamath River Basin that is not listed by name is closed to all fishing all year (§7.40(b)(50)(E); §7.00(a)). Parts of a creek above a natural barrier that fish cannot pass follow the non-anadromous Klamath tributary rule instead (§7.50(b)(73): Sat. before Memorial Day to Sept 30, 5 trout; Oct 1 to the Fri. before Memorial Day, lures with barbless hooks, 0 trout). This app cannot tell where such a barrier is on this creek, so it shows the stricter rule to keep you legal.' };
   if (district === 'North Coast') {
     const hu = known && /^\d{4}$/.test(anad) ? +anad : null;
     const klamath = hu ? (hu === 1105 || hu === 1106) : (county === 'Siskiyou' || county === 'Trinity');
     const north = hu ? (hu <= 1110) : false;
     if (klamath) return { closed: true, text: how + ' Unlisted steelhead and salmon streams of the Klamath and Trinity river systems are closed to all fishing all year (§7.00(a)).' };
-    if (north) return { rule: '4MS-10-31;AL;BH;H;2', text: how + ' Unlisted steelhead streams that drain to or north of Humboldt Bay are open only from the 4th Saturday in May to Oct 31: lures or flies with barbless hooks, 2 hatchery trout or steelhead a day, no salmon (§7.00(a)).' };
+    if (north) return { rule: '4MS-10-31;AL;BH;H;2;poss4', text: how + ' Unlisted steelhead streams that drain to or north of Humboldt Bay are open only from the 4th Saturday in May to Oct 31: lures or flies with barbless hooks, 2 hatchery trout or steelhead a day, no salmon (§7.00(a)).' };
     return { closed: true, text: how + ' Unlisted steelhead streams that reach the ocean south of Humboldt Bay are closed to all fishing all year (§7.00(a)).' };
   }
   if (district === 'South Central') return { closed: true, text: how + ' Unlisted steelhead streams in the South Central District are closed all year (§7.00(e)). Only the stretch downstream of a Highway 1 bridge can open, Dec 1 to Mar 7 on Sat, Sun, Wed and holidays; this app shows the stream as closed because it cannot tell where that bridge is.' };
@@ -349,6 +397,7 @@ function districtStream(district, county, anad) {
 // apply a district decision to a result object {status, summary/headline, plain, lines}
 function applyDistrict(r, ds, kind, d) {
   if (!ds || ds.info) return r;
+  if (ds.valleyU && !inSeason(d, 'LA', 'N15')) return r; // winter: the general catch-and-release rule is the stricter one
   if (ds.closed) return Object.assign(r, { status: 'closed', summary: 'Closed to all fishing all year', lines: [], plain: { keep: 'Nothing. No fishing of any kind is allowed here.', how: '', when: 'Closed all year.' } });
   const e = evalRule(ds.rule, kind, d);
   return Object.assign(r, { status: e.status, summary: e.summary, lines: e.lines, plain: e.plain, all: e.all });
@@ -949,7 +998,7 @@ function findSpecial(name, county, kind, at) {
 // kind: 'lake' | 'stream'; county may be null; d = 'YYYY-MM-DD'
 function assess(name, kind, county, d, opts) {
   opts = opts || {}; use(d);
-  let district = county ? (DISTRICT[county] || null) : null;
+  let district = county ? districtAt(county, opts.at, d) : null;
   // §6.35 from Jan 1, 2027: Yuba County east of New Bullards Bar Dam (39.3921, -121.1411) is in the Sierra District
   if (county === 'Yuba' && d && d >= NEXT_FROM && opts.at && opts.at[1] > -121.1411) district = 'Sierra';
   const sp = findSpecial(name, county, kind, opts.at);
@@ -1031,14 +1080,60 @@ function assess(name, kind, county, d, opts) {
   return res;
 }
 
+// catfish limits (CCR §5.15(b)): no limit statewide, except these waters
+const CAT5 = { 'Alameda': /^(alameda creek quarry|lake chabot|chabot|cull canyon|del valle|don castro|jordan|shadow cliffs|temescal)/,
+  'Contra Costa': /^(contra loma|lafayette|san pablo)/,
+  'Los Angeles': /^(alondra|belvedere|cerritos|earvin|magic johnson|john anson ford|kenneth hahn|la mirada)/,
+  'San Bernardino': /^(cucamonga|guasti|glen helen|gregory|mojave narrows|prado|yucaipa)/ };
+function catfishLimit(county, name) {
+  const n = (name || '').toLowerCase().replace(/^lake /, '').replace(/ (lake|lakes|reservoir|pond|ponds)$/, '');
+  if (county === 'San Diego') return /^(barrett|upper otay)/.test(n) ? 'None (0): release all' : '5 a day';
+  if (county === 'Santa Clara') return '5 a day';
+  if (CAT5[county] && CAT5[county].test(n)) return '5 a day';
+  if (county === 'San Joaquin' && /^oak grove/.test(n)) return '10 a day';
+  if (['Los Angeles', 'Orange', 'Riverside', 'San Bernardino', 'Santa Barbara', 'Ventura', 'Imperial', 'Inyo', 'Mono'].includes(county)) return '10 a day';
+  return 'No limit';
+}
 // statewide rules for other fish, plain language
-function otherSpecies(kind, county, d, name) {
+// Colorado River District parts of Riverside and San Bernardino counties (§6.37), roughly: the Coachella Valley and
+// Salton Sea basin, and the land along the Colorado River
+function coloradoAt(county, at) {
+  if (county === 'Imperial') return true;
+  if (!at) return false;
+  const [lat, lon] = at;
+  if (county === 'Riverside') return (lon > -116.32 && lat < 33.75) || lon > -115.6;
+  if (county === 'San Bernardino') return lon > -115.0;
+  return false;
+}
+const SOUTHERN = ['Los Angeles', 'Orange', 'Riverside', 'San Bernardino', 'San Diego', 'Santa Barbara', 'Ventura'];
+function bassRow(kind, county, d, n, colo, noSize) {
+  const L = 'Black bass (largemouth, smallmouth, spotted)';
+  if (/^(barrett|upper otay)/.test(n)) return [L, 'None (0): release all', 'Catch and release only'];
+  if (colo) return [L, '6 a day', '13" minimum'];
+  if (/^hodges/.test(n)) return [L, '5 a day', '15" minimum'];
+  if (/^casitas/.test(n)) return [L, '5 a day', '12" minimum; only 1 over 22"'];
+  if (/^castaic/.test(n)) return [L, '5 a day', '12" minimum'];
+  if (/^cuyamaca/.test(n)) return [L, '5 a day (largemouth)', 'No size limit; release all smallmouth'];
+  if (/^(letts|lett's|plaskett|shaver)/.test(n) || county === 'Plumas') return [L, '5 a day', 'No size limit'];
+  const closedWinter = !d || !inSeason(d, 'LA', 'N15');
+  if (county === 'Mono' && kind === 'stream' && !/^fish slough/.test(n)) return [L, closedWinter ? 'Closed now (opens last Sat. in April)' : '5 a day', 'No size limit; streams closed Nov 16 to the Fri. before the last Sat. in April'];
+  if (county === 'Inyo') return kind === 'stream'
+    ? [L, '5 a day', '12" minimum. Streams west of Hwy 395 and Hwy 6 close Nov 16 to the Fri. before the last Sat. in April; streams east of them are open all year']
+    : [L, '5 a day', '12" minimum'];
+  return [L, '5 a day', kind === 'lake' && !noSize ? '12" minimum' : 'No size limit'];
+}
+function otherSpecies(kind, county, d, name, at) {
   const noSize = d && d >= NEXT_FROM && (county === 'Modoc' || county === 'Lassen') && !/mountain meadows/i.test(name || ''); // §5.00(b) from Jan 1, 2027 (Mountain Meadows Reservoir keeps 12")
+  const n = (name || '').toLowerCase().replace(/^lake /, '').replace(/ (lake|lakes|reservoir|pond|ponds)$/, '');
+  const colo = coloradoAt(county, at);
+  const stripe10 = colo || SOUTHERN.includes(county) || /^(new hogan|san antonio|santa margarita)/.test(n); // §5.75(d)
+  const zeroAll = county === 'San Diego' && /^(barrett|upper otay)/.test(n);
   const rows = [
-    ['Black bass (largemouth, smallmouth, spotted)', '5 a day', kind === 'lake' && !noSize ? '12" minimum' : 'No size limit'],
-    ['Striped bass', '2 a day', '18" minimum'],
-    ['Sunfish & crappie (incl. bluegill)', '25 a day combined', 'No size limit'],
-    ['Catfish & bullheads', 'No limit', 'No size limit'],
+    bassRow(kind, county, d, n, colo, noSize),
+    ['Striped bass', stripe10 ? '10 a day' : '2 a day', stripe10 ? 'No size limit' : '18" minimum'],
+    ['Sunfish & crappie (incl. bluegill)', zeroAll ? 'None (0): release all' : '25 a day combined', county === 'San Diego' && /^(hodges|el capitan)/.test(n) ? 'Crappie 10" minimum' : 'No size limit'],
+    ['Catfish (channel, white, blue, flathead)', colo ? '10 a day' : catfishLimit(county, name), 'No size limit'],
+    ['Bullheads (brown, black, yellow)', 'No limit', 'No size limit'],
     ['Steelhead (hatchery only)', 'Only where listed', d && d >= NEXT_FROM ? 'Report card required Aug 1 to Apr 30 (not needed May 1 to Jul 31)' : 'Report card required'],
     ['White sturgeon', 'Release all (0)', 'Report card required'],
     ['Green sturgeon', 'Never keep', 'Release in the water'],
@@ -2318,7 +2413,10 @@ function ensureRange(bb) {
 }
 // 'n' = steelhead do not reach this point, '1105' etc. = they do (CalWater unit), 'u' = not known yet
 function anadAt(p) {
-  if (p[0] > 41.9 && p[0] < 42.01 && p[1] > -122.62 && p[1] < -122.3) return '1105'; // former Klamath reservoirs: open to salmon since the 2024 dam removal
+  // Klamath tributaries between the former Iron Gate Dam (Lakeview Road bridge) and the Oregon line: salmon and steelhead
+  // have reached them since the 2023-24 dam removal, but CDFW's 2012 steelhead range map still leaves them out
+  if (p[0] > 41.84 && p[0] < 42.0 && p[1] > -122.45 && p[1] < -122.10) return 'kdam';
+  if (p[0] > 41.9 && p[0] < 42.01 && p[1] > -122.62 && p[1] <= -122.45) return '1105'; // just below the former Iron Gate Dam
   const x = Math.floor(p[1] / RT), y = Math.floor(p[0] / RT), t = rangeTiles.get(x + ',' + y);
   if (!t) { rangeTile(x, y).then(drawDirty); return 'u'; }
   if (t === 'fail' || typeof t.then === 'function') return 'u';
@@ -3018,7 +3116,7 @@ function renderPanel(w) {
     $('panel').scrollTop = 0;
     return;
   }
-  if (r.status !== 'closed') h += `<details${r.status === 'cr' ? ' open' : ''}><summary>Other fish (bass, crappie, catfish…)</summary><p class="ofnote">${r.status === 'cr' ? 'Trout must go back here, but you can keep these fish under the statewide limits. ' : ''}Any gear rules above (like barbless hooks or lures only) apply to every fish you catch here.</p><table>${R.otherSpecies(w.kind, r.county, date, w.name).map(x => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</table></details>`;
+  if (r.status !== 'closed') h += `<details${r.status === 'cr' ? ' open' : ''}><summary>Other fish (bass, crappie, catfish…)</summary><p class="ofnote">${r.status === 'cr' ? 'Trout must go back here, but you can keep these fish under the statewide limits. ' : ''}Any gear rules above (like barbless hooks or lures only) apply to every fish you catch here.</p><table>${R.otherSpecies(w.kind, r.county, date, w.name, w.center).map(x => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td></tr>`).join('')}</table></details>`;
   h += `<details><summary>Before you go</summary><ul>
     <li>Anyone 16 or older needs a California fishing license.</li>
     <li>One rod only, unless you have a Second Rod Validation.</li>
@@ -3068,6 +3166,7 @@ function nearest(p) {
 }
 const SAY = { open: 'OPEN for fishing', cr: 'OPEN · release all trout', closed: 'CLOSED to all fishing', varies: 'Open in some stretches only', check: 'Check before fishing', outside: 'Not covered by this app' };
 let lastNear = null;
+let nearHidden = false; // the person closed the nearest-water card; it comes back when they tap ◎
 function checkNear() {
   const btn = $('near');
   if (!youAt) { btn.hidden = true; return; }
@@ -3084,8 +3183,12 @@ function checkNear() {
   btn.innerHTML = onIt
     ? `<small>You are on</small><b>${esc(n.w.name)}</b><span class="say">${say}</span><small>Tap for the rules here</small>`
     : `<small>You're not on a mapped lake or river</small><b>Nearest: ${esc(n.w.name)}</b><span class="say">${fmtDist(n.d)} away · ${say}</span><small>Tap for its rules</small>`;
-  btn.onclick = () => { if (!onIt) map.panTo(L.latLng(...centerOf(n.w))); openPanel(n.w, L.latLng(youAt[0], youAt[1]), onIt); };
-  btn.hidden = false;
+  btn.innerHTML += '<span class="nx" role="button" aria-label="Close. Tap the ◎ button to see it again">✕</span>';
+  btn.onclick = e => {
+    if (e.target.closest('.nx')) { nearHidden = true; btn.hidden = true; toast('Tap ◎ to see the nearest water again.', 4000); return; }
+    if (!onIt) map.panTo(L.latLng(...centerOf(n.w))); openPanel(n.w, L.latLng(youAt[0], youAt[1]), onIt);
+  };
+  btn.hidden = nearHidden;
 }
 const fmtDist = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1609).toFixed(1) + ' mi';
 function onPos(pos) {
@@ -3102,6 +3205,7 @@ function onPos(pos) {
   checkNear();
 }
 function locate() {
+  if (nearHidden) { nearHidden = false; lastNear = null; checkNear(); }
   if (!('geolocation' in navigator)) { toast('This browser cannot share location.'); return; }
   if (watchId !== null) { if (!ring && youAt) loadRing(youAt); if (youAt) map.setView(youAt, Math.max(map.getZoom(), 13)); return; }
   if (!startAt) toast('Finding you…', 0);
@@ -3487,18 +3591,18 @@ const F = [
    how: ['Yellow body with 6 to 8 dark vertical bars.', 'Orange lower fins.'],
    alike: 'Found in some northern California and Oregon lakes.',
    rules: 'California: check the water. Oregon: usually no limit.', wiki: 'Yellow_perch' },
- { id: 'chc', g: 'Catfish and others', name: 'Channel catfish', tip: 'Whiskers, forked tail, scattered black spots', depth: .28, tail: 'fork', adipose: true, barbels: true, gillLine: false, back: '#4f5a60', side: '#a8b0b4', belly: '#f1f1ee', fin: '#6d777c',
+ { id: 'chc', g: 'Catfish and others', name: 'Catfish', tip: 'Whiskers and a forked tail (channel catfish also have black spots)', depth: .28, tail: 'fork', adipose: true, barbels: true, gillLine: false, back: '#4f5a60', side: '#a8b0b4', belly: '#f1f1ee', fin: '#6d777c',
    marks: [{ t: 'spots', n: 26, y0: -.7, y1: .3, c: '#1b1b1b', r: 1.8 }],
    points: [[10, 56], [300, 56], [160, 62]],
    how: ['Long "whiskers" (barbels) around the mouth.', 'Deeply forked tail.', 'Smooth skin with no scales, often with small black spots.'],
    alike: 'Bullheads have a square tail and no spots.',
-   rules: 'California: no statewide limit (a few waters set one). Oregon: usually no limit.', wiki: 'Channel_catfish' },
+   rules: 'California counts channel, white, blue and flathead catfish together. No limit in most waters, but 10 a day in Southern California, the Colorado River area, and Inyo and Mono counties; 5 a day in Santa Clara and San Diego counties and some park lakes. The Open Waters panel shows the limit for the water you tap. Oregon: usually no limit.', wiki: 'Channel_catfish' },
  { id: 'bul', g: 'Catfish and others', name: 'Bullhead', tip: 'Whiskers and a square tail', depth: .32, tail: 'square', adipose: true, barbels: true, gillLine: false, back: '#3d3527', side: '#76664a', belly: '#e9e0c2', fin: '#4d4230',
    marks: [{ t: 'spots', n: 30, y0: -.9, y1: .2, c: '#2b2418', r: 3 }],
    points: [[10, 56], [320, 72]],
    how: ['Whiskers (barbels) around the mouth.', 'Square or slightly rounded tail.'],
-   alike: 'Channel catfish have a deeply forked tail.',
-   rules: 'Counts with catfish: no statewide limit in California.', wiki: 'Brown_bullhead' },
+   alike: 'Catfish have a forked tail.',
+   rules: 'California: no limit anywhere (bullheads are counted separately from catfish).', wiki: 'Brown_bullhead' },
  { id: 'wst', g: 'Catfish and others', name: 'White sturgeon', tip: 'Rows of bony plates, shark-like tail, gray', depth: .22, tail: 'shark', adipose: false, dorsal: 'low', jaw: 'under', barbels: true, gillLine: false, back: '#5d6468', side: '#a2a8ab', belly: '#ecece8', fin: '#6f777a',
    marks: [{ t: 'scutes', c: '#d8dcde' }],
    points: [[150, 56], [330, 40], [36, 92]],
