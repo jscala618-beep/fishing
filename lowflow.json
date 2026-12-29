@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-29T09:11:51Z",
+ "checked": "2026-12-29T17:03:24Z",
  "sources": [
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/North-Coast",
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/Central-Coast",
@@ -595,7 +595,7 @@
    {
     "date": "2026-12-30",
     "status": "open",
-    "posted": "12/28/2026 3:00 PM"
+    "posted": "12/29/2026 8:30 AM"
    }
   ],
   "Pescadero Creek / San Mateo Co. Streams": [
@@ -632,7 +632,7 @@
    {
     "date": "2026-12-30",
     "status": "open",
-    "posted": "12/28/2026 3:00 PM"
+    "posted": "12/29/2026 8:30 AM"
    }
   ],
   "Aptos / Soquel Creeks": [
@@ -669,7 +669,7 @@
    {
     "date": "2026-12-30",
     "status": "open",
-    "posted": "12/28/2026 3:00 PM"
+    "posted": "12/29/2026 8:30 AM"
    }
   ],
   "Pajaro River / Tributaries": [
@@ -706,7 +706,7 @@
    {
     "date": "2026-12-30",
     "status": "open",
-    "posted": "12/28/2026 3:00 PM"
+    "posted": "12/29/2026 8:30 AM"
    }
   ],
   "Carmel River / Adjacent Streams": [
@@ -739,6 +739,11 @@
     "date": "2026-12-27",
     "status": "closed",
     "posted": "12/25/2026 12:45 PM"
+   },
+   {
+    "date": "2026-12-30",
+    "status": "open",
+    "posted": "12/29/2026 8:30 AM"
    }
   ],
   "Big Sur Coast Streams": [
@@ -771,6 +776,11 @@
     "date": "2026-12-27",
     "status": "open",
     "posted": "12/25/2026 12:45 PM"
+   },
+   {
+    "date": "2026-12-30",
+    "status": "open",
+    "posted": "12/29/2026 8:30 AM"
    }
   ],
   "Salinas / Arroyo Seco Rivers": [
@@ -803,6 +813,11 @@
     "date": "2026-12-27",
     "status": "open",
     "posted": "12/25/2026 12:45 PM"
+   },
+   {
+    "date": "2026-12-30",
+    "status": "open",
+    "posted": "12/29/2026 8:30 AM"
    }
   ]
  }
