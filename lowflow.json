@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-31T13:14:15Z",
+ "checked": "2026-12-31T17:02:05Z",
  "sources": [
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/North-Coast",
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/Central-Coast",
@@ -563,11 +563,6 @@
   ],
   "San Lorenzo River / Santa Cruz Co. Streams": [
    {
-    "date": "2026-12-23",
-    "status": "open",
-    "posted": "12/22/2026 8:45 AM"
-   },
-   {
     "date": "2026-12-25",
     "status": "open",
     "posted": "12/24/2026 12:00 PM"
@@ -588,23 +583,23 @@
     "posted": "12/29/2026 8:30 AM"
    },
    {
+    "date": "2027-01-01",
+    "status": "open",
+    "posted": "12/31/2026 8:00 AM"
+   },
+   {
     "date": "2027-01-02",
     "status": "open",
-    "posted": "12/29/2026 1:15 PM"
+    "posted": "12/31/2026 8:00 AM"
    },
    {
     "date": "2027-01-03",
     "status": "open",
-    "posted": "12/29/2026 1:15 PM"
+    "posted": "12/31/2026 8:00 AM"
    }
   ],
   "Pescadero Creek / San Mateo Co. Streams": [
    {
-    "date": "2026-12-23",
-    "status": "open",
-    "posted": "12/22/2026 8:45 AM"
-   },
-   {
     "date": "2026-12-25",
     "status": "open",
     "posted": "12/24/2026 12:00 PM"
@@ -625,23 +620,23 @@
     "posted": "12/29/2026 8:30 AM"
    },
    {
+    "date": "2027-01-01",
+    "status": "open",
+    "posted": "12/31/2026 8:00 AM"
+   },
+   {
     "date": "2027-01-02",
     "status": "open",
-    "posted": "12/29/2026 1:15 PM"
+    "posted": "12/31/2026 8:00 AM"
    },
    {
     "date": "2027-01-03",
     "status": "open",
-    "posted": "12/29/2026 1:15 PM"
+    "posted": "12/31/2026 8:00 AM"
    }
   ],
   "Aptos / Soquel Creeks": [
    {
-    "date": "2026-12-23",
-    "status": "open",
-    "posted": "12/22/2026 8:45 AM"
-   },
-   {
     "date": "2026-12-25",
     "status": "open",
     "posted": "12/24/2026 12:00 PM"
@@ -662,60 +657,23 @@
     "posted": "12/29/2026 8:30 AM"
    },
    {
-    "date": "2027-01-02",
+    "date": "2027-01-01",
     "status": "open",
-    "posted": "12/29/2026 1:15 PM"
-   },
-   {
-    "date": "2027-01-03",
-    "status": "open",
-    "posted": "12/29/2026 1:15 PM"
-   }
-  ],
-  "Pajaro River / Tributaries": [
-   {
-    "date": "2026-12-23",
-    "status": "open",
-    "posted": "12/22/2026 8:45 AM"
-   },
-   {
-    "date": "2026-12-25",
-    "status": "open",
-    "posted": "12/24/2026 12:00 PM"
-   },
-   {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 12:45 PM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 12:45 PM"
-   },
-   {
-    "date": "2026-12-30",
-    "status": "open",
-    "posted": "12/29/2026 8:30 AM"
+    "posted": "12/31/2026 8:00 AM"
    },
    {
     "date": "2027-01-02",
     "status": "open",
-    "posted": "12/29/2026 1:15 PM"
+    "posted": "12/31/2026 8:00 AM"
    },
    {
     "date": "2027-01-03",
     "status": "open",
-    "posted": "12/29/2026 1:15 PM"
+    "posted": "12/31/2026 8:00 AM"
    }
   ],
   "Carmel River / Adjacent Streams": [
    {
-    "date": "2026-12-23",
-    "status": "closed",
-    "posted": "12/22/2026 8:45 AM"
-   },
-   {
     "date": "2026-12-25",
     "status": "closed",
     "posted": "12/24/2026 12:00 PM"
@@ -734,15 +692,25 @@
     "date": "2026-12-30",
     "status": "open",
     "posted": "12/29/2026 8:30 AM"
+   },
+   {
+    "date": "2027-01-01",
+    "status": "open",
+    "posted": "12/31/2026 8:00 AM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "12/31/2026 8:00 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "12/31/2026 8:00 AM"
    }
   ],
   "Big Sur Coast Streams": [
    {
-    "date": "2026-12-23",
-    "status": "closed",
-    "posted": "12/22/2026 8:45 AM"
-   },
-   {
     "date": "2026-12-25",
     "status": "closed",
     "posted": "12/24/2026 12:00 PM"
@@ -761,33 +729,21 @@
     "date": "2026-12-30",
     "status": "open",
     "posted": "12/29/2026 8:30 AM"
-   }
-  ],
-  "Salinas / Arroyo Seco Rivers": [
-   {
-    "date": "2026-12-23",
-    "status": "open",
-    "posted": "12/22/2026 8:45 AM"
    },
    {
-    "date": "2026-12-25",
+    "date": "2027-01-01",
     "status": "open",
-    "posted": "12/24/2026 12:00 PM"
+    "posted": "12/31/2026 8:00 AM"
    },
    {
-    "date": "2026-12-26",
+    "date": "2027-01-02",
     "status": "open",
-    "posted": "12/25/2026 12:45 PM"
+    "posted": "12/31/2026 8:00 AM"
    },
    {
-    "date": "2026-12-27",
+    "date": "2027-01-03",
     "status": "open",
-    "posted": "12/25/2026 12:45 PM"
-   },
-   {
-    "date": "2026-12-30",
-    "status": "open",
-    "posted": "12/29/2026 8:30 AM"
+    "posted": "12/31/2026 8:00 AM"
    }
   ]
  }
