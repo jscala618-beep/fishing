@@ -2260,14 +2260,16 @@ function decodeCty(states) {
   return out;
 }
 let ctyReady = null;
+// once the county map is ready, re-judge every water so each stretch uses its own county
+function ctyRedraw() { try { for (const w of waters.values()) w.dirty = true; drawDirty(); } catch (_) {} }
 const loadCty = () => ctyReady || (ctyReady = (async () => {
   const hit = await cget('counties');
-  if (hit && hit.states) { try { CTY = decodeCty(hit.states); } catch (_) {} }
+  if (hit && hit.states) { try { CTY = decodeCty(hit.states); ctyRedraw(); } catch (_) {} }
   if (hit && hit.states && Date.now() - hit.t < 7 * 864e5) return CTY;
   for (const base of siteBases('water/')) {
     try {
       const j = await getJSON(base + 'counties.json?t=' + Math.floor(Date.now() / 864e5), 20000);
-      if (j && j.states && j.states.CA && j.states.CA.length) { CTY = decodeCty(j.states); cput('counties', { t: Date.now(), states: j.states }); break; }
+      if (j && j.states && j.states.CA && j.states.CA.length) { CTY = decodeCty(j.states); ctyRedraw(); cput('counties', { t: Date.now(), states: j.states }); break; }
     } catch (_) {}
   }
   return CTY;
@@ -2882,13 +2884,26 @@ function keyRes(w, cty, k, base) {
   }
   return one(Number(v));
 }
+// the county of one stretch of a water, from the built-in county map (the middle point of that stretch);
+// a long river can run through several counties, and each stretch must use its own county's rules
+function ckOf(w, run) {
+  if (w.area || !CTY || !run.pts || !run.pts.length) return run.k;
+  const m = run.pts[Math.floor(run.pts.length / 2)], c = countyLocal(m[0], m[1]);
+  return c === undefined ? run.k : run.k + '@' + c;
+}
+function splitCk(w, ck) {
+  const i = ck ? ck.lastIndexOf('@') : -1, fall = w.county !== undefined ? w.county : viewCounty;
+  return i < 0 ? [ck, fall] : [ck.slice(0, i), ck.slice(i + 1)];
+}
 function draw(w) {
   if (w.layer) layer.removeLayer(w.layer);
-  const cty = w.county !== undefined ? w.county : viewCounty;
   const runs = runsOf(w); // pieces of the water that share one set of rules
-  w.gres = {}; const base = {};
-  for (const r of runs) if (!(r.k in w.gres)) w.gres[r.k] = keyRes(w, cty, r.k, base);
-  const shown = runs.filter(r => !r.hide).map(r => w.gres[r.k]).filter(r => r.status !== 'outside');
+  w.gres = {}; const bases = {};
+  for (const r of runs) {
+    r.ck = ckOf(w, r); // stretch key plus the county that stretch is in (a river can cross county lines)
+    if (!(r.ck in w.gres)) { const [k, c] = splitCk(w, r.ck); w.gres[r.ck] = keyRes(w, c, k, bases[c] || (bases[c] = {})); }
+  }
+  const shown = runs.filter(r => !r.hide).map(r => w.gres[r.ck]).filter(r => r.status !== 'outside');
   const all = shown.length ? shown : Object.values(w.gres), st = R.combine(all.map(r => r.status));
   w.res = all.every(r => r.status === st) ? all[0] : Object.assign({}, all[0], { status: st, mixed: true, stretch: null });
   const here = hereKey === w.key, out = false, dim = false; // every water keeps its true color, inside or outside your circle (searched places too)
@@ -2897,7 +2912,7 @@ function draw(w) {
   order.forEach(run => {
     if (run.hide) return;
     const p = run.pts;
-    const c = out ? '#8aa0aa' : COLORS[w.gres[run.k].status];
+    const c = out ? '#8aa0aa' : COLORS[w.gres[run.ck].status];
     if (w.area) {
       if (here) L.polygon(p, { color: '#10232c', weight: 7, fill: false, opacity: .9 }).addTo(g);
       L.polygon(p, { color: c, weight: here ? 4 : 2, fillColor: c, fillOpacity: here ? .55 : (dim ? .15 : .3), opacity: dim ? .5 : 1 }).addTo(g);
@@ -3088,13 +3103,13 @@ function exactKey(w, q, k) {
   if (!w.st || !k || k[0] !== 's') return k;
   const nk = w.st.nearKey(q); if (!nk) return k;
   const key = 's' + nk + k.slice(k.indexOf('|'));
-  if (!(key in w.gres)) w.gres[key] = keyRes(w, w.county !== undefined ? w.county : viewCounty, key, {});
+  if (!(key in w.gres)) { const [k2, c] = splitCk(w, key); w.gres[key] = keyRes(w, c, k2, {}); }
   return key;
 }
 const resFor = w => (w.gres && w.selKey != null && w.gres[w.selKey]) || w.res;
 async function openPanel(w, at, here) {
   w.hereTap = !!here || hereKey === w.key;
-  w.selKey = at && w.runs && w.runs.length ? exactKey(w, [at.lat, at.lng], w.runs[runNear(w, [at.lat, at.lng])].k) : null;
+  w.selKey = at && w.runs && w.runs.length ? exactKey(w, [at.lat, at.lng], w.runs[runNear(w, [at.lat, at.lng])].ck) : null;
   w.tapAt = at ? [at.lat, at.lng] : centerOf(w);
   renderPanel(w);
   const p = at || L.latLng(centerOf(w));
@@ -3270,7 +3285,7 @@ function checkNear() {
   const newKey = onIt ? n.w.key : null;
   if (newKey !== hereKey) { const old = waters.get(hereKey); hereKey = newKey; if (old) draw(old); if (onIt) draw(n.w); }
   if (!n) { btn.hidden = true; return; }
-  const nk = n.w.runs && n.w.runs[n.i] ? exactKey(n.w, youAt, n.w.runs[n.i].k) : null;
+  const nk = n.w.runs && n.w.runs[n.i] ? exactKey(n.w, youAt, n.w.runs[n.i].ck) : null;
   const nr = (n.w.gres && nk && n.w.gres[nk]) || n.w.res, s = nr.status, say = nr.nearPair ? 'RULES CHANGE RIGHT HERE' : SAY[s];
   btn.className = 'here ' + (onIt ? s : 'away');
   btn.innerHTML = onIt
