@@ -1,5 +1,5 @@
 {
- "checked": "2027-01-01T12:53:52Z",
+ "checked": "2027-01-01T21:22:08Z",
  "sources": [
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/North-Coast",
   "https://wildlife.ca.gov/Fishing/Inland/Low-Flow/Central-Coast",
@@ -8,21 +8,6 @@
  "waters": {
   "Eel River": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 1:00 PM"
@@ -41,25 +26,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/30/2026 1:00 PM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
    }
   ],
   "South Fork Eel River": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 1:00 PM"
@@ -78,25 +63,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/30/2026 1:00 PM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
    }
   ],
   "Middle Fork Eel River": [
    {
-    "date": "2026-12-26",
-    "status": "closed",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "closed",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "closed",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "closed",
     "posted": "12/28/2026 1:00 PM"
@@ -115,25 +100,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/30/2026 1:00 PM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
    }
   ],
   "Van Duzen River": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 1:00 PM"
@@ -152,25 +137,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/30/2026 1:00 PM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
    }
   ],
   "Mad River": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 1:00 PM"
@@ -189,25 +174,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/30/2026 1:00 PM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
    }
   ],
   "Mattole River": [
    {
-    "date": "2026-12-26",
-    "status": "closed",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "closed",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "closed",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "closed",
     "posted": "12/28/2026 1:00 PM"
@@ -226,25 +211,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/30/2026 1:00 PM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
    }
   ],
   "Redwood Creek": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 1:00 PM"
@@ -263,25 +248,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/30/2026 1:00 PM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
    }
   ],
   "Smith River": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 1:00 PM"
@@ -300,25 +285,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/30/2026 1:00 PM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
    }
   ],
   "Mendocino Coast Streams": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 10:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 1:00 PM"
@@ -337,25 +322,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/30/2026 1:00 PM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 8:00 AM"
    }
   ],
   "Russian River": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 12:15 PM"
@@ -374,25 +359,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/29/2026 11:15 AM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
    }
   ],
   "Napa River": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 12:15 PM"
@@ -411,25 +396,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/29/2026 11:15 AM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
    }
   ],
   "Gualala River": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 12:15 PM"
@@ -448,25 +433,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/29/2026 11:15 AM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
    }
   ],
   "Russian Gulch": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 12:15 PM"
@@ -485,25 +470,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/29/2026 11:15 AM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
    }
   ],
   "Salmon Creek": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 12:15 PM"
@@ -522,25 +507,25 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/29/2026 11:15 AM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
    }
   ],
   "Walker Creek": [
    {
-    "date": "2026-12-26",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-27",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
-    "date": "2026-12-28",
-    "status": "open",
-    "posted": "12/25/2026 11:00 AM"
-   },
-   {
     "date": "2026-12-29",
     "status": "open",
     "posted": "12/28/2026 12:15 PM"
@@ -559,6 +544,21 @@
     "date": "2027-01-01",
     "status": "open",
     "posted": "12/29/2026 11:15 AM"
+   },
+   {
+    "date": "2027-01-02",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-03",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
+   },
+   {
+    "date": "2027-01-04",
+    "status": "open",
+    "posted": "1/1/2027 11:15 AM"
    }
   ],
   "San Lorenzo River / Santa Cruz Co. Streams": [
